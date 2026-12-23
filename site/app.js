@@ -39,7 +39,6 @@ const I = {
   risky: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l6.400 11.500H1.600zM8 6.500v3.200M8 11.600v.1"/></svg>',
   ignore: '<svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 1.800v12.700" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/><path d="M3.500 2.300h9.700l-2.200 3.200 2.200 3.200H3.500z" fill="currentColor"/></svg>',
   clock: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.300"/><path d="M8 4.500V8l2.300 1.500"/></svg>',
-  note: '<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="22" height="12.500" rx="2.200"/><circle cx="13" cy="9.250" r="2.900"/><path d="M5.800 9.250h.1M20.100 9.250h.1" stroke-width="2.200"/><path d="M5 19h16"/></svg>',
   bell: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 1.800a5 5 0 0 0-5 5v3.400L2.600 13h12.800L14 10.200V6.800a5 5 0 0 0-5-5zM7.200 15.600a2 2 0 0 0 3.600 0"/></svg>',
   next: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500L10.500 8 6 12.500"/></svg>',
   tick: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" style="fill:var(--a)"/><path d="M5.500 10.300l3 3 6-6.500" fill="none" style="stroke:var(--on)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -91,8 +90,8 @@ function shape(r) {
 }
 
 const logo = (r) => r.logo ? `<span class="logo pic"><img src="${esc(r.logo)}" alt=""></span>` : `<span class="logo" aria-hidden="true">${esc(r.name.split(' ').slice(0, 2).map((w) => w[0]).join(''))}</span>`;
-/* The colour of this box is the rating: dark green must, light green can, amber risky, red ignore */
-const tile = (r) => `<span class="tile ${r.level}"><span class="sr">${WORD[r.level]}. </span><span class="gmp"><small>GMP</small>${r.pct}</span>${r.gmp == null ? '' : `<span class="ap">approx ${I.note}<b>${rs(r.earn)}</b></span>`}</span>`;
+/* The colour of these figures is the rating: dark green must, light green can, amber risky, red ignore */
+const tile = (r) => `<span class="tile ${r.level}"><span class="sr">${WORD[r.level]}. </span><span class="gmp"><small>GMP</small>${r.pct}</span>${r.gmp == null ? '' : `<span class="ap">Earning <b>${rs(r.earn)}</b></span>`}</span>`;
 const kv = (k, v) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`;
 function steps(list) {
   const t = today();
@@ -186,7 +185,7 @@ ${row(I.info, 'How ratings work', 'href="#/rules"')}
 ${phone || navigator.share ? row(I.share, 'Share IPO Flag', 'href="#/settings" data-do="tellall" data-id="tellall"') : ''}
 ${!phone && /Android/.test(navigator.userAgent) ? row(I.down, 'Get the Android app', 'href="IPO-Flag.apk"', 'Adds a daily reminder') : ''}</ul></section>
 <div class="about"><img src="icons/192.png" alt="" width="64" height="64"><strong>IPO Flag</strong><small>Figures updated ${stamp(data.at)}</small></div></main>`;
-const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl>${[['must', `${MUST}% GMP or more`], ['can', `${CAN}% to under ${MUST}%`], ['risky', `${LOW}% to under ${CAN}%, or only one site shows GMP`], ['ignore', `Under ${LOW}% on both sites`]].map(([k, v]) => `<dt><i class="${k}"></i>${WORD[k]}</dt><dd>${v}</dd>`).join('')}<dt>Approx</dt><dd>What you may earn: the lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
+const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl>${[['must', `${MUST}% GMP or more`], ['can', `${CAN}% to under ${MUST}%`], ['risky', `${LOW}% to under ${CAN}%, or only one site shows GMP`], ['ignore', `Under ${LOW}% on both sites`]].map(([k, v]) => `<dt><i class="${k}"></i>${WORD[k]}</dt><dd>${v}</dd>`).join('')}<dt>Earning</dt><dd>What you may earn: the lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
 <p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></section></main>`;
 const sub = (t) => `<header class="bar"><div><button data-do="back" aria-label="Back">${I.back}</button><span>${t}</span><i></i></div></header>`;
 
@@ -198,17 +197,12 @@ function list() {
   const groups = ['Open', 'Upcoming', 'Closed'].map((g) => ({ g, items: items.filter((r) => r.phase === g).sort(SORT[order] || by[g]) }));
   const top = items.filter((r) => r.phase === 'Open' && r.level === 'must'), left = top.filter((r) => !r.done).length;
   const shown = groups.filter((x) => x.items.length && (tab === 'All' || tab === x.g));
-  const t = today(), next = groups[1].items.filter((r) => r.level === 'must').sort((a, b) => a.open.localeCompare(b.open))[0];
+  const next = groups[1].items.filter((r) => r.level === 'must').sort((a, b) => a.open.localeCompare(b.open))[0];
   const kind = kinds.Mainboard === kinds.SME ? '' : kinds.SME ? 'SME ' : 'Mainboard ';
   const say = left ? `${left} must-apply IPO${left > 1 ? 's' : ''} open now` : top.length ? 'All must-apply IPOs applied' : next ? `Next must-apply opens ${near(next.open)}` : `No must-apply ${kind || 'IPO '}now`;
-  const live = groups[0].items, soon = groups[1].items, first = (l, k) => l.map((r) => r[k]).sort()[0];
-  const end = first(live, 'close'), start = first(soon, 'open'), hot = end === t;
-  const now = [end ? [live.filter((r) => r.close === end).length, 'close ' + (days(t, end) < 2 ? near(end) : day(end)), hot] : start ? [soon.filter((r) => r.open === start).length, 'open ' + (days(t, start) < 2 ? near(start) : day(start))] : null,
-    [items.filter((r) => r.allot === t).length, 'allot today'], [items.filter((r) => r.list === t).length, 'list today']].filter((x) => x?.[0]);
   return `<header class="top"><div class="wrap"><div class="brand"><img src="icons/192.png" alt="" width="40" height="40"><div><strong>IPO <span>Flag</span></strong><small>Updated ${stamp(data.at)}</small></div><nav><button data-do="reload" aria-label="Refresh" title="Refresh">${I.again}</button></nav></div>
 <h1>${say}</h1>
 ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
-${now.length ? `<div class="now">${now.map(([n, label, warn]) => `<span${warn ? ' class="hot"' : ''}><b>${n}</b> ${label}</span>`).join('')}</div>` : ''}
 <div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div>
 </div></header>
 <main class="wrap"><div class="pickrow">${ticks()}<label class="sort">${I.sort}<span>${order}</span><select aria-label="Sort by">${['Rating', ...Object.keys(SORT)].map((k) => `<option${k === order ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div>${shown.map((x) => {
