@@ -1,0 +1,37 @@
+name: Refresh every 30 minutes
+on:
+  push:
+    branches: [main]
+    paths: [tools/clock.py, .github/workflows/clock.yml]
+  workflow_dispatch:
+    inputs:
+      booked:
+        description: Filled in by the previous run
+        default: ''
+      trial:
+        description: Refresh twice, two minutes apart, then stop
+        type: boolean
+        default: false
+  schedule:
+    # Several chances to start the day, in case GitHub skips some. Extra ones do no harm
+    - cron: '7,37 1-12 * * 1-5'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: clock
+  cancel-in-progress: false
+jobs:
+  clock:
+    if: github.repository == 'mehulgolani/IPOflag-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    # A 30-minute wait timer here is optional and means no run stays up between refreshes
+    environment: half-hour
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/clock.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOOKED: ${{ inputs.booked }}
+          TRIAL: ${{ inputs.trial }}
