@@ -21,7 +21,7 @@ class RulesPage extends StatelessWidget {
           ]),
         );
     Widget bold(String t) => Text(t, style: txt(13, 18, w: 600, color: l.ink));
-    Widget level(Level v, String text) => row(Row(children: [Bars(v, width: 14), const SizedBox(width: 9), Flexible(child: bold(v.word))]), text);
+    Widget level(Level v, String text) => row(Row(children: [Mark(v, high: 16), const SizedBox(width: 9), Flexible(child: bold(v.word))]), text);
     final rows = [
       level(Level.must, '$mustAt% GMP or more'),
       level(Level.can, '$canAt% to under $mustAt%'),

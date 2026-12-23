@@ -47,7 +47,7 @@ class IpoCard extends StatelessWidget {
                         Padding(padding: const EdgeInsets.only(top: 3), child: Text(x.when, style: txt(12, 17, color: l.dim))),
                     ]),
                   ),
-                  SizedBox(width: wide <= 350 ? 9 : 12),
+                  const SizedBox(width: 5),
                   Tile(x),
                 ]),
                 const SizedBox(height: 14),

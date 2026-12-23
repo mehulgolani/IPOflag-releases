@@ -245,36 +245,17 @@ class Grid extends StatelessWidget {
   }
 }
 
-/// The rating as 1 to 4 coloured bars, all of the same size, so that it can be read without telling the colours apart.
-class Bars extends StatelessWidget {
-  const Bars(this.level, {super.key, this.width = 16});
+/// A short upright line in the colour of a rating.
+class Mark extends StatelessWidget {
+  const Mark(this.level, {super.key, this.high});
   final Level level;
-  final double width;
+  final double? high;
   @override
-  Widget build(BuildContext context) {
-    final l = Look.of(context);
-    return CustomPaint(size: Size(width, width * .75), painter: _BarsPen(level.index, l.tone(level), l.track));
-  }
-}
-
-class _BarsPen extends CustomPainter {
-  const _BarsPen(this.last, this.on, this.off);
-  final int last;
-  final Color on, off;
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 16);
-    for (var k = 0; k < 4; k++) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(k * 4.5, 0, 2.5, 12), const Radius.circular(1.25)), Paint()..color = k > last ? off : on);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BarsPen old) => old.last != last || old.on != on || old.off != off;
+  Widget build(BuildContext context) => Container(width: 3, height: high, decoration: BoxDecoration(color: Look.of(context).tone(level), borderRadius: BorderRadius.circular(2)));
 }
 
 /// GMP and profit at the top right of a card, in the colour of the rating. Like a small table: the words start at one place,
-/// the figures at another, all in one size.
+/// the figures at another, all in one size, behind the mark of the rating.
 class Tile extends StatelessWidget {
   const Tile(this.ipo, {super.key, this.big = false});
   final Ipo ipo;
@@ -285,22 +266,28 @@ class Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Look.of(context).tone(ipo.level), more = big ? 1.0 : 0.0;
     final word = txt(12 + more, 20, w: 500, color: c), figure = txt(14 + more, 20, w: 700, color: c);
-    final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 10);
+    final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
     // As wide as most amounts, so that it starts at the same place on every card.
-    final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight ? 0 : big ? 60 : 57));
+    final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
     return MergeSemantics(
-      child: Table(
-        defaultColumnWidth: const IntrinsicColumnWidth(),
-        defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          TableRow(children: [
-            Text('GMP', semanticsLabel: '${ipo.level.word}, GMP', style: word),
-            gap,
-            Text(ipo.pct, style: figure),
-          ]),
-          if (ipo.gmp != null) TableRow(children: [Text('Profit', style: word), gap, ConstrainedBox(constraints: least, child: Text(rs(ipo.earn), style: figure))]),
-        ],
+      child: IntrinsicHeight(
+        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level)),
+          SizedBox(width: big ? 9 : 6),
+          Table(
+              defaultColumnWidth: const IntrinsicColumnWidth(),
+              defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                TableRow(children: [
+                  Text('GMP', semanticsLabel: '${ipo.level.word}, GMP', style: word),
+                  gap,
+                  Text(ipo.pct, style: figure),
+                ]),
+                if (ipo.gmp != null) TableRow(children: [Text('Profit', style: word), gap, ConstrainedBox(constraints: least, child: Text(rs(ipo.earn), style: figure))]),
+              ],
+            ),
+        ]),
       ),
     );
   }

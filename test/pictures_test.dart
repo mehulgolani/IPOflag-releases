@@ -80,6 +80,13 @@ void main() {
       });
     }
   }
+  for (final color in ['White', 'Green']) {
+    shot('soon-$color', (t) async {
+      await start(t, saved: {'look': {'theme': 'Light', 'paint': color}});
+      await t.tap(find.textContaining('Upcoming ').first);
+      await t.pumpAndSettle();
+    });
+  }
   shot('said', (t) async {
     await start(t);
     await t.tap(find.text('Closing today').first);
