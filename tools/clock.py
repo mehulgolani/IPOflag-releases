@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Starts a refresh every 30 minutes while IPO bidding matters, then books its own next run.
+"""Starts a refresh every 30 minutes while IPO bidding matters and every 15 minutes at night, when
+allotments come out, then books its own next run.
 
 GitHub's own timer often starts late or not at all, so one run stays up and keeps the time.
 If the environment "half-hour" has a 30-minute wait timer, GitHub holds each run instead
@@ -11,9 +12,14 @@ IST = timezone(timedelta(hours=5, minutes=30))
 LONGEST = 5 * 3600  # GitHub stops a job at 6 hours
 
 
+def night(t):
+    """7 pm to 2 am after a working day: registrars mostly publish allotments then"""
+    return t.weekday() < 5 and t.hour >= 19 or 0 < t.weekday() < 6 and t.hour < 2
+
+
 def busy(t):
-    """Monday to Friday, 8:45 am to 7:30 pm India time"""
-    return t.weekday() < 5 and (8, 45) <= (t.hour, t.minute) < (19, 30)
+    """Monday to Friday, from 8:45 am until the night is over"""
+    return t.weekday() < 5 and (8, 45) <= (t.hour, t.minute) or night(t)
 
 
 def early(t):
@@ -22,14 +28,14 @@ def early(t):
 
 
 def daily(t):
-    """Morning and night looks at GMP and new IPOs, every day"""
+    """Morning and evening looks at GMP and new IPOs, every day"""
     return (t.hour, t.minute // 30) in ((7, 1), (21, 1))
 
 
 def after(t):
-    """Next :17 or :47"""
+    """Next :17 or :47, at night also :02 and :32"""
     t = t.replace(second=0, microsecond=0) + timedelta(minutes=1)
-    while t.minute not in (17, 47):
+    while t.minute not in ((2, 17, 32, 47) if night(t) else (17, 47)):
         t += timedelta(minutes=1)
     return t
 
