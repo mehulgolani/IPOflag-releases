@@ -11,7 +11,7 @@ let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('ki
 const phone = window.IPOFlagApp;
 let bells = load('bells'), order = load('order').by || 'Rating';
 /* The newest Android app. Raise both when a new APK is put on the site (versionCode and versionName) */
-const NEWEST = 8, NEWNAME = '2.1';
+const NEWEST = 9, NEWNAME = '2.2';
 const mineIs = phone ? (phone.version ? phone.version() : 1) : 0, old = mineIs > 0 && mineIs < NEWEST;
 /* Version 1.0 can't update itself, so there the file opens in the browser. Later versions offer that too once Update was tapped, in case the phone blocks it */
 const FILE = 'href="https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk"';
