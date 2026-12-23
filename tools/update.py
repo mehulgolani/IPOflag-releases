@@ -198,8 +198,10 @@ def listed(name, names):
     return any(w == want or w.startswith(want + ' ') or (len(w) > 5 and want.startswith(w + ' ')) for w in names)
 
 
-def settle(x, lists, before, today):
-    """Whether the allotment of this IPO is out. The registrar's own list counts most: the result can be checked from then on."""
+def settle(x, lists, before, now):
+    """Whether the allotment of this IPO is out, and since when. The registrar's own list counts most: the result can be checked
+    from then on."""
+    today = now.date().isoformat()
     names = lists.get((x['check'] or '//').split('/')[2])
     if x['close'] >= today:
         x['out'] = False
@@ -209,6 +211,14 @@ def settle(x, lists, before, today):
         x['out'] = True
     if x['out'] and x['allot'] > today:
         x['allot'] = today  # earlier than planned
+    if not x['out']:
+        x['outAt'] = None
+    elif before and before.get('outAt'):
+        x['outAt'] = before['outAt']
+    elif before and 'outAt' in before:
+        x['outAt'] = now.isoformat(timespec='minutes')
+    else:
+        x['outAt'] = x['allot']  # out before anybody noted the time, so only the day is known
 
 
 def one(row, seen):
@@ -310,7 +320,7 @@ def main():
         sys.exit('Most IPOs failed, keeping the earlier figures.')
     lists = announced({x['check'].split('/')[2] for x in out if x['check'] and x['close'] < today})
     for x in out:
-        settle(x, lists, old.get(x['id']), today)
+        settle(x, lists, old.get(x['id']), now)
     keep = {os.path.basename(x['logo']) for x in out if x['logo']}
     for f in os.listdir(os.path.join(ROOT, 'logos')):
         if f not in keep and not f.startswith('.'):
