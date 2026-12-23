@@ -39,10 +39,10 @@ class _Result extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
             padding: const EdgeInsets.only(left: 12),
-            child: Text('Open page', style: txt(14, 20, w: 600, color: l.own)),
+            child: Text('Open page', style: txt(14, 20, w: 500, color: l.own)),
           ),
         );
-    Widget words(String t, Color color, {int w = 600}) => Text(t, style: txt(14, 20, w: w, color: color));
+    Widget words(String t, Color color, {int w = 500}) => Text(t, style: txt(14, 20, w: w, color: color));
 
     final List<Widget> body;
     if (people.isEmpty) {
@@ -62,7 +62,7 @@ class _Result extends StatelessWidget {
       ];
     } else if (c.missing) {
       body = [
-        Text('Result not out yet', style: txt(16, 24, w: 600, color: l.ink)),
+        Text('Result not out yet', style: txt(16, 24, w: 500, color: l.ink)),
         const SizedBox(height: 2),
         Text('${ipo.name} isn’t on the registrar’s page. Try again later.', style: txt(14, 20, color: l.mid)),
         const SizedBox(height: 16),
@@ -111,8 +111,8 @@ class _Sum extends StatelessWidget {
             child: Container(
               decoration: first ? null : BoxDecoration(border: Border(left: line)),
               child: Column(children: [
-                Text('$n', style: txt(22, 28, w: 600, color: won ? l.good : l.ink, track: -.02)),
-                Text(word, style: txt(13, 20, color: l.dim)),
+                Text('$n', style: txt(18, 28, w: 500, color: won ? l.good : l.ink)),
+                Text(word, style: txt(14, 20, color: l.dim)),
               ]),
             ),
           ),
@@ -143,7 +143,7 @@ class _Sum extends StatelessWidget {
                 )
               : Row(children: [
                   Expanded(child: Text('Total shares allotted', style: txt(14, 20, color: l.mid))),
-                  Text(inr(c.shares), style: txt(16, 20, w: 600, color: c.shares > 0 ? l.good : l.ink)),
+                  Text(inr(c.shares), style: txt(16, 20, w: 500, color: c.shares > 0 ? l.good : l.ink)),
                 ]),
         ),
       ]),
@@ -167,7 +167,7 @@ class _Group extends StatelessWidget {
         Row(children: [
           Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: dot ?? l.edge)),
           const SizedBox(width: 8),
-          Expanded(child: Semantics(header: true, child: Text('$name  ${list.length}', style: txt(13, 18, w: 600, color: l.mid)))),
+          Expanded(child: Semantics(header: true, child: Text('$name  ${list.length}', style: txt(14, 20, w: 500, color: l.mid)))),
         ]),
         const SizedBox(height: 8),
         _People(list, end, won: won),
@@ -264,7 +264,7 @@ class _RegistrarPageState extends State<RegistrarPage> {
           width: double.infinity,
           color: l.card,
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-          child: Semantics(liveRegion: true, child: Text(_said, style: txt(13, 18, color: l.mid))),
+          child: Semantics(liveRegion: true, child: Text(_said, style: txt(14, 20, color: l.mid))),
         ),
         Expanded(child: SafeArea(top: false, child: _web == null ? const SizedBox() : WebViewWidget(controller: _web!))),
       ]),

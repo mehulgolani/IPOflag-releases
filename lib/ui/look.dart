@@ -68,7 +68,7 @@ class Look {
     // In the green look the greys have a touch of green, so that lines and quiet buttons belong to it too.
     Color grey(int plain, int touched) => Color(green ? touched : plain);
     if (dark) {
-      const own = Color(0xFF4FC793), on = Color(0xFF0B1F16), ink = Color(0xFFECEEF0), dim = Color(0xFFA6ABB2), green1 = Color(0xFF10402D);
+      const own = Color(0xFF4FC793), on = Color(0xFF0B1F16), ink = Color(0xFFECEEF0), dim = Color(0xFF9CA1A7), green1 = Color(0xFF10402D);
       final card = grey(0xFF1C1F22, 0xFF1E2627), soft = grey(0xFF2A2E32, 0xFF2C3A39);
       return Look._(
         dark: true, green: green, //
@@ -81,7 +81,7 @@ class Look {
         under: own,
       );
     }
-    const own = Color(0xFF0A7A4E), ink = Color(0xFF1C1E21), dim = Color(0xFF5B5F66), soft = Color(0xFF086540);
+    const own = Color(0xFF0A7A4E), ink = Color(0xFF262829), dim = Color(0xFF6B6E72), soft = Color(0xFF086540);
     final grey1 = grey(0xFFF0F1F2, 0xFFE2EAE8);
     return Look._(
       dark: false, green: green, //
@@ -119,7 +119,7 @@ class Look {
         brightness: dark ? Brightness.dark : Brightness.light,
         colorScheme: ColorScheme.fromSeed(seedColor: own, brightness: dark ? Brightness.dark : Brightness.light).copyWith(primary: own, onPrimary: onOwn, surface: bg, onSurface: ink, error: bad),
         scaffoldBackgroundColor: bg,
-        fontFamily: 'Inter',
+        fontFamily: 'Schibsted Grotesk',
         splashColor: ink.withValues(alpha: .05),
         highlightColor: ink.withValues(alpha: .03),
         textSelectionTheme: TextSelectionThemeData(cursorColor: own, selectionColor: own.withValues(alpha: .25), selectionHandleColor: own),
@@ -136,15 +136,16 @@ class LookScope extends InheritedWidget {
 }
 
 /// All text. [size] and [line] in points, [w] the weight, [track] how much closer the letters stand, in parts of the size.
+/// All text of the app. Sizes: 18 for titles, 16 for sections and choices, 14 for rows and buttons, 12 for labels.
+/// Weights: 500 for names and figures, 400 for the rest; what is chosen differs in colour, not in weight.
 TextStyle txt(double size, double line, {int w = 400, Color? color, double track = 0}) => TextStyle(
-      fontFamily: 'Inter',
+      fontFamily: 'Schibsted Grotesk',
       fontSize: size,
       height: line / size,
       leadingDistribution: TextLeadingDistribution.even,
       letterSpacing: track * size,
       color: color,
       fontWeight: FontWeight.values[w ~/ 100 - 1],
-      // Inter draws large letters a little differently from small ones.
-      fontVariations: [FontVariation('wght', w.toDouble()), FontVariation('opsz', size.clamp(14, 32).toDouble())],
-      fontFeatures: const [FontFeature.tabularFigures()],
+      // Medium a touch stronger than the font's own, to stand apart from regular in small sizes.
+      fontVariations: [FontVariation('wght', w == 500 ? 590 : w.toDouble())],
     );

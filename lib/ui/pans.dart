@@ -35,7 +35,7 @@ class Field extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ExcludeSemantics(child: Text(name, style: txt(13, 20, color: l.dim))),
+        ExcludeSemantics(child: Text(name, style: txt(14, 20, color: l.dim))),
         const SizedBox(height: 6),
         Semantics(
           label: name,
@@ -80,7 +80,7 @@ class Wrong extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         liveRegion: true,
-        child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(text, style: txt(13, 20, color: Look.of(context).bad))),
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(text, style: txt(14, 20, color: Look.of(context).bad))),
       );
 }
 
@@ -156,7 +156,7 @@ class _PansPageState extends State<PansPage> {
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
-                    child: Text(_sure == p.pan ? 'Tap again to remove' : 'Remove', style: txt(14, 20, w: 600, color: l.bad)),
+                    child: Text(_sure == p.pan ? 'Tap again to remove' : 'Remove', style: txt(14, 20, w: 500, color: l.bad)),
                   ),
                 ),
               ]),

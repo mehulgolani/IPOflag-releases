@@ -136,7 +136,7 @@ class _Dock extends StatelessWidget {
                             ),
                         ]),
                         const SizedBox(height: 3),
-                        Text(name, maxLines: 1, style: txt(12, 16, w: i == at ? 600 : 500, color: i != at ? l.dim : l.green ? l.ownInk : l.own)),
+                        Text(name, maxLines: 1, style: txt(12, 16, w: 500, color: i != at ? l.dim : l.green ? l.ownInk : l.own)),
                       ]),
                     ),
                   ),
@@ -162,7 +162,7 @@ class MainBar extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20 + side, 6, 16 + side, 4),
       decoration: BoxDecoration(color: l.top, border: l.topLine),
       child: Row(children: [
-        Expanded(child: Semantics(header: true, child: Text(title, style: txt(22, 32, w: 600, color: l.onTop, track: -.025)))),
+        Expanded(child: Semantics(header: true, child: Text(title, style: txt(18, 32, w: 500, color: l.onTop)))),
         ?end,
       ]),
     );

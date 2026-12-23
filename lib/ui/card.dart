@@ -35,13 +35,13 @@ class IpoCard extends StatelessWidget {
                   SizedBox(width: wide <= 350 ? 9 : 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(x.name, style: txt(14, 19, w: 600, color: l.ink, track: -.015)),
+                      Text(x.name, style: txt(14, 19, w: 500, color: l.ink)),
                       if (x.last && !x.done)
                         Container(
                           margin: const EdgeInsets.only(top: 4),
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                           decoration: BoxDecoration(color: l.badSoft, borderRadius: BorderRadius.circular(8)),
-                          child: Text(x.when, style: txt(10, 13, w: 600, color: l.bad)),
+                          child: Text(x.when, style: txt(11, 13, w: 500, color: l.bad)),
                         )
                       else
                         Padding(padding: const EdgeInsets.only(top: 3), child: Text(x.when, style: txt(12, 17, color: l.dim))),
@@ -72,7 +72,7 @@ class _Facts extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = Look.of(context), f = ipo.facts, wide = MediaQuery.sizeOf(context).width;
     final high = MediaQuery.textScalerOf(context).scale(18) + 6, gap = wide <= 385 ? 6.0 : 8.0;
-    final k = txt(11, 18, color: l.dim), v = txt(12, 18, w: 500, color: l.ink);
+    final k = txt(12, 18, color: l.dim), v = txt(12, 18, w: 500, color: l.ink);
     Widget line(String name, String value, double gap) => SizedBox(
           height: high,
           child: MergeSemantics(
@@ -169,7 +169,7 @@ class _More extends StatelessWidget {
         if (f.subAt != null) ...[
           const SizedBox(height: 12),
           Grid(flex: const [1, 1, 1, 1], gap: 0, [
-            for (final (k, name) in const [('total', 'Total'), ('qib', 'QIB'), ('hni', 'HNI'), ('retail', 'Retail')]) Kv(name, times(k), size: 13, w: 600),
+            for (final (k, name) in const [('total', 'Total'), ('qib', 'QIB'), ('hni', 'HNI'), ('retail', 'Retail')]) Kv(name, times(k), size: 13, w: 500),
           ]),
         ],
         if (x.phase == Phase.open && total != null && total.times < .9) const Small('Under 90% subscribed so far. If it closes below 90%, the IPO is usually cancelled and refunded.', top: 10),
@@ -179,7 +179,7 @@ class _More extends StatelessWidget {
           onTap: () => openIpo(context, x.id),
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
-            child: Row(children: [Expanded(child: Text('Full details', style: txt(14, 20, w: 600, color: l.own))), Draw(Sign.next, color: l.own)]),
+            child: Row(children: [Expanded(child: Text('Full details', style: txt(14, 20, w: 500, color: l.own))), Draw(Sign.next, color: l.own)]),
           ),
         ),
         const SizedBox(height: 8),

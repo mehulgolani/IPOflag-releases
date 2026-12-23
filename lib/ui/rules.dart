@@ -17,10 +17,10 @@ class RulesPage extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(width: left, child: name),
             const SizedBox(width: 12),
-            Expanded(child: Text(text, style: txt(13, 18, color: l.mid))),
+            Expanded(child: Text(text, style: txt(14, 20, color: l.mid))),
           ]),
         );
-    Widget bold(String t) => Text(t, style: txt(13, 18, w: 600, color: l.ink));
+    Widget bold(String t) => Text(t, style: txt(14, 20, w: 500, color: l.ink));
     Widget level(Level v, String text) => row(Row(children: [Mark(v, high: 20), const SizedBox(width: 9), Flexible(child: bold(v.word))]), text);
     final rows = [
       level(Level.must, '$mustAt% GMP or more'),

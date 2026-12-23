@@ -28,6 +28,7 @@ const version = '2.1';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const ['Schibsted Grotesk'], await rootBundle.loadString('assets/fonts/SchibstedGrotesk-OFL.txt'));
     yield LicenseEntryWithLineBreaks(const ['Inter'], await rootBundle.loadString('assets/fonts/Inter-OFL.txt'));
   });
   final saved = await SharedPreferences.getInstance(), cache = await getApplicationCacheDirectory();

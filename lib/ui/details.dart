@@ -31,7 +31,7 @@ class TopBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(children: [
             SignButton(Sign.back, label: 'Back', color: l.onTop, onTap: () => Navigator.maybePop(context)),
-            Expanded(child: Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: txt(16, 20, w: 600, color: l.onTop)))),
+            Expanded(child: Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: txt(16, 20, w: 500, color: l.onTop)))),
             end ?? const SizedBox(width: 44),
           ]),
         ),
@@ -122,7 +122,7 @@ class _DetailsPageState extends State<DetailsPage> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Semantics(header: true, child: Text(x.name, style: txt(19, 24, w: 600, color: l.ink, track: -.015))),
+              Semantics(header: true, child: Text(x.name, style: txt(18, 24, w: 500, color: l.ink))),
               const SizedBox(height: 3),
               Text(x.about, style: txt(12, 18, color: l.dim)),
             ]),
@@ -139,7 +139,7 @@ class _DetailsPageState extends State<DetailsPage> {
           Kv('Issue size', x.size),
           Kv('May list near', x.nearly),
         ]),
-        if (Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x, big: true)),
+        if (Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
       ]),
     );
   }
@@ -281,11 +281,11 @@ class _DetailsPageState extends State<DetailsPage> {
             constraints: const BoxConstraints(minHeight: 45),
             decoration: BoxDecoration(border: Border(top: BorderSide(color: l.line))),
             child: Row(children: [
-              Expanded(child: Text(r.name, style: txt(13, 20, w: 500, color: l.ink))),
+              Expanded(child: Text(r.name, style: txt(14, 20, w: 500, color: l.ink))),
               const SizedBox(width: 10),
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .36),
-                child: Text(r.view, textAlign: TextAlign.end, style: txt(13, 20, w: 600, color: [l.good, l.ink, l.bad, l.dim][k])),
+                child: Text(r.view, textAlign: TextAlign.end, style: txt(14, 20, w: 500, color: [l.good, l.ink, l.bad, l.dim][k])),
               ),
               Transform.translate(
                 offset: const Offset(13, 0),

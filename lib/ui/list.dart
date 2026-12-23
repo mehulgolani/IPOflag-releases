@@ -124,8 +124,8 @@ class _ListTabState extends State<ListTab> {
         child: Semantics(
           header: true,
           child: Text.rich(
-            TextSpan(text: phase.word, style: txt(16, 22, w: 600, color: l.ink, track: -.01), children: [
-              if (ends > 0) TextSpan(text: '  $ends closing today', style: txt(13, 22, w: 500, color: l.bad)),
+            TextSpan(text: phase.word, style: txt(16, 22, w: 500, color: l.ink), children: [
+              if (ends > 0) TextSpan(text: '  $ends closing today', style: txt(14, 22, w: 500, color: l.bad)),
             ]),
           ),
         ),
@@ -140,7 +140,7 @@ class _ListTabState extends State<ListTab> {
           constraints: const BoxConstraints(minHeight: 44),
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(left: 12),
-          child: Text(every ? 'Hide details' : 'Show details', style: txt(13, 20, w: 500, color: l.mid)),
+          child: Text(every ? 'Hide details' : 'Show details', style: txt(14, 20, w: 500, color: l.mid)),
         ),
       ),
     ]);
@@ -155,7 +155,7 @@ class _End extends StatelessWidget {
     return Tap(
       onTap: () => openRules(context),
       child: Text.rich(TextSpan(text: 'GMP is unofficial and can be wrong. Ratings are not financial advice. ', style: txt(12, 18, color: l.dim), children: [
-        TextSpan(text: 'How it works', style: txt(12, 18, w: 600, color: l.own)),
+        TextSpan(text: 'How it works', style: txt(12, 18, w: 500, color: l.own)),
       ])),
     );
   }
@@ -169,7 +169,7 @@ class _Top extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context), l = Look.of(context), wide = MediaQuery.sizeOf(context).width;
-    final size = (wide * .05).clamp(17, 20).toDouble();
+    final size = wide <= 350 ? 16.0 : 18.0;
     final (:label, :ipo) = headline(app.ipos, mainboard: app.kinds['Mainboard']!, sme: app.kinds['SME']!);
     return Container(
       padding: EdgeInsets.fromLTRB(side, 14, side, 0),
@@ -183,7 +183,7 @@ class _Top extends StatelessWidget {
           const SizedBox(width: 11),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text.rich(TextSpan(text: 'IPO ', style: txt(18, 22, w: 700, color: l.onTop, track: -.03), children: [TextSpan(text: 'Flag', style: TextStyle(color: l.green ? l.onTop : l.own))])),
+              Text.rich(TextSpan(text: 'IPO ', style: txt(18, 22, w: 700, color: l.onTop, track: -.03).copyWith(fontFamily: 'Inter Name', fontVariations: []), children: [TextSpan(text: 'Flag', style: TextStyle(color: l.green ? l.onTop : l.own))])),
               Text('Updated ${stamp(app.figures!.at)}', style: txt(12, 16, color: l.onTopDim)),
             ]),
           ),
@@ -192,23 +192,23 @@ class _Top extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         if (ipo == null)
-          SizedBox(height: 44, child: Align(alignment: Alignment.centerLeft, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(size, 44, w: 600, color: l.onTop, track: -.025))))
+          SizedBox(height: 44, child: Align(alignment: Alignment.centerLeft, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(size, 44, w: 500, color: l.onTop))))
         else
           Tap(
             radius: 8,
             onTap: () => openIpo(context, ipo.id),
             child: Row(children: [
-              Text(wide <= 350 ? label.replaceFirst('open ', '') : label, style: txt(13, 44, color: l.onTopDim)),
+              Text(wide <= 350 ? label.replaceFirst('open ', '') : label, style: txt(14, 44, color: l.onTopDim)),
               const SizedBox(width: 8),
-              Flexible(child: Text(ipo.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(size, 44, w: 600, color: l.onTop, track: -.025))),
+              Flexible(child: Text(ipo.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(size, 44, w: 500, color: l.onTop))),
               const SizedBox(width: 8),
               if (!l.green)
-                Text(ipo.pct, style: txt(size, 44, w: 600, color: l.tone(ipo.level), track: -.025))
+                Text(ipo.pct, style: txt(size, 44, w: 500, color: l.tone(ipo.level)))
               else // On white, because the colour of the rating has to be told apart from the header
                 Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(color: l.card, borderRadius: BorderRadius.circular(10)),
-                child: Text(ipo.pct, style: txt(15, 20, w: 700, color: l.tone(ipo.level), track: -.01)),
+                child: Text(ipo.pct, style: txt(16, 20, w: 500, color: l.tone(ipo.level))),
               ),
             ]),
           ),
@@ -249,13 +249,10 @@ class _Tabs extends StatelessWidget {
     final l = Look.of(context), scale = MediaQuery.textScalerOf(context);
     const all = _ListTabState.tabs;
     // [near] is 1 for the chosen one and 0 for those that are at least one page away
-    TextSpan words(Phase? p, double near) {
-      final w = 500 + (200 * near).round();
-      return TextSpan(text: p?.word ?? 'All', style: txt(15, 20, w: w, color: Color.lerp(l.onTopDim, l.onTop, near), track: -.01), children: [
-        if (p != null) TextSpan(text: ' ', style: txt(13, 20).copyWith(letterSpacing: 2)),
-        if (p != null) TextSpan(text: '${count[p]}', style: txt(13, 20, w: w, color: Color.lerp(l.onTopDim, l.under, near))),
-      ]);
-    }
+    TextSpan words(Phase? p, double near) => TextSpan(text: p?.word ?? 'All', style: txt(16, 20, w: 500, color: Color.lerp(l.onTopDim, l.onTop, near)), children: [
+        if (p != null) TextSpan(text: ' ', style: txt(14, 20).copyWith(letterSpacing: 2)),
+        if (p != null) TextSpan(text: '${count[p]}', style: txt(14, 20, w: 500, color: Color.lerp(l.onTopDim, l.under, near))),
+        ]);
 
     return LayoutBuilder(builder: (context, box) {
       const least = 14.0;

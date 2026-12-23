@@ -75,12 +75,12 @@ class _Brief extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_named(date), style: txt(15, 20, w: 600, color: l.ink)),
-                Text(words.isEmpty ? 'Nothing on this day' : words.join(', '), style: txt(13, 18, color: l.dim)),
+                Text(_named(date), style: txt(16, 20, w: 500, color: l.ink)),
+                Text(words.isEmpty ? 'Nothing on this day' : words.join(', '), style: txt(12, 18, color: l.dim)),
               ]),
             ),
             const SizedBox(width: 12),
-            Text('See events', style: txt(14, 20, w: 600, color: l.own)),
+            Text('See events', style: txt(14, 20, w: 500, color: l.own)),
             const SizedBox(width: 4),
             Draw(Sign.next, color: l.own),
           ]),
@@ -207,7 +207,7 @@ class _TimelineState extends State<_Timeline> {
                               height: head,
                               child: Column(children: [
                                 const SizedBox(height: 12),
-                                Text(k == 0 || d.endsWith('-01') ? month(d) : weekday(d)[0], maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: txt(11, 17, color: l.dim)),
+                                Text(k == 0 || d.endsWith('-01') ? month(d) : weekday(d)[0], maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: txt(12, 17, color: l.dim)),
                                 Container(
                                   width: 28,
                                   alignment: Alignment.center,
@@ -221,7 +221,7 @@ class _TimelineState extends State<_Timeline> {
                                     maxLines: 1,
                                     softWrap: false,
                                     overflow: TextOverflow.visible,
-                                    style: txt(13, 18, w: d == widget.chosen || d == t ? 600 : 500, color: d == widget.chosen ? l.onOwn : d == t ? l.own : weekend(d) ? l.dim : l.ink),
+                                    style: txt(14, 20, w: 500, color: d == widget.chosen ? l.onOwn : d == t ? l.own : weekend(d) ? l.dim : l.ink),
                                   ),
                                 ),
                               ]),
@@ -282,7 +282,7 @@ class _WeekState extends State<_Week> {
           arrow(-1, 'Week before'),
           Expanded(
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Flexible(child: Text(monthOf(plus(_from, 3)), textAlign: TextAlign.center, style: txt(16, 22, w: 600, color: l.ink, track: -.01))),
+              Flexible(child: Text(monthOf(plus(_from, 3)), textAlign: TextAlign.center, style: txt(16, 22, w: 500, color: l.ink))),
               if (widget.chosen != t || _from != sunday(t))
                 Tap(
                   radius: 22,
@@ -298,7 +298,7 @@ class _WeekState extends State<_Week> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(color: l.ownSoft, borderRadius: BorderRadius.circular(12)),
-                      child: Text('Today', style: txt(12, 18, w: 600, color: l.ownInk)),
+                      child: Text('Today', style: txt(12, 18, w: 500, color: l.ownInk)),
                     ),
                   ),
                 ),
@@ -334,7 +334,7 @@ class _WeekState extends State<_Week> {
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('${at(d).day}', style: txt(16, 22, w: 600, color: d == widget.chosen ? l.onOwn : d == t ? l.own : weekend(d) ? l.dim : l.ink)),
+                          child: Text('${at(d).day}', style: txt(16, 22, w: 500, color: d == widget.chosen ? l.onOwn : d == t ? l.own : weekend(d) ? l.dim : l.ink)),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -382,7 +382,7 @@ class _Events extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(x.name, style: txt(15, 20, w: 600, color: l.ink, track: -.01)),
+                    Text(x.name, style: txt(14, 20, color: l.ink)),
                     Text('${x.facts.type}, ${span(x.facts.open, x.facts.close)}', style: txt(12, 18, color: l.dim)),
                   ]),
                 ),
@@ -390,7 +390,7 @@ class _Events extends StatelessWidget {
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   _mark(l, what, over),
                   const SizedBox(height: 3),
-                  Text('GMP ${x.pct}', semanticsLabel: '${x.level.word}, GMP ${x.pct}', style: txt(12, 18, w: 600, color: l.tone(x.level))),
+                  Text('GMP ${x.pct}', semanticsLabel: '${x.level.word}, GMP ${x.pct}', style: txt(12, 18, w: 500, color: l.tone(x.level))),
                 ]),
               ]),
             ),
@@ -409,7 +409,7 @@ class _Events extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(9)),
-      child: Text(word, style: txt(12, 18, w: 600, color: ink)),
+      child: Text(word, style: txt(12, 18, w: 500, color: ink)),
     );
   }
 }

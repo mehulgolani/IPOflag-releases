@@ -58,7 +58,7 @@ class _Choices extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 16),
                     constraints: const BoxConstraints(minHeight: 48),
                     decoration: i == 0 ? null : BoxDecoration(border: Border(top: BorderSide(color: l.line))),
-                    child: Row(children: [Expanded(child: Text(name, style: txt(15, 20, w: 500, color: l.ink))), ?end]),
+                    child: Row(children: [Expanded(child: Text(name, style: txt(16, 20, w: 500, color: l.ink))), ?end]),
                   ),
                 ),
               ),
@@ -70,7 +70,7 @@ class _Choices extends StatelessWidget {
         for (final MapEntry(:key, :value) in app.kinds.entries) (key, Tick(value), value, () => app.toggleKind(key)),
       ]),
       if (sort) ...[
-        Padding(padding: const EdgeInsets.only(top: 20, bottom: 8), child: Semantics(header: true, child: Text('Sort by', style: txt(13, 18, w: 600, color: l.mid)))),
+        Padding(padding: const EdgeInsets.only(top: 20, bottom: 8), child: Semantics(header: true, child: Text('Sort by', style: txt(14, 20, w: 500, color: l.mid)))),
         set(one: true, [
           for (final o in Order.values) (o.word, o == app.order ? Draw(Sign.yes, color: l.own) : null, o == app.order, () => app.order = o),
         ]),

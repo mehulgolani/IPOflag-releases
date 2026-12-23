@@ -100,7 +100,7 @@ class Pill extends StatelessWidget {
             constraints: BoxConstraints(minHeight: high),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(text, textAlign: TextAlign.center, style: txt(14, 20, w: 600, color: ink)),
+            child: Text(text, textAlign: TextAlign.center, style: txt(14, 20, w: 500, color: ink)),
           ),
         ),
       ),
@@ -274,7 +274,7 @@ class Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Look.of(context).tone(ipo.level), more = big ? 1.0 : 0.0;
-    final word = txt(12 + more, 20, w: 500, color: c), figure = txt(14 + more, 20, w: 700, color: c);
+    final word = txt(12 + more, 20, color: c), figure = txt(14 + more, 20, w: 500, color: c);
     final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
     // As wide as most amounts, so that it starts at the same place on every card.
     final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
@@ -347,7 +347,7 @@ class _LogoBoxState extends State<LogoBox> {
         alignment: Alignment.center,
         decoration: BoxDecoration(color: art == null ? l.chip : Colors.white, borderRadius: BorderRadius.circular(s < 44 ? 11 : 12), border: Border.all(color: l.line)),
         child: art == null
-            ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(13, 20, w: 600, color: l.onChip)))
+            ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(14, 20, w: 500, color: l.onChip)))
             : CustomPaint(size: Size.square(s - 8), painter: _LogoPen(art)),
       ),
     );
@@ -369,20 +369,19 @@ class _LogoPen extends CustomPainter {
 
 /// "Two sites differ", or "Only one site shows GMP". Nothing when all is well.
 class Differ extends StatelessWidget {
-  const Differ(this.ipo, {super.key, this.big = false});
+  const Differ(this.ipo, {super.key});
   final Ipo ipo;
-  final bool big;
   static bool needed(Ipo x) => x.apart != null || x.lone;
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), more = big ? 1.0 : 0.0;
+    final l = Look.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: l.soft, borderRadius: BorderRadius.circular(9)),
       child: MergeSemantics(
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Flexible(child: Text(ipo.lone ? 'Only one site shows GMP' : 'Two sites differ', style: txt(11 + more, 16, color: l.mid))),
-          if (ipo.apart case (final a, final b)) Text('GMP ${rs(a)}–${inr(b)}', style: txt(12 + more, 16, w: 600, color: l.ink)),
+          Flexible(child: Text(ipo.lone ? 'Only one site shows GMP' : 'Two sites differ', style: txt(12, 16, color: l.mid))),
+          if (ipo.apart case (final a, final b)) Text('GMP ${rs(a)}–${inr(b)}', style: txt(12, 16, w: 500, color: l.ink)),
         ]),
       ),
     );
@@ -419,7 +418,7 @@ class Choice<T> extends StatelessWidget {
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
-                    child: Text(value, style: txt(13, 20, w: key == chosen ? 600 : 500, color: key == chosen ? l.onChosen : l.mid)),
+                    child: Text(value, style: txt(14, 20, w: 500, color: key == chosen ? l.onChosen : l.mid)),
                   ),
                 ),
               ),
@@ -449,7 +448,7 @@ class Panel extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (title != null)
             Row(children: [
-              Expanded(child: Semantics(header: true, child: Text(title!, style: txt(15, 22, w: 600, color: l.ink, track: -.01)))),
+              Expanded(child: Semantics(header: true, child: Text(title!, style: txt(16, 22, w: 500, color: l.ink)))),
               if (side != null) Padding(padding: const EdgeInsets.only(left: 12), child: Text(side!, style: txt(12, 16, color: l.dim))),
             ]),
           ...children,
@@ -479,8 +478,8 @@ class Large extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Text.rich(
-        TextSpan(text: number, style: txt(32, 36, w: 600, color: l.ink, track: -.035), children: [
-          if (words.isNotEmpty) TextSpan(text: '  $words', style: txt(13, 20, color: l.dim)),
+        TextSpan(text: number, style: txt(32, 36, w: 500, color: l.ink), children: [
+          if (words.isNotEmpty) TextSpan(text: '  $words', style: txt(14, 20, color: l.dim)),
         ]),
       ),
     );
@@ -500,7 +499,7 @@ class Lead extends StatelessWidget {
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
-            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [Text(text, style: txt(14, 20, w: 600, color: Look.of(context).own))]),
+            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [Text(text, style: txt(14, 20, w: 500, color: Look.of(context).own))]),
           ),
         ),
       );
@@ -539,7 +538,7 @@ class Sheet extends StatelessWidget {
                 child: Text(
                   c,
                   textAlign: i == 0 ? TextAlign.start : TextAlign.end,
-                  style: txt(13 - small, 18, w: c.endsWith('x') ? 600 : i == 0 && !r.part ? 500 : 400, color: r.part ? l.dim : l.ink),
+                  style: txt(14 - small, 20, w: c.endsWith('x') ? 500 : i == 0 && !r.part ? 500 : 400, color: r.part ? l.dim : l.ink),
                 ),
               ),
           ]),
@@ -578,7 +577,7 @@ class Option extends StatelessWidget {
             ],
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: txt(15, 20, w: 500, color: color ?? l.ink)),
+                Text(name, style: txt(14, 20, color: color ?? l.ink)),
                 if (more != null) Text(more!, style: txt(12, 17, color: l.dim)),
               ]),
             ),
@@ -622,7 +621,7 @@ class Warn extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(color: l.warn, borderRadius: BorderRadius.circular(14)),
-        child: Text(text, style: txt(13, 18, color: l.ink)),
+        child: Text(text, style: txt(14, 20, color: l.ink)),
       ),
     );
   }
@@ -642,7 +641,7 @@ class Credit extends StatelessWidget {
             TextSpan(text: ' by Mehul Golani'),
           ]),
           textAlign: TextAlign.center,
-          style: txt(13, 18, color: Look.of(context).dim),
+          style: txt(14, 20, color: Look.of(context).dim),
         ),
       );
 }
@@ -682,7 +681,7 @@ class SheetHead extends StatelessWidget {
         if (lead != null) ...[lead!, const SizedBox(width: 12)],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Semantics(header: true, child: Text(title, style: txt(17, 22, w: 600, color: l.ink, track: -.015))),
+            Semantics(header: true, child: Text(title, style: txt(18, 22, w: 500, color: l.ink))),
             if (under != null) Text(under!, style: txt(12, 16, color: l.dim)),
           ]),
         ),
@@ -693,7 +692,7 @@ class SheetHead extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(left: 8),
-            child: Text(close, style: txt(14, 20, w: 600, color: l.green ? l.own : l.mid)),
+            child: Text(close, style: txt(14, 20, w: 500, color: l.green ? l.own : l.mid)),
           ),
         ),
       ]),

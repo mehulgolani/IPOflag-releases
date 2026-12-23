@@ -123,7 +123,11 @@ const people = [
   {'name': 'Meena', 'pan': 'KLMNO9012P'},
 ];
 
-Future<void> realFont() async => (FontLoader('Inter')..addFont(Future.value(ByteData.sublistView(await File('assets/fonts/Inter.ttf').readAsBytes())))).load();
+Future<void> realFont() async {
+  for (final (family, file) in [('Schibsted Grotesk', 'SchibstedGrotesk'), ('Inter Name', 'Inter-Name')]) {
+    await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(await File('assets/fonts/$file.ttf').readAsBytes())))).load();
+  }
+}
 
 /// Starts the whole app on a phone of this size. [saved] is what is on the phone already.
 Future<Everything> start(

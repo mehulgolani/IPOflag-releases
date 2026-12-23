@@ -29,8 +29,13 @@ flutter:
   assets:
     - assets/icon.png
     - assets/fill.js
+    - assets/fonts/SchibstedGrotesk-OFL.txt
     - assets/fonts/Inter-OFL.txt
   fonts:
-    - family: Inter
+    - family: Schibsted Grotesk
       fonts:
-        - asset: assets/fonts/Inter.ttf
+        - asset: assets/fonts/SchibstedGrotesk.ttf
+    # Bold Inter, only the letters of the app's name in the header
+    - family: Inter Name
+      fonts:
+        - asset: assets/fonts/Inter-Name.ttf

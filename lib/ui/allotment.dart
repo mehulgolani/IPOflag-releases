@@ -62,7 +62,7 @@ class AllotmentTab extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(x.name, style: txt(16, 20, w: 500, color: l.ink)),
+                    Text(x.name, style: txt(14, 20, color: l.ink)),
                     Text('${x.facts.type}, ${_when(x)}${x.done ? ', applied' : ''}', style: txt(12, 18, color: l.dim)),
                   ]),
                 ),
@@ -82,7 +82,7 @@ class AllotmentTab extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                 decoration: BoxDecoration(color: l.ownSoft, borderRadius: BorderRadius.circular(18)),
-                child: Text('Check', style: txt(14, 20, w: 600, color: l.ownInk)),
+                child: Text('Check', style: txt(14, 20, w: 500, color: l.ownInk)),
               ),
             ),
           ),
