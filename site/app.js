@@ -11,7 +11,7 @@ let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('ki
 const phone = window.IPOFlagApp;
 let bells = load('bells'), order = load('order').by || 'Rating';
 /* The newest Android app. Raise both when a new APK is put on the site (versionCode and versionName) */
-const NEWEST = 5, NEWNAME = '1.4';
+const NEWEST = 6, NEWNAME = '1.5';
 const mineIs = phone ? (phone.version ? phone.version() : 1) : 0, old = mineIs > 0 && mineIs < NEWEST;
 /* Version 1.0 can't update itself, so there the file opens in the browser */
 const fetchApp = () => phone.update ? 'href="#" data-do="update" data-id="update"' : 'href="https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk"';
@@ -34,19 +34,16 @@ const clock = (t) => { const [h, m] = t.slice(11, 16).split(':').map(Number); re
 const stamp = (t) => (t.slice(0, 10) === today() ? '' : day(t.slice(0, 10)) + ', ') + clock(t);
 
 const I = {
-  must: '<svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .8l1.900 1.500 2.400-.2.700 2.300 2 1.400-.9 2.200.9 2.200-2 1.400-.7 2.300-2.400-.2L8 15.200l-1.900-1.500-2.400.2-.7-2.300-2-1.400.9-2.200-.9-2.200 2-1.400.7-2.300 2.400.2z" fill="#fff"/><path d="M5.300 8.200l1.900 1.900 3.600-3.900" fill="none" stroke="#0a7a4e" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  can: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.400"/><path d="M5.200 8.200l2 2 3.600-4"/></svg>',
-  risky: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l6.400 11.500H1.600zM8 6.500v3.200M8 11.600v.1"/></svg>',
-  ignore: '<svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 1.800v12.700" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/><path d="M3.500 2.300h9.700l-2.200 3.200 2.200 3.200H3.500z" fill="currentColor"/></svg>',
   bell: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 1.800a5 5 0 0 0-5 5v3.400L2.600 13h12.800L14 10.200V6.800a5 5 0 0 0-5-5zM7.200 15.600a2 2 0 0 0 3.600 0"/></svg>',
   next: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500L10.500 8 6 12.500"/></svg>',
   tick: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" style="fill:var(--a)"/><path d="M5.500 10.300l3 3 6-6.500" fill="none" style="stroke:var(--on)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   box: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.750" y="1.750" width="16.500" height="16.500" rx="4.300" style="fill:var(--card);stroke:var(--edge)" stroke-width="1.500"/></svg>',
   back: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.500 4L6.500 10l6 6"/></svg>',
+  yes: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="var(--a)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 10.500 3.700 3.700 7.300-8"/></svg>',
   done: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="m5.900 9.200 2.200 2.200 4-4.500"/></svg>',
   look: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.500" aria-hidden="true"><circle cx="10" cy="10" r="7.500"/><path d="M10 2.500a7.500 7.500 0 0 1 0 15z" fill="currentColor"/></svg>',
   again: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.300 7.200A6.600 6.600 0 1 0 15.600 9.700M15.600 3.300v4h-4"/></svg>',
-  sort: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13V3M2.300 5.700 5 3l2.700 2.700M11 3v10M8.300 10.300 11 13l2.700-2.700"/></svg>',
+  filter: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" aria-hidden="true"><path d="M3.500 6h15M6.500 11h9M9.500 16h3"/></svg>',
   home: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 17.500V13M8.500 17.500V9.500M13.500 17.500V12M18.500 17.500V5.500"/></svg>',
   cloud: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 17h9a4 4 0 0 0 .8-7.900A5.500 5.500 0 0 0 5.700 9.600 3.750 3.750 0 0 0 6.500 17zM11 14.500v-4M9.200 12l1.800-1.800 1.800 1.800"/></svg>',
   gear: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.500h9M17 6.500h2M3 15.500h2M10 15.500h9"/><circle cx="14.500" cy="6.500" r="2.500"/><circle cx="7.500" cy="15.500" r="2.500"/></svg>',
@@ -74,14 +71,15 @@ function shape(r) {
   const sites = [r.gmp, r.gmp2].filter((v) => v != null), gmp = sites.length ? Math.min(...sites) : null;
   const raw = (gmp || 0) / r.price * 100, high = Math.max(0, ...sites) / r.price * 100, two = sites.length > 1;
   const level = two && raw >= MUST ? 'must' : two && raw >= CAN ? 'can' : high >= LOW ? 'risky' : 'ignore';
-  const hint = level !== 'risky' ? '' : !two ? 'One site only' : raw < LOW ? 'Sites disagree' : '';
+  /* Worth a warning: the sites are apart by 3% of the price or more, about ₹450 on a retail bid */
+  const apart = two && high - raw >= 3 ? [gmp, Math.max(...sites)] : null, lone = !two && level === 'risky';
   const done = !!applied[r.id], retail = r.sub?.rows.retail, last = phase === 'Open' && r.close === t;
   let when = phase === 'Upcoming' ? 'Opens ' + near(r.open)
     : phase === 'Open' ? (last ? 'Closing today' : 'Closes ' + near(r.close))
     : r.list === t ? 'Lists today' : r.out && r.allot <= t ? 'Allotment out' : r.allot === t ? 'Allotment today' : r.allot > t ? 'Allotment ' + near(r.allot) : 'Lists ' + near(r.list);
   if (done) when = 'Applied. ' + when;
   if (r.type === 'SME' && !done) when += ', SME';
-  return { ...r, gmp, ig: r.gmp, hint, phase, level, done, last, when,
+  return { ...r, gmp, ig: r.gmp, apart, lone, phase, level, done, last, when,
     pct: gmp == null ? '–' : (raw > 0 && raw < 1 ? '<1' : Math.floor(raw)) + '%', raw,
     pill: last && !done ? 'last' : '',
     rank: { must: 3, can: 2, risky: 1, ignore: 0 }[level], pay: r.price * r.qty, earn: Math.round((gmp || 0) * r.qty),
@@ -89,8 +87,14 @@ function shape(r) {
 }
 
 const logo = (r) => r.logo ? `<span class="logo pic"><img src="${esc(r.logo)}" alt=""></span>` : `<span class="logo" aria-hidden="true">${esc(r.name.split(' ').slice(0, 2).map((w) => w[0]).join(''))}</span>`;
+/* The rating as 1 to 4 coloured bars out of 4, so it can be read without telling the colours apart */
+const STEPS = ['ignore', 'risky', 'can', 'must'];
+const bars = (level) => `<svg class="bars ${level}" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">${STEPS.map((_, k) => `<rect x="${k * 4.5}" width="2.500" height="12" rx="1.250"${k > STEPS.indexOf(level) ? ' class="off"' : ''}/>`).join('')}</svg>`;
 /* The colour of these figures is the rating: dark green must, light green can, amber risky, red ignore */
-const tile = (r) => `<span class="tile ${r.level}"><span class="sr">${WORD[r.level]}. </span><span class="gmp"><small>GMP</small>${r.pct}</span>${r.gmp == null ? '' : `<span class="ap">Earning <b>${rs(r.earn)}</b></span>`}</span>`;
+const tile = (r) => `<span class="tile ${r.level}"><span class="sr">${WORD[r.level]}. </span><span class="gmp"><small>GMP</small>${r.pct}${bars(r.level)}</span>${r.gmp == null ? '' : `<span class="ap">Earning <b>${rs(r.earn)}</b></span>`}</span>`;
+const differ = (r) => r.apart ? `<span class="differ"><span>Two sites differ</span><b>GMP ${rs(r.apart[0])}–${inr(r.apart[1])}</b></span>` : r.lone ? '<span class="differ"><span>Only one site shows GMP</span></span>' : '';
+const crore = (r) => rs(r.size >= 100 ? Math.round(r.size) : r.size) + ' Cr';
+const band = (r) => r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price);
 const kv = (k, v) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`;
 function steps(list) {
   const t = today();
@@ -117,9 +121,9 @@ function card(r, on) {
   return `<article class="ipo ${r.level}"><button class="face" data-do="flip" data-id="${r.id}" aria-expanded="${on}">
 <span class="who">${logo(r)}<span class="id"><span class="name">${esc(r.name)}</span><span class="when ${r.pill}">${r.when}</span></span>${tile(r)}</span>
 <span class="facts"><span class="vt">${upright([['Apply', r.open, r.close, span(r.open, r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</span>
-<span class="side">${[['Issue size', rs(r.size >= 100 ? Math.round(r.size) : r.size) + ' Cr'], ['Price', r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price)], ['<i>Retail </i>chance', r.chance]].map(([k, v]) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`).join('')}</span></span></button>
+<span class="side">${[['You pay', rs(r.pay)], ['Price', band(r)], ['<i>Retail </i>chance', r.chance]].map(([k, v]) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`).join('')}</span>${differ(r)}</span></button>
 ${on ? `<div class="more"><div class="line"></div>
-<div class="g3">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('May list near', r.gmp == null ? 'Not known' : rs(r.price + r.gmp))}${kv('InvestorGain', r.ig == null ? 'No GMP' : rs(r.ig) + ' GMP')}${kv('Alphave', r.gmp2 == null ? 'No GMP' : rs(r.gmp2) + ' GMP')}${kv('Type', r.type)}</div>
+<div class="g3">${kv('Issue size', crore(r))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('May list near', r.gmp == null ? 'Not known' : rs(r.price + r.gmp))}${kv('InvestorGain', r.ig == null ? 'No GMP' : rs(r.ig) + ' GMP')}${kv('Alphave', r.gmp2 == null ? 'No GMP' : rs(r.gmp2) + ' GMP')}${kv('Type', r.type)}</div>
 <div class="line"></div>
 <div><span class="k" style="margin-bottom:12px">${s ? 'Subscription at ' + stamp(r.sub.at) : 'Subscription starts when bidding opens'}</span>${s ? `<div class="g4">${kv('Total', x('total'))}${kv('QIB', x('qib'))}${kv('HNI', x('hni'))}${kv('Retail', x('retail'))}</div>` : ''}${r.phase === 'Open' && s?.total && s.total[2] < .9 ? '<span class="k note">Under 90% subscribed so far. If it closes below 90%, the IPO is usually cancelled and refunded.</span>' : ''}</div>
 <a class="full" href="#/ipo/${r.id}">Full details${I.next}</a>
@@ -147,20 +151,20 @@ function calendar() {
   const EV = [['close', 'Closes'], ['open', 'Opens'], ['allot', 'Allotment'], ['list', 'Lists']];
   for (const r of items) for (const [k] of EV) if (r[k] >= t) ((map[r[k]] ??= {})[k] ??= []).push(r);
   const dates = Object.keys(map).sort();
-  return `${title('Calendar')}
-<main class="in">${ticks()}<div class="sw" role="group" aria-label="Show as">${['Timeline', 'By day'].map((k) => `<button data-do="view" data-id="${k}" aria-pressed="${k === view}">${k}</button>`).join('')}</div>${view === 'Timeline' ? timeline() : dates.map((d) => `<section class="card dayrow"><h2>${d === t ? '<em>Today</em>' : ''}<b>${fmt(d, { day: 'numeric' })}</b>${fmt(d, { month: 'short' }).slice(0, 3)}, ${fmt(d, { weekday: 'short' })}</h2><dl>${EV.filter(([k]) => map[d][k]).map(([k, name]) => `<dt${k === 'close' && d === t && !late ? ' class="hot"' : ''}>${k === 'close' && d === t && late ? 'Closed' : name}</dt><dd>${map[d][k].sort((a, b) => b.rank - a.rank || b.raw - a.raw).map((r) => `<a href="#/ipo/${r.id}"><i class="${r.level}"></i><span>${esc(r.name)}</span><small>${WORD[r.level]}</small></a>`).join('')}</dd>`).join('')}</dl></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
+  return `${title('Calendar', true)}
+<main class="in">${picked()}<div class="sw" role="group" aria-label="Show as">${['Timeline', 'By day'].map((k) => `<button data-do="view" data-id="${k}" aria-pressed="${k === view}">${k}</button>`).join('')}</div>${view === 'Timeline' ? timeline() : dates.map((d) => `<section class="card dayrow"><h2>${d === t ? '<em>Today</em>' : ''}<b>${fmt(d, { day: 'numeric' })}</b>${fmt(d, { month: 'short' }).slice(0, 3)}, ${fmt(d, { weekday: 'short' })}</h2><dl>${EV.filter(([k]) => map[d][k]).map(([k, name]) => `<dt${k === 'close' && d === t && !late ? ' class="hot"' : ''}>${k === 'close' && d === t && late ? 'Closed' : name}</dt><dd>${map[d][k].sort((a, b) => b.rank - a.rank || b.raw - a.raw).map((r) => `<a href="#/ipo/${r.id}"><span>${esc(r.name)}<span class="sr">, ${WORD[r.level]}</span></span><b class="${r.level}"><span class="sr">GMP </span>${r.pct}</b>${bars(r.level)}</a>`).join('')}</dd>`).join('')}</dl></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : NONE}</p>`}
 <p class="k">Dates can still change.</p></main>`;
 }
 /* One bar per IPO: bidding days, then allotment and listing */
 let view = load('view').by || 'Timeline';
 function timeline() {
   const t = today(), W = 34, all = data.ipos.filter((r) => kinds[r.type]).map(shape).sort((a, b) => (a.phase === 'Closed') - (b.phase === 'Closed') || a.close.localeCompare(b.close) || b.rank - a.rank || b.raw - a.raw);
-  if (!all.length) return `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : 'Tick Mainboard or SME to see IPOs.'}</p>`;
+  if (!all.length) return `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : NONE}</p>`;
   const from = all.reduce((m, r) => r.open < m ? r.open : m, t), to = all.reduce((m, r) => r.list > m ? r.list : m, t);
   const x = (d) => days(from, d) * W, dates = Array.from({ length: Math.max(days(from, to) + 1, 12) }, (_, k) => new Date(+at(from) + k * 864e5).toISOString().slice(0, 10));
-  return `<section class="card time"><div class="scroll" tabindex="0" aria-label="Timeline, scroll sideways for more days"><div class="track" style="width:${dates.length * W}px"><div class="today" style="left:${x(t)}px"></div><div class="cols" aria-hidden="true">${dates.map((d, k) => `<span class="${d === t ? 'cur' : [0, 6].includes(at(d).getUTCDay()) ? 'off' : ''}"><small>${k === 0 || d.endsWith('-01') ? fmt(d, { month: 'short' }).slice(0, 3) : fmt(d, { weekday: 'narrow' })}</small><b>${fmt(d, { day: 'numeric' })}</b></span>`).join('')}</div>
-${all.map((r) => `<a class="lane" href="#/ipo/${r.id}" aria-label="${esc(r.name)}, ${WORD[r.level]}. Bidding ${span(r.open, r.close)}, allotment ${day(r.allot)}, listing ${day(r.list)}"><span>${esc(r.name)}<small>GMP ${r.pct}</small></span><i class="rail" style="left:${x(r.close) + W / 2}px;width:${x(r.list) - x(r.close)}px"></i><i class="span ${r.level}" style="left:${x(r.open) + 4}px;width:${x(r.close) - x(r.open) + W - 8}px"></i><i class="al" style="left:${x(r.allot) + W / 2 - 6}px"></i><i class="li" style="left:${x(r.list) + W / 2 - 6}px"></i></a>`).join('')}</div></div></section>
-<div class="legend"><span><i class="span"></i>Bidding, in rating colour</span><span><i class="al"></i>Allotment</span><span><i class="li"></i>Listing</span></div>`;
+  return `<div class="legend"><span><i class="span"></i>Apply</span><span><i class="al"></i>Allotment</span><span><i class="li"></i>Listing</span></div>
+<section class="card time"><div class="scroll" tabindex="0" aria-label="Timeline, scroll sideways for more days"><div class="track" style="width:${dates.length * W}px"><div class="today" style="left:${x(t)}px"></div><div class="cols" aria-hidden="true">${dates.map((d, k) => `<span class="${d === t ? 'cur' : [0, 6].includes(at(d).getUTCDay()) ? 'off' : ''}"><small>${k === 0 || d.endsWith('-01') ? fmt(d, { month: 'short' }).slice(0, 3) : fmt(d, { weekday: 'narrow' })}</small><b>${fmt(d, { day: 'numeric' })}</b></span>`).join('')}</div>
+${all.map((r) => `<a class="lane" href="#/ipo/${r.id}" aria-label="${esc(r.name)}, ${WORD[r.level]}. Bidding ${span(r.open, r.close)}, allotment ${day(r.allot)}, listing ${day(r.list)}"><span>${esc(r.name)}<small>GMP ${r.pct}</small></span><i class="rail" style="left:${x(r.close) + W / 2}px;width:${x(r.list) - x(r.close)}px"></i><i class="span ${r.level}" style="left:${x(r.open) + 4}px;width:${x(r.close) - x(r.open) + W - 8}px"></i><i class="al" style="left:${x(r.allot) + W / 2 - 6}px"></i><i class="li" style="left:${x(r.list) + W / 2 - 6}px"></i></a>`).join('')}</div></div></section>`;
 }
 
 /* Light or dark, and the colour of buttons and links. Rating colours never change */
@@ -171,7 +175,7 @@ function paint() {
   document.querySelector('meta[name=theme-color]').content = dark ? '#1c1f22' : '#ffffff';
   phone?.look?.(dark);
 }
-const title = (t) => `<header class="bar main"><div><h1>${t}</h1></div></header>`;
+const title = (t, pick) => `<header class="bar main"><div><h1>${t}</h1>${pick ? funnel() : ''}</div></header>`;
 const row = (icon, name, to, more = '') => `<li><a class="opt" ${to}>${icon}<span>${name}${more ? `<small>${more}</small>` : ''}</span>${I.next}</a></li>`;
 const settings = () => `${title('Settings')}
 <main class="in"><section class="card"><h2>Theme</h2><div class="sw" role="group" aria-label="Theme">${['Light', 'Dark'].map((k) => `<button data-do="theme" data-id="${k}" aria-pressed="${k === (look.theme || 'Light')}">${k}</button>`).join('')}</div>
@@ -184,30 +188,56 @@ ${row(I.info, 'How ratings work', 'href="#/rules"')}
 ${phone || navigator.share ? row(I.share, 'Share IPO Flag', 'href="#/settings" data-do="tellall" data-id="tellall"') : ''}
 ${!phone && /Android/.test(navigator.userAgent) ? row(I.down, 'Get the Android app', 'href="IPO-Flag.apk"', 'Adds a daily reminder') : ''}</ul></section>
 <div class="about"><img src="icons/192.png" alt="" width="64" height="64"><strong>IPO Flag</strong><small>Figures updated ${stamp(data.at)}</small></div></main>`;
-const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl>${[['must', `${MUST}% GMP or more`], ['can', `${CAN}% to under ${MUST}%`], ['risky', `${LOW}% to under ${CAN}%, or only one site shows GMP`], ['ignore', `Under ${LOW}% on both sites`]].map(([k, v]) => `<dt><i class="${k}"></i>${WORD[k]}</dt><dd>${v}</dd>`).join('')}<dt>Earning</dt><dd>What you may earn: the lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
+const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl>${[['must', `${MUST}% GMP or more`], ['can', `${CAN}% to under ${MUST}%`], ['risky', `${LOW}% to under ${CAN}%, or only one site shows GMP`], ['ignore', `Under ${LOW}% on both sites`]].map(([k, v]) => `<dt>${bars(k)}${WORD[k]}</dt><dd>${v}</dd>`).join('')}<dt>You pay</dt><dd>The smallest bid you can place, at the top price</dd><dt>Earning</dt><dd>The lower GMP on that bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
 <p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></section></main>`;
 const sub = (t) => `<header class="bar"><div><button data-do="back" aria-label="Back">${I.back}</button><span>${t}</span><i></i></div></header>`;
 
-const ticks = () => `<div class="ticks" role="group" aria-label="Show">${['Mainboard', 'SME'].map((k) => `<button role="checkbox" data-do="kind" data-id="${k}" aria-checked="${!!kinds[k]}">${kinds[k] ? I.tick : I.box}${k}</button>`).join('')}</div>`;
+/* One button for Mainboard, SME and the order. Anything hidden or re-ordered is said on the page, so no IPO goes missing unnoticed */
+const NONE = 'Choose Mainboard or SME in the filter to see IPOs.';
+const only = () => kinds.Mainboard && kinds.SME ? '' : kinds.Mainboard ? 'Mainboard only' : kinds.SME ? 'SME only' : 'Nothing chosen';
+const sorted = () => location.hash.length < 3 && order !== 'Rating' ? 'sorted by ' + (order === 'GMP' ? order : order.toLowerCase()) : '';
+const funnel = () => `<button class="pickbtn${only() || sorted() ? ' set' : ''}" data-do="pick" data-id="pick" aria-haspopup="dialog" aria-label="Filter and sort" title="Filter and sort">${I.filter}</button>`;
+const picked = () => { const text = [only(), sorted()].filter(Boolean).join(', '); return text ? `<p class="picked"><span>${text.replace(/^./, (c) => c.toUpperCase())}</span><button data-do="reset" data-id="reset">Reset</button></p>` : ''; };
+const picker = document.createElement('dialog');
+picker.className = 'sheet pick'; picker.setAttribute('aria-labelledby', 'pick-name');
+document.body.append(picker);
+function choices() {
+  picker.innerHTML = `<header><div><h2 id="pick-name">Show</h2></div><button data-pick="done">Done</button></header>
+<div class="set1" role="group" aria-labelledby="pick-name">${['Mainboard', 'SME'].map((k) => `<button role="checkbox" data-pick="kind" data-id="${k}" aria-checked="${!!kinds[k]}">${k}${kinds[k] ? I.tick : I.box}</button>`).join('')}</div>
+${location.hash.length < 3 ? `<h3 id="pick-sort">Sort by</h3><div class="set1" role="radiogroup" aria-labelledby="pick-sort">${['Rating', ...Object.keys(SORT)].map((k) => `<button role="radio" data-pick="sort" data-id="${k}" aria-checked="${k === order}">${k}${k === order ? I.yes : ''}</button>`).join('')}</div>` : ''}`;
+}
+picker.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pick]'), id = b?.dataset.id;
+  if (e.target === picker || b?.dataset.pick === 'done') { history.back(); return; }
+  if (!b) return;
+  if (b.dataset.pick === 'kind') { kinds[id] = !kinds[id]; save('kinds', kinds); }
+  if (b.dataset.pick === 'sort') { order = id; save('order', { by: order }); }
+  choices(); draw();
+  picker.querySelector(`[data-id="${id}"]`).focus({ preventScroll: true });
+});
+picker.addEventListener('cancel', (e) => { e.preventDefault(); history.back(); });
+addEventListener('popstate', () => { if (picker.open) picker.close(); });
 
 function list() {
   const items = data.ipos.filter((r) => kinds[r.type]).map(shape);
   const by = { Open: (a, b) => b.rank - a.rank || a.close.localeCompare(b.close) || b.raw - a.raw, Upcoming: (a, b) => a.open.localeCompare(b.open) || b.rank - a.rank || b.raw - a.raw, Closed: (a, b) => b.rank - a.rank || a.list.localeCompare(b.list) || b.raw - a.raw };
   const groups = ['Open', 'Upcoming', 'Closed'].map((g) => ({ g, items: items.filter((r) => r.phase === g).sort(SORT[order] || by[g]) }));
-  const top = items.filter((r) => r.phase === 'Open' && r.level === 'must'), left = top.filter((r) => !r.done).length;
   const shown = groups.filter((x) => x.items.length && (tab === 'All' || tab === x.g));
-  const next = groups[1].items.filter((r) => r.level === 'must').sort((a, b) => a.open.localeCompare(b.open))[0];
+  /* Headline: the best IPO still to apply for, or the next good one to open */
+  const top = (l) => l.filter((r) => r.rank && !r.done).sort((a, b) => b.rank - a.rank || b.raw - a.raw)[0];
+  const live = groups[0].items, soon = groups[1].items, best = top(live), first = soon.map((r) => r.open).sort()[0], next = !live.length && top(soon.filter((r) => r.open === first));
   const kind = kinds.Mainboard === kinds.SME ? '' : kinds.SME ? 'SME ' : 'Mainboard ';
-  const say = left ? `${left} must-apply IPO${left > 1 ? 's' : ''} open now` : top.length ? 'All must-apply IPOs applied' : next ? `Next must-apply opens ${near(next.open)}` : `No must-apply ${kind || 'IPO '}now`;
-  return `<header class="top"><div class="wrap"><div class="brand"><img src="icons/192.png" alt="" width="40" height="40"><div><strong>IPO <span>Flag</span></strong><small>Updated ${stamp(data.at)}</small></div><nav><button data-do="reload" aria-label="Refresh" title="Refresh">${I.again}</button></nav></div>
+  const lead = (label, r) => `<a href="#/ipo/${r.id}"><small>${label}</small><span>${esc(r.name)}</span><b class="${r.level}">${r.pct}</b></a>`;
+  const say = best ? lead('Best <i>open </i>now', best) : live.some((r) => r.rank) ? 'All good IPOs applied' : live.length ? 'Nothing worth applying for today' : next ? lead(`Opens ${near(first)}`, next) : only() === 'Nothing chosen' ? 'No IPOs shown' : first ? `Next ${kind}IPO opens ${near(first)}` : `No ${kind}IPO open now`;
+  return `<header class="top"><div class="wrap"><div class="brand"><img src="icons/192.png" alt="" width="40" height="40"><div><strong>IPO <span>Flag</span></strong><small>Updated ${stamp(data.at)}</small></div><nav>${funnel()}<button data-do="reload" aria-label="Refresh" title="Refresh">${I.again}</button></nav></div>
 <h1>${say}</h1>
 ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
 <div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div>
 </div></header>
-<main class="wrap"><div class="pickrow">${ticks()}<label class="sort">${I.sort}<span>${order}</span><select aria-label="Sort by">${['Rating', ...Object.keys(SORT)].map((k) => `<option${k === order ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div>${shown.map((x) => {
+<main class="wrap">${picked()}${shown.map((x) => {
     const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
     return `<section class="sec">${tab === 'All' ? `<div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div>` : ''}<div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
-  }).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No ' + (!kinds.SME ? 'Mainboard ' : !kinds.Mainboard ? 'SME ' : '') + 'IPOs here right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
+  }).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No ' + (!kinds.SME ? 'Mainboard ' : !kinds.Mainboard ? 'SME ' : '') + 'IPOs here right now.' : NONE}</p>`}
 <p class="k end">GMP is unofficial and can be wrong. Ratings are not financial advice. <a href="#/rules">How ratings work</a></p></main>`;
 }
 
@@ -223,8 +253,8 @@ function inside(r) {
   const tone = [['var(--g)', 'apply'], ['#9a9ea5', 'neutral or may apply'], ['var(--r)', 'avoid'], ['var(--track)', 'not rated']];
   const revs = r.reviews.map((v) => ({ ...v, t: kind(v.view) })).sort((a, b) => a.t - b.t), count = tone.map((_, k) => revs.filter((v) => v.t === k).length);
   return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>IPO details</span>${phone || navigator.share ? `<button data-do="share" data-id="${r.id}" aria-label="Share this IPO">${I.share}</button>` : '<i></i>'}</div></header>
-<main class="in"><section class="ipo ${r.level}"><div class="who">${logo(r)}<div class="id"><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div>${tile(r)}</div>
-<div class="g3 nums" style="padding:18px 20px 20px">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}</div></section>
+<main class="in"><section class="ipo ${r.level}"><div class="who">${logo(r)}<div class="id"><h1 class="name">${esc(r.name)}</h1><span class="when">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div>${tile(r)}</div>
+<div class="g3 nums">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}${kv('Price', band(r))}${kv('Issue size', crore(r))}${kv('May list near', r.gmp == null ? 'Not known' : rs(r.price + r.gmp))}</div>${differ(r)}</section>
 ${allotment(r)}<section class="card"><h2>Key dates</h2><div class="g4 dates" style="margin-top:18px;--hue:var(--${r.rank > 1 ? 'g' : 'mid'})">${steps([[r.open > today() ? 'Opens' : 'Opened', r.open, r.open], [r.phase === 'Closed' ? 'Closed' : 'Closes', r.open, r.close, day(r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</div><p class="k" style="margin-top:16px">Allotment and listing dates can still change.</p></section>
 <section class="card"><div class="head"><h2>${r.phase === 'Closed' ? 'Final subscription' : 'Live subscription'}</h2>${s ? `<span class="k">Updated ${stamp(r.sub.at)}</span>` : ''}</div>
 ${s ? `<div class="big"><b>${s.total ? s.total[2].toFixed(2) + 'x' : '–'}</b>subscribed in total</div><div class="sw" role="group" aria-label="Show subscription by">${['Shares', '₹ crore'].map((c) => `<button data-do="cut" data-id="${c}" aria-pressed="${c === cut}">${c}</button>`).join('')}</div>
@@ -252,8 +282,8 @@ function allots() {
   const t = today(), all = data.ipos.filter((r) => kinds[r.type]).map(shape).filter((r) => r.phase === 'Closed');
   const old = (a, b) => b.allot.localeCompare(a.allot) || a.name.localeCompare(b.name);
   const GROUPS = [['Out', all.filter((r) => r.allot <= t && r.out).sort(old)], ['Due, can be out any time', all.filter((r) => r.allot <= t && !r.out).sort(old)], ['Coming up', all.filter((r) => r.allot > t).sort((a, b) => -old(a, b))]];
-  return `${title('Allotment')}
-<main class="in">${ticks()}${GROUPS.filter(([, l]) => l.length).map(([name, l]) => `<section class="card"><h2>${name}</h2><ul class="pans">${l.map((r) => `<li><a class="row" href="#/ipo/${r.id}">${logo(r)}<span>${esc(r.name)}<small>${r.type}, ${day(r.allot)}</small></span></a>${r.allot <= t && r.check ? `<button class="see" data-do="look" data-id="${r.id}" aria-label="Check ${esc(r.name)} allotment">Check</button>` : ''}</li>`).join('')}</ul></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No allotments right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
+  return `${title('Allotment', true)}
+<main class="in">${picked()}${GROUPS.filter(([, l]) => l.length).map(([name, l]) => `<section class="card"><h2>${name}</h2><ul class="pans">${l.map((r) => `<li><a class="row" href="#/ipo/${r.id}">${logo(r)}<span>${esc(r.name)}<small>${r.type}, ${day(r.allot)}</small></span></a>${r.allot <= t && r.check ? `<button class="see" data-do="look" data-id="${r.id}" aria-label="Check ${esc(r.name)} allotment">Check</button>` : ''}</li>`).join('')}</ul></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No allotments right now.' : NONE}</p>`}
 <a class="link" href="#/pans">${people().length ? `Saved PANs, ${people().length}` : 'Save PANs for faster checking'}</a></main>`;
 }
 
@@ -305,7 +335,6 @@ app.addEventListener('click', (e) => {
   if (act === 'all') { all[id] = !!b.dataset.to; open = {}; }
   if (act === 'cut') cut = id;
   if (act === 'mark') { applied[id] ? delete applied[id] : applied[id] = today(); save('applied', applied); }
-  if (act === 'kind') { kinds[id] = !kinds[id]; save('kinds', kinds); }
   if (act === 'bell') { bells[id] ? delete bells[id] : bells[id] = 1; if (bells[id] && !remindOn) { remindOn = true; save('remind', { off: false }); } save('bells', bells); }
   if (act === 'go') { // the four main screens replace each other, so Back always leads to the IPO list
     e.preventDefault();
@@ -325,6 +354,8 @@ app.addEventListener('click', (e) => {
   if (act === 'drop') { if (sure === id) { save('pans', people().filter((p) => p.pan !== id)); sure = ''; } else sure = id; note = ''; }
   if (act === 'back') { deep ? history.back() : location.replace('#/'); return; }
   if (act === 'share') { const r = data.ipos.find((x) => x.id === Number(id)); phone ? phone.share(r.name + ' IPO', location.href) : navigator.share({ title: r.name + ' IPO', url: location.href }).catch(() => {}); return; }
+  if (act === 'pick') { choices(); history.pushState({ pick: 1 }, ''); picker.showModal(); return; }
+  if (act === 'reset') { kinds = { Mainboard: true, SME: true }; save('kinds', kinds); if (sorted()) { order = 'Rating'; save('order', { by: order }); } draw(); app.querySelector('.pickbtn').focus({ preventScroll: true }); return; }
   if (act === 'reload') { b.classList.add('turn'); pull(); return; }
   draw();
   app.querySelector(`[data-do="${act}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
@@ -365,7 +396,6 @@ app.addEventListener('submit', (e) => {
   note = people().some((p) => p.pan === pan) ? '' : 'Couldn’t save on this phone.';
   draw(); app.querySelector('form input').focus({ preventScroll: true });
 });
-app.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') { order = e.target.value; save('order', { by: order }); draw(); app.querySelector('select').focus({ preventScroll: true }); } });
 app.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') symbol(e.target); }, true);
 app.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 let listed = location.hash.length < 3; // the IPO list is behind the current screen
