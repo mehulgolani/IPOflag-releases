@@ -8,4 +8,6 @@ Shows which Indian IPOs to apply for, by grey market premium (GMP), and which cl
 
 The rating limits (50%, 20%, 2%) are on the second line of `site/app.js`.
 
+The app runs from [IPOflag-releases](https://github.com/mehulgolani/IPOflag-releases): the updates and the website live there. Project-6-IPO-Flag is a private backup of the same files, so its figures are not refreshed.
+
 Figures come from InvestorGain, reviews from Chittorgarh. GMP is unofficial. Nothing here is financial advice.

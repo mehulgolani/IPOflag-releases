@@ -17,6 +17,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   site:
+    # Only the public repository hosts the app; the private one is a backup
+    if: github.repository == 'mehulgolani/IPOflag-releases'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
