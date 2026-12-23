@@ -84,7 +84,7 @@ function shape(r) {
   if (r.type === 'SME' && !done) when += ', SME';
   return { ...r, gmp, ig: r.gmp, hint, phase, level, done, last, when,
     pct: gmp == null ? '–' : (raw > 0 && raw < 1 ? '<1' : Math.floor(raw)) + '%', raw,
-    pill: last && !done ? 'pill last' : done || (phase === 'Closed' && (r.allot === t || r.list === t || (r.out && r.allot <= t))) ? 'pill' : '',
+    pill: last && !done ? 'last' : '',
     rank: { must: 3, can: 2, risky: 1, ignore: 0 }[level], pay: r.price * r.qty, earn: Math.round((gmp || 0) * r.qty),
     chance: phase === 'Upcoming' || !r.sub ? 'Not open yet' : retail ? odds(retail[2]) : 'No retail part' };
 }
@@ -115,7 +115,7 @@ const mark = (r) => `<button class="mark ${r.rank > 1 ? 'good' : ''}" data-do="m
 
 function card(r, on) {
   const s = r.sub?.rows, x = (k) => s?.[k] ? s[k][2].toFixed(s[k][2] >= 100 ? 0 : 2) + 'x' : '–';
-  return `<article class="ipo"><button class="face" data-do="flip" data-id="${r.id}" aria-expanded="${on}">
+  return `<article class="ipo ${r.level}"><button class="face" data-do="flip" data-id="${r.id}" aria-expanded="${on}">
 <span class="who">${logo(r)}<span class="id"><span class="name">${esc(r.name)}</span><span class="when ${r.pill}">${r.last && !r.done ? I.clock : ''}${r.when}</span></span>${tile(r)}</span>
 <span class="facts"><span class="vt">${upright([['Apply', r.open, r.close, span(r.open, r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</span>
 <span class="side">${[['Issue size', rs(r.size >= 100 ? Math.round(r.size) : r.size) + ' Cr'], ['Price', r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price)], ['<i>Retail </i>chance', r.chance]].map(([k, v]) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`).join('')}</span></span></button>
@@ -224,7 +224,7 @@ function inside(r) {
   const tone = [['var(--g)', 'apply'], ['#9a9ea5', 'neutral or may apply'], ['var(--r)', 'avoid'], ['var(--track)', 'not rated']];
   const revs = r.reviews.map((v) => ({ ...v, t: kind(v.view) })).sort((a, b) => a.t - b.t), count = tone.map((_, k) => revs.filter((v) => v.t === k).length);
   return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>IPO details</span>${phone || navigator.share ? `<button data-do="share" data-id="${r.id}" aria-label="Share this IPO">${I.share}</button>` : '<i></i>'}</div></header>
-<main class="in"><section class="ipo"><div class="who">${logo(r)}<div class="id"><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div>${tile(r)}</div>
+<main class="in"><section class="ipo ${r.level}"><div class="who">${logo(r)}<div class="id"><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div>${tile(r)}</div>
 <div class="g3 nums" style="padding:18px 20px 20px">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}</div></section>
 ${allotment(r)}<section class="card"><h2>Key dates</h2><div class="g4 dates" style="margin-top:18px;--hue:var(--${r.rank > 1 ? 'g' : 'mid'})">${steps([[r.open > today() ? 'Opens' : 'Opened', r.open, r.open], [r.phase === 'Closed' ? 'Closed' : 'Closes', r.open, r.close, day(r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</div><p class="k" style="margin-top:16px">Allotment and listing dates can still change.</p></section>
 <section class="card"><div class="head"><h2>${r.phase === 'Closed' ? 'Final subscription' : 'Live subscription'}</h2>${s ? `<span class="k">Updated ${stamp(r.sub.at)}</span>` : ''}</div>
