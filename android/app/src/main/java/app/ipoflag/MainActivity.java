@@ -1,114 +1,132 @@
 package app.ipoflag;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
-import android.app.Activity;
-import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.View;
-import android.view.WindowInsets;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
-import org.json.JSONObject;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PersistableBundle;
+import io.flutter.embedding.android.FlutterActivity;
+import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.plugin.common.MethodCall;
+import io.flutter.plugin.common.MethodChannel;
+import java.io.File;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Shows the IPO Flag site full screen and links it to the phone's reminders and share menu. */
-public class MainActivity extends Activity {
-    private WebView web;
-    private FrameLayout root;
-    private Registrar asking;
+/** The Flutter app, and the things only Android itself can do for it. lib/app/phone.dart is the other end. */
+public class MainActivity extends FlutterActivity {
+    private MethodChannel line;
     private Cloud cloud;
+    private final ExecutorService slow = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private String place;
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle state) {
+        // Not again when Android only brings the app back
+        if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) place = place(getIntent());
         super.onCreate(state);
-        web = new WebView(this);
-        root = new FrameLayout(this);
         paint(Reminder.store(this).getBoolean("dark", false));
-        root.addView(web);
-        if (Build.VERSION.SDK_INT >= 30) {
-            root.setOnApplyWindowInsetsListener((v, all) -> {
-                android.graphics.Insets b = all.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                v.setPadding(b.left, b.top, b.right, b.bottom);
-                return WindowInsets.CONSUMED;
-            });
-        }
-        setContentView(root);
-
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        web.addJavascriptInterface(new Phone(), "IPOFlagApp");
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (r.getUrl().toString().startsWith(Reminder.SITE)) return false;
-                // Only our own site opens inside the app
-                try {
-                    if ("https".equals(r.getUrl().getScheme())) startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
-                } catch (ActivityNotFoundException ignored) {
-                }
-                return true;
-            }
-
-            @Override
-            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) offline();
-            }
-        });
-        if (state == null || web.restoreState(state) == null) web.loadUrl(address(getIntent()));
-
-        cloud = new Cloud(this, (job, word, text) -> {
-            String at = web.getUrl();
-            if (!isDestroyed() && at != null && at.startsWith(Reminder.SITE)) web.evaluateJavascript("clouded(" + job + ",'" + word + "'," + JSONObject.quote(text) + ")", null);
-        });
         Reminder.schedule(this);
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0) {
-            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+    }
+
+    /** The colour before the first picture is drawn, also the next time the app starts. */
+    private void paint(boolean dark) {
+        getWindow().setBackgroundDrawable(new ColorDrawable(dark ? Color.rgb(28, 31, 34) : Color.WHITE));
+        if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setSplashScreenTheme(dark ? R.style.LaunchDark : R.style.Launch);
+    }
+
+    /** What a tapped reminder is about, like #/ipo/2374. */
+    private static String place(Intent i) {
+        String to = i.getDataString();
+        return to != null && to.startsWith(Reminder.SITE) ? to.substring(Reminder.SITE.length()) : null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String to = place(i);
+        if (to != null && line != null) line.invokeMethod("go", to);
+    }
+
+    @Override
+    public void configureFlutterEngine(FlutterEngine engine) {
+        super.configureFlutterEngine(engine);
+        cloud = new Cloud(this);
+        line = new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), "app.ipoflag/phone");
+        line.setMethodCallHandler(this::on);
+    }
+
+    private void on(MethodCall c, MethodChannel.Result r) {
+        switch (c.method) {
+            case "opened" -> {
+                r.success(place);
+                place = null;
+            }
+            case "old" -> r.success(Reminder.store(this).contains("mine"));
+            case "remind" -> {
+                Reminder.store(this).edit().putString("mine", (String) c.arguments).apply();
+                r.success(null);
+            }
+            case "mayRemind" -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0) {
+                    requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+                }
+                r.success(null);
+            }
+            case "look" -> {
+                boolean dark = Boolean.TRUE.equals(c.arguments);
+                Reminder.store(this).edit().putBoolean("dark", dark).apply();
+                paint(dark);
+                r.success(null);
+            }
+            case "copy" -> {
+                copy((String) c.arguments);
+                r.success(null);
+            }
+            case "cloud" -> cloud.run(c.argument("act"), c.argument("text"), Boolean.TRUE.equals(c.argument("ask")), (word, text) -> r.success(List.of(word, text)));
+            case "key" -> work(r, () -> Lock.key(c.argument("word"), c.argument("salt")));
+            case "lock" -> work(r, () -> List.of(Lock.close(c.argument("key"), c.argument("text"))));
+            case "unlock" -> work(r, () -> Lock.open(c.argument("key"), c.argument("iv"), c.argument("data")));
+            case "version" -> r.success(Installer.version(this));
+            case "install" -> {
+                String why = Installer.run(this, new File((String) c.arguments));
+                if (why == null) r.success(null);
+                else r.error(why, null, null);
+            }
+            default -> r.notImplemented();
         }
     }
 
-    /** Matches the bars at the top and bottom of the screen to the chosen theme. */
-    @SuppressWarnings("deprecation")
-    private void paint(boolean dark) {
-        int c = dark ? Color.rgb(28, 31, 34) : Color.WHITE;
-        root.setBackgroundColor(c);
-        web.setBackgroundColor(c);
-        getWindow().setStatusBarColor(c);
-        getWindow().setNavigationBarColor(c);
-        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-    }
+    private interface Work { Object run() throws Exception; }
 
-    /** The registrar's page sits full size behind the site, because a page without a size doesn't lay itself out. */
-    private void ask(int job, Uri page, String fill, String read) {
-        hush();
-        if (isDestroyed()) return;
-        asking = new Registrar(this, page, fill, read, word -> {
-            hush();
-            String at = web.getUrl();
-            if (at != null && at.startsWith(Reminder.SITE)) web.evaluateJavascript("heard(" + job + ",'" + (word.equals("hand") ? "fail" : word) + "')", null);
+    /** The password lock is slow on purpose, so it must not hold up the screen. */
+    private void work(MethodChannel.Result r, Work w) {
+        slow.execute(() -> {
+            try {
+                Object done = w.run();
+                main.post(() -> r.success(done));
+            } catch (Exception e) {
+                main.post(() -> r.error("wrong", null, null));
+            }
         });
-        asking.web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        asking.web.setFocusable(false);
-        root.addView(asking.web, 0);
     }
 
-    private void hush() {
-        if (asking == null) return;
-        root.removeView(asking.web);
-        asking.close();
-        asking = null;
+    /** Android then neither shows the PAN when it is copied nor lets keyboards keep it. */
+    private void copy(String pan) {
+        ClipData c = ClipData.newPlainText("PAN", pan);
+        PersistableBundle b = new PersistableBundle();
+        b.putBoolean(Build.VERSION.SDK_INT >= 33 ? ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);
+        c.getDescription().setExtras(b);
+        getSystemService(ClipboardManager.class).setPrimaryClip(c);
     }
 
     @Override
@@ -117,109 +135,11 @@ public class MainActivity extends Activity {
         if (request == Cloud.SIGN_IN) cloud.back(result, data);
     }
 
-    private void offline() {
-        web.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font:16px/24px sans-serif;text-align:center;padding:35vh 24px 0;color:#1c1e21'>"
-                + "No internet connection.<p><a style='color:#0a7a4e;font-weight:600' href='" + Reminder.SITE + "'>Try again</a>", "text/html", "utf-8", null);
-    }
-
-    private static String address(Intent i) {
-        String to = i.getDataString();
-        return to != null && to.startsWith(Reminder.SITE) ? to : Reminder.SITE;
-    }
-
-    @Override
-    protected void onNewIntent(Intent i) {
-        super.onNewIntent(i);
-        if (i.getData() != null) web.loadUrl(address(i));
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        web.saveState(out);
-    }
-
-    @Override
-    protected void onPause() {
-        web.onPause();
-        super.onPause();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        web.onResume();
-    }
-
     @Override
     protected void onDestroy() {
-        hush();
+        slow.shutdown();
         cloud.close();
-        web.destroy();
+        line.setMethodCallHandler(null);
         super.onDestroy();
-    }
-
-    @SuppressWarnings("deprecation")
-    @Override
-    public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
-    }
-
-    /** What the site can ask of the phone. */
-    private class Phone {
-        @JavascriptInterface
-        public void sync(String mine) {
-            Reminder.store(MainActivity.this).edit().putString("mine", mine).apply();
-        }
-
-        @JavascriptInterface
-        public int version() {
-            return Updater.version(MainActivity.this);
-        }
-
-        /** Asks a registrar about one PAN behind the scenes, then gives the site the answer: heard(job, word). */
-        @JavascriptInterface
-        public void ask(int job, String url, String fill, String read) {
-            Uri u = Uri.parse(url);
-            if (Registrar.allowed(u)) runOnUiThread(() -> MainActivity.this.ask(job, u, fill, read));
-        }
-
-        /** The backup in the person's own Google Drive. The answer comes as clouded(job, word, text). */
-        @JavascriptInterface
-        public void cloud(int job, String act, String text, boolean ask) {
-            runOnUiThread(() -> cloud.run(job, act, text, ask));
-        }
-
-        @JavascriptInterface
-        public void hush() {
-            runOnUiThread(MainActivity.this::hush);
-        }
-
-        /** Opens a registrar's page inside the app and fills in one PAN. */
-        @JavascriptInterface
-        public void check(String url, String name, String ipo, String pan, String script) {
-            Uri u = Uri.parse(url);
-            if (!Registrar.allowed(u)) return;
-            startActivity(new Intent(MainActivity.this, CheckActivity.class).setData(u)
-                    .putExtra("name", name).putExtra("ipo", ipo).putExtra("pan", pan).putExtra("script", script));
-        }
-
-        @JavascriptInterface
-        public void update() {
-            Updater.start(MainActivity.this);
-        }
-
-        @JavascriptInterface
-        public void look(boolean dark) {
-            Reminder.store(MainActivity.this).edit().putBoolean("dark", dark).apply();
-            runOnUiThread(() -> paint(dark));
-        }
-
-        @JavascriptInterface
-        public void share(String title, String link) {
-            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, title + "\n" + link);
-            startActivity(Intent.createChooser(i, null));
-        }
     }
 }

@@ -1,0 +1,55 @@
+import 'package:flutter/services.dart';
+
+/// What only the phone itself can do. On Android that is MainActivity.java, an iPhone gets its own later.
+class Phone {
+  Phone() {
+    _line.setMethodCallHandler((c) async {
+      if (c.method == 'go') onGo?.call(c.arguments as String);
+    });
+  }
+  static const _line = MethodChannel('app.ipoflag/phone');
+
+  /// A reminder was tapped while the app was open already.
+  void Function(String place)? onGo;
+
+  /// The place in the reminder that opened the app, like '#/ipo/2374'.
+  Future<String?> opened() => _line.invokeMethod('opened');
+
+  /// An earlier version of the app was used on this phone, the one that showed the website.
+  Future<bool> old() async => await _line.invokeMethod<bool>('old') ?? false;
+
+  /// Hands over what the 10 am reminder needs to know. It comes from the phone, also when the app is closed.
+  Future<void> remind(String mine) => _line.invokeMethod('remind', mine);
+
+  /// Asks once if the app may show reminders.
+  Future<void> mayRemind() => _line.invokeMethod('mayRemind');
+
+  /// So that the start of the app has the right colour too.
+  Future<void> look({required bool dark}) => _line.invokeMethod('look', dark);
+
+  /// Copies a PAN so that Android neither shows it nor keeps it in the history of its keyboard.
+  Future<void> copy(String pan) => _line.invokeMethod('copy', pan);
+
+  /// The backup in the person's own Google Drive: load, save or drop. Only with [ask] may Google show its sign-in screen.
+  /// Answers ok, empty, login, cancel, setup, offline or fail, and the text of the backup.
+  Future<(String, String)> cloud(String act, {String text = '', bool ask = false}) async {
+    final a = await _line.invokeListMethod<String>('cloud', {'act': act, 'text': text, 'ask': ask});
+    return (a![0], a[1]);
+  }
+
+  /// The password lock for PANs in a backup. The phone does this many times faster than Dart.
+  Future<String> key(String word, String salt) async => (await _line.invokeMethod<String>('key', {'word': word, 'salt': salt}))!;
+  Future<({String iv, String data})> lock(String key, String text) async {
+    final a = (await _line.invokeListMethod<String>('lock', {'key': key, 'text': text}))!;
+    return (iv: a[0], data: a[1]);
+  }
+
+  Future<String> unlock(String key, String iv, String data) async => (await _line.invokeMethod<String>('unlock', {'key': key, 'iv': iv, 'data': data}))!;
+
+  /// The number of this version of the app. Every newer version has a higher one.
+  Future<int> version() async => (await _line.invokeMethod<int>('version'))!;
+
+  /// Hands a downloaded version to Android's installer, which asks the person. Throws a [PlatformException] when the file is
+  /// not a newer IPO Flag from the same maker (code notOurs), or when the phone has no way to install it (code refused).
+  Future<void> install(String file) => _line.invokeMethod('install', file);
+}

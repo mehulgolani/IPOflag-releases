@@ -26,9 +26,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Keeps one backup file in the hidden app folder of the person's own Google Drive. The Google pass never reaches the web page. */
+/** Keeps one backup file in the hidden app folder of the person's own Google Drive. The Google pass never leaves this class. */
 class Cloud {
-    interface Heard { void on(int job, String word, String text); }
+    interface Heard { void on(String word, String text); }
 
     static final int SIGN_IN = 7;
     private static final Scope FOLDER = new Scope("https://www.googleapis.com/auth/drive.appdata"); // only this app's own hidden folder
@@ -36,7 +36,6 @@ class Cloud {
     static String host = "https://www.googleapis.com/";
 
     private final Activity screen;
-    private final Heard heard;
     private final ExecutorService line = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private Runnable cancelled;
@@ -44,37 +43,36 @@ class Cloud {
 
     interface Waiting { void go(String pass); }
 
-    Cloud(Activity screen, Heard heard) {
+    Cloud(Activity screen) {
         this.screen = screen;
-        this.heard = heard;
     }
 
     /** act is load, save or drop. Only ask = true may show Google's sign-in screen. Answers: ok, empty, login, cancel, setup, offline or fail. */
-    void run(int job, String act, String text, boolean ask) {
+    void run(String act, String text, boolean ask, Heard heard) {
         if (waiting != null) { // an earlier sign-in was never finished
             cancelled.run();
         }
         AuthorizationRequest want = AuthorizationRequest.builder().setRequestedScopes(List.of(FOLDER)).build();
-        Waiting then = pass -> line.execute(() -> work(job, act, text, pass));
+        Waiting then = pass -> line.execute(() -> work(act, text, pass, heard));
         Identity.getAuthorizationClient(screen).authorize(want).addOnSuccessListener(r -> {
             if (!r.hasResolution()) {
                 then.go(r.getAccessToken());
             } else if (!ask || r.getPendingIntent() == null) {
-                heard.on(job, "login", "");
+                heard.on("login", "");
             } else {
                 waiting = then;
                 cancelled = () -> {
                     waiting = null;
-                    heard.on(job, "cancel", "");
+                    heard.on("cancel", "");
                 };
                 try {
                     screen.startIntentSenderForResult(r.getPendingIntent().getIntentSender(), SIGN_IN, null, 0, 0, 0);
                 } catch (Exception e) {
                     waiting = null;
-                    heard.on(job, "fail", "");
+                    heard.on("fail", "");
                 }
             }
-        }).addOnFailureListener(e -> heard.on(job, word(e), ""));
+        }).addOnFailureListener(e -> heard.on(word(e), ""));
     }
 
     private static String word(Exception e) {
@@ -105,7 +103,7 @@ class Cloud {
         }
     }
 
-    private void work(int job, String act, String text, String pass) {
+    private void work(String act, String text, String pass, Heard heard) {
         String word = "ok", answer = "";
         try {
             answer = drive(act, text, pass);
@@ -122,7 +120,7 @@ class Cloud {
             word = "fail";
         }
         String w = word, a = answer;
-        main.post(() -> heard.on(job, w, a));
+        main.post(() -> heard.on(w, a));
     }
 
     static class Refused extends IOException {
