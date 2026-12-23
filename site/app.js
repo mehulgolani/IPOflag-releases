@@ -174,13 +174,13 @@ const row = (icon, name, to, more = '') => `<li><a class="opt" ${to}>${icon}<spa
 const settings = () => `${title('Settings')}
 <main class="in"><section class="card"><h2>Theme</h2><div class="sw" role="group" aria-label="Theme">${['Light', 'Dark'].map((k) => `<button data-do="theme" data-id="${k}" aria-pressed="${k === (look.theme || 'Light')}">${k}</button>`).join('')}</div>
 <div class="looks" role="radiogroup" aria-label="Colour">${Object.entries(COLORS).map(([k, c]) => `<button role="radio" data-do="color" data-id="${k}" aria-checked="${k === (look.color || 'Green')}"><i style="background:${c}"></i>${k}</button>`).join('')}</div></section>
-<section class="card"><ul class="opts">${old ? row(I.down, 'Update to IPO Flag ' + NEWNAME, fetchApp(), 'Your PANs and choices stay') : ''}
-${phone ? `<li><button class="opt" role="switch" data-do="remind" data-id="remind" aria-checked="${remindOn}">${I.bell}<span>Daily reminder<small>About 10 am on weekdays</small></span><i class="flip"></i></button></li>` : ''}
+<section class="card"><ul class="opts">${phone ? `<li><button class="opt" role="switch" data-do="remind" data-id="remind" aria-checked="${remindOn}">${I.bell}<span>Daily reminder<small>About 10 am on weekdays</small></span><i class="flip"></i></button></li>` : ''}
+${old ? `<li><a class="opt" ${fetchApp()}>${I.down}<span>App update<small>Version ${NEWNAME} is ready</small></span><b class="get">Update</b></a></li>` : mineIs ? `<li><div class="opt">${I.down}<span>App update<small>Version ${NEWNAME}, you have the newest</small></span></div></li>` : ''}
 ${row(I.id, 'Saved PANs', 'href="#/pans"', people().length ? `${people().length} saved on this phone` : 'For checking allotment')}
 ${row(I.info, 'How ratings work', 'href="#/rules"')}
 ${phone || navigator.share ? row(I.share, 'Share IPO Flag', 'href="#/settings" data-do="tellall" data-id="tellall"') : ''}
 ${!phone && /Android/.test(navigator.userAgent) ? row(I.down, 'Get the Android app', 'href="IPO-Flag.apk"', 'Adds a daily reminder') : ''}</ul></section>
-<div class="about"><img src="icons/192.png" alt="" width="64" height="64"><strong>IPO Flag${mineIs ? ` ${old ? '1.' + (mineIs - 1) : NEWNAME}` : ''}</strong>${mineIs && !old ? '<small>You have the newest version</small>' : ''}<small>Figures updated ${stamp(data.at)}</small></div></main>`;
+<div class="about"><img src="icons/192.png" alt="" width="64" height="64"><strong>IPO Flag</strong><small>Figures updated ${stamp(data.at)}</small></div></main>`;
 const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl><dt style="color:var(--g)">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:var(--gt)">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%, or only one site shows GMP</dd><dt style="color:var(--r)">Ignore</dt><dd>Under ${LOW}% on both sites</dd><dt>Approx. earning</dt><dd>Lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
 <p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></section></main>`;
 const sub = (t) => `<header class="bar"><div><button data-do="back" aria-label="Back">${I.back}</button><span>${t}</span><i></i></div></header>`;
@@ -206,7 +206,7 @@ ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last fi
 ${now.length ? `<div class="now">${now.map(([n, label, warn]) => `<span${warn ? ' class="hot"' : ''}><b>${n}</b> ${label}</span>`).join('')}</div>` : ''}
 <div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div>
 <div class="pickrow">${ticks()}<label class="sort">${I.sort}<span>${order}</span><select aria-label="Sort by">${['Rating', ...Object.keys(SORT)].map((k) => `<option${k === order ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div></div></header>
-<main class="wrap">${old ? `<a class="newer" ${fetchApp()}>${I.down}<span>Update to IPO Flag ${NEWNAME}</span><b>Update</b></a>` : ''}${shown.map((x) => {
+<main class="wrap">${shown.map((x) => {
     const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
     return `<section class="sec"><div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div><div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
   }).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No ' + (!kinds.SME ? 'Mainboard ' : !kinds.Mainboard ? 'SME ' : '') + 'IPOs here right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
@@ -284,7 +284,7 @@ function draw() {
   const side = app.querySelector('.scroll')?.scrollLeft;
   const h = location.hash, at = h === '#/calendar' ? 1 : h === '#/allotment' ? 2 : h === '#/settings' ? 3 : 0;
   const alone = r ? inside(shape(r)) : h === '#/pans' ? pans() : h === '#/rules' ? rules() : '';
-  app.innerHTML = alone || [list, calendar, allots, settings][at]() + `<nav class="dock" aria-label="Main"><div>${[['IPOs', '#/', I.home], ['Calendar', '#/calendar', I.cal], ['Allotment', '#/allotment', I.done], ['Settings', '#/settings', I.gear]].map(([n, to, icon], k) => `<a href="${to}" data-do="go"${k === at ? ' aria-current="page"' : ''}>${icon}${n}</a>`).join('')}</div></nav>`;
+  app.innerHTML = alone || [list, calendar, allots, settings][at]() + `<nav class="dock" aria-label="Main"><div>${[['IPOs', '#/', I.home], ['Calendar', '#/calendar', I.cal], ['Allotment', '#/allotment', I.done], ['Settings', '#/settings', I.gear]].map(([n, to, icon], k) => `<a href="${to}" data-do="go"${k === at ? ' aria-current="page"' : ''}${k === 3 && old ? ' class="dot1" aria-label="Settings, update ready"' : ''}>${icon}${n}</a>`).join('')}</div></nav>`;
   const wide = app.querySelector('.scroll'); // start one day before today, then stay where the person left it
   if (wide) wide.scrollLeft = side ?? wide.querySelector('.today').offsetLeft - 34;
 }
