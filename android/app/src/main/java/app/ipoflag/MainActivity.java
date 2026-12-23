@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
@@ -20,14 +21,15 @@ import android.widget.FrameLayout;
 /** Shows the IPO Flag site full screen and links it to the phone's reminders and share menu. */
 public class MainActivity extends Activity {
     private WebView web;
+    private FrameLayout root;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.WHITE);
+        root = new FrameLayout(this);
+        paint(Reminder.store(this).getBoolean("dark", false));
         root.addView(web);
         if (Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener((v, all) -> {
@@ -67,6 +69,17 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0) {
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+    }
+
+    /** Matches the bars at the top and bottom of the screen to the chosen theme. */
+    @SuppressWarnings("deprecation")
+    private void paint(boolean dark) {
+        int c = dark ? Color.rgb(28, 31, 34) : Color.WHITE;
+        root.setBackgroundColor(c);
+        web.setBackgroundColor(c);
+        getWindow().setStatusBarColor(c);
+        getWindow().setNavigationBarColor(c);
+        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
 
     private void offline() {
@@ -121,6 +134,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void sync(String mine) {
             Reminder.store(MainActivity.this).edit().putString("mine", mine).apply();
+        }
+
+        @JavascriptInterface
+        public void look(boolean dark) {
+            Reminder.store(MainActivity.this).edit().putBoolean("dark", dark).apply();
+            runOnUiThread(() -> paint(dark));
         }
 
         @JavascriptInterface
