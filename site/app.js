@@ -9,7 +9,7 @@ let data = null, failed = false, tab = 'Open', cut = 'Shares', open = {}, all = 
 let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('kinds') };
 /* Present only inside the Android app: it sends the 10 am reminders, so it needs to know these */
 const phone = window.IPOFlagApp;
-let bells = load('bells');
+let bells = load('bells'), order = load('order').by || 'Rating';
 const tell = () => phone?.sync(JSON.stringify({ applied, kinds, bells }));
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } tell(); };
 
@@ -38,6 +38,7 @@ const I = {
   tick: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="#0a7a4e"/><path d="M5.500 10.300l3 3 6-6.500" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   box: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.750" y="1.750" width="16.500" height="16.500" rx="4.300" fill="#fff" stroke="#8a8f96" stroke-width="1.500"/></svg>',
   back: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.500 4L6.500 10l6 6"/></svg>',
+  cal: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.200" width="14" height="12.800" rx="2.500"/><path d="M2 7.400h14M5.700 1.500v3M12.300 1.500v3"/></svg>',
   share: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.500V2.500M6.500 5.500L10 2.500l3.500 3M4 9.500v7h12v-7"/></svg>',
   file: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4a4e55" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.800L9 11.200l3.500-3.400M3 15h12"/></svg>',
 };
@@ -61,7 +62,7 @@ function shape(r) {
   const done = !!applied[r.id], retail = r.sub?.rows.retail, last = phase === 'Open' && r.close === t;
   let when = phase === 'Upcoming' ? 'Opens ' + near(r.open)
     : phase === 'Open' ? (last ? 'Closing today' : 'Closes ' + near(r.close))
-    : r.allot === t ? 'Allotment today' : r.allot > t ? 'Allotment ' + near(r.allot) : 'Lists ' + near(r.list);
+    : r.out && r.allot <= t ? 'Allotment out' : r.allot === t ? 'Allotment today' : r.allot > t ? 'Allotment ' + near(r.allot) : 'Lists ' + near(r.list);
   if (done) when = 'Applied. ' + when;
   if (r.type === 'SME' && !done) when += ', SME';
   return { ...r, gmp, ig: r.gmp, hint, phase, level, done, last, when,
@@ -114,17 +115,37 @@ function stale() {
   return age > 1500 || (w > 0 && w < 6 && h >= 11 && h < 18 && age > 90);
 }
 
+const SORT = {
+  GMP: (a, b) => b.raw - a.raw,
+  'Closing date': (a, b) => a.close.localeCompare(b.close) || b.raw - a.raw,
+  Earning: (a, b) => b.earn - a.earn,
+  'Retail chance': (a, b) => (a.sub?.rows.retail?.[2] ?? 1e9) - (b.sub?.rows.retail?.[2] ?? 1e9),
+};
+
+/* Every date from today on, with what happens to which IPO */
+function calendar() {
+  const t = today(), late = india().getUTCHours() >= 17, map = {}, items = data.ipos.filter((r) => kinds[r.type]).map(shape);
+  const EV = [['close', 'Closes'], ['open', 'Opens'], ['allot', 'Allotment'], ['list', 'Lists']];
+  for (const r of items) for (const [k] of EV) if (r[k] >= t) ((map[r[k]] ??= {})[k] ??= []).push(r);
+  const dates = Object.keys(map).sort();
+  return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>Calendar</span><i></i></div></header>
+<main class="in">${ticks()}${dates.map((d) => `<section class="card dayrow"><h2>${d === t ? '<em>Today</em>' : ''}<b>${fmt(d, { day: 'numeric' })}</b>${fmt(d, { month: 'short' }).slice(0, 3)}, ${fmt(d, { weekday: 'short' })}</h2><dl>${EV.filter(([k]) => map[d][k]).map(([k, name]) => `<dt${k === 'close' && d === t && !late ? ' class="hot"' : ''}>${k === 'close' && d === t && late ? 'Closed' : name}</dt><dd>${map[d][k].sort((a, b) => b.rank - a.rank || b.raw - a.raw).map((r) => `<a href="#/ipo/${r.id}"><i class="${r.level}"></i><span>${esc(r.name)}</span><small>${WORD[r.level]}</small></a>`).join('')}</dd>`).join('')}</dl></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
+<p class="k">Dates can still change.</p></main>`;
+}
+const ticks = () => `<div class="ticks" role="group" aria-label="Show">${['Mainboard', 'SME'].map((k) => `<button role="checkbox" data-do="kind" data-id="${k}" aria-checked="${!!kinds[k]}">${kinds[k] ? I.tick : I.box}${k}</button>`).join('')}</div>`;
+
 function list() {
   const items = data.ipos.filter((r) => kinds[r.type]).map(shape);
   const by = { Open: (a, b) => b.rank - a.rank || a.close.localeCompare(b.close) || b.raw - a.raw, Upcoming: (a, b) => a.open.localeCompare(b.open) || b.rank - a.rank || b.raw - a.raw, Closed: (a, b) => b.rank - a.rank || a.list.localeCompare(b.list) || b.raw - a.raw };
-  const groups = ['Open', 'Upcoming', 'Closed'].map((g) => ({ g, items: items.filter((r) => r.phase === g).sort(by[g]) }));
+  const groups = ['Open', 'Upcoming', 'Closed'].map((g) => ({ g, items: items.filter((r) => r.phase === g).sort(SORT[order] || by[g]) }));
   const top = items.filter((r) => r.phase === 'Open' && r.level === 'must'), left = top.filter((r) => !r.done).length;
   const shown = groups.filter((x) => x.items.length && (tab === 'All' || tab === x.g));
   return `<header class="top"><div class="wrap"><div class="stamp"><span>${full(data.at.slice(0, 10))}, updated ${clock(data.at)}</span><button data-do="reload">Refresh</button></div>
+<a class="cal" href="#/calendar">${I.cal}Calendar</a>
 <h1>${left ? left + ' must-apply IPO' + (left > 1 ? 's' : '') + ' open now' : top.length ? 'You’ve applied to every must-apply IPO' : 'No must-apply ' + (kinds.Mainboard === kinds.SME ? '' : kinds.SME ? 'SME ' : 'Mainboard ') + 'IPO is open today'}</h1>
 ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
 <div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div>
-<div class="ticks" role="group" aria-label="Show">${['Mainboard', 'SME'].map((k) => `<button role="checkbox" data-do="kind" data-id="${k}" aria-checked="${!!kinds[k]}">${kinds[k] ? I.tick : I.box}${k}</button>`).join('')}</div></div></header>
+<div class="pickrow">${ticks()}<label class="sort"><span>Sort</span><select aria-label="Sort by">${['Rating', ...Object.keys(SORT)].map((k) => `<option${k === order ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div></div></header>
 <main class="wrap">${shown.map((x) => {
     const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
     return `<section class="sec"><div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div><div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
@@ -148,7 +169,7 @@ function inside(r) {
 <main class="in"><section class="ipo">${band(r)}<div class="who" style="align-items:center">${logo(r)}<div><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div></div>
 <div class="g3 nums" style="padding:20px 24px 16px">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}</div>
 <div class="earn ${r.earn > 0 ? '' : 'nil'}">${I.note}<span>Approx. earning</span><strong>${r.earn > 0 ? '+' : ''}${rs(r.earn)}</strong></div></section>
-<section class="card"><h2>Key dates</h2><div class="g4 dates" style="margin-top:18px;--hue:${r.rank > 1 ? '#0a7a4e' : '#4a4e55'}">${steps([[r.open > today() ? 'Opens' : 'Opened', r.open, r.open], [r.phase === 'Closed' ? 'Closed' : 'Closes', r.open, r.close, day(r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</div><p class="k" style="margin-top:16px">Allotment and listing dates can still change.</p></section>
+${allotment(r)}<section class="card"><h2>Key dates</h2><div class="g4 dates" style="margin-top:18px;--hue:${r.rank > 1 ? '#0a7a4e' : '#4a4e55'}">${steps([[r.open > today() ? 'Opens' : 'Opened', r.open, r.open], [r.phase === 'Closed' ? 'Closed' : 'Closes', r.open, r.close, day(r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</div><p class="k" style="margin-top:16px">Allotment and listing dates can still change.</p></section>
 <section class="card"><div class="head"><h2>${r.phase === 'Closed' ? 'Final subscription' : 'Live subscription'}</h2>${s ? `<span class="k">Updated ${stamp(r.sub.at)}</span>` : ''}</div>
 ${s ? `<div class="big"><b>${s.total ? s.total[2].toFixed(2) + 'x' : '–'}</b>subscribed in total</div><div class="sw" role="group" aria-label="Show subscription by">${['Shares', '₹ crore'].map((c) => `<button data-do="cut" data-id="${c}" aria-pressed="${c === cut}">${c}</button>`).join('')}</div>
 ${table(['Investor', 'Offered', 'Applied', 'Times'], [28, 26, 26, 20], NAMES.filter(([k]) => s[k]).map(([k, name, p]) => [name, [part(s[k][0]), part(s[k][1]), s[k][2].toFixed(2) + 'x'], p]))}<p class="k note">${money ? 'Value at ' + rs(r.price) + ' a share.' : 'Shares in lakh.'}</p>` : '<p class="k note">Starts when bidding opens.</p>'}</section>
@@ -159,10 +180,20 @@ ${table(['Investor', 'Offered', 'Applied', 'Times'], [28, 26, 26, 20], NAMES.fil
 ${r.phase === 'Closed' ? '' : `<div class="foot"><div>${r.phase === 'Open' ? mark(r) + remind(r) : remind(r, true)}</div></div>`}`;
 }
 
+/* The registrar's own page, where people type their PAN. Nothing is typed or kept here. */
+function allotment(r) {
+  if (r.phase !== 'Closed') return '';
+  const t = today(), host = r.check?.split('/')[2];
+  const [head, text] = r.allot > t ? [`Expected ${day(r.allot)}`, 'The button to check your result appears here that day.']
+    : r.out ? ['Allotment is out', 'See if you got shares on the registrar’s official page.']
+    : [r.allot === t ? 'Expected today' : `Was due ${day(r.allot)}`, 'It often comes late in the evening. Check the registrar’s official page.'];
+  return `<section class="card allot"><h2>Allotment</h2><div class="big"><b>${head}</b></div><p class="k note">${text}</p>${r.allot <= t && host ? `<a class="mark good" href="${esc(r.check)}" target="_blank" rel="noopener noreferrer">Check allotment</a><p class="k note">Opens ${esc(host)}. You enter your PAN there, and IPO Flag never sees it.</p>` : ''}</section>`;
+}
+
 function draw() {
   if (!data) { app.innerHTML = '<p class="wait">Couldn’t load the IPOs. Check your internet, then open the app again.</p>'; return; }
   const id = location.hash.match(/^#\/ipo\/(\d+)$/)?.[1], r = id && data.ipos.find((x) => x.id === Number(id));
-  app.innerHTML = r ? inside(shape(r)) : list();
+  app.innerHTML = r ? inside(shape(r)) : location.hash === '#/calendar' ? calendar() : list();
 }
 
 async function pull() {
@@ -217,11 +248,12 @@ function symbol(img) {
   }
   if (marks[src]) img.src = marks[src];
 }
+app.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') { order = e.target.value; save('order', { by: order }); draw(); app.querySelector('select').focus({ preventScroll: true }); } });
 app.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') symbol(e.target); }, true);
 app.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 let deep = false; // true when an IPO was opened from the list
-addEventListener('scroll', () => { if (!/^#\/ipo/.test(location.hash)) home = scrollY; }, { passive: true });
-addEventListener('hashchange', () => { const y = home; deep = /^#\/ipo/.test(location.hash); draw(); scrollTo(0, /^#\/ipo/.test(location.hash) ? 0 : y); });
+addEventListener('scroll', () => { if (location.hash.length < 3) home = scrollY; }, { passive: true });
+addEventListener('hashchange', () => { const y = home; deep = location.hash.length > 2; draw(); scrollTo(0, deep ? 0 : y); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
 setInterval(() => { if (!document.hidden) pull(); }, 5 * 6e4);
 tell();

@@ -130,6 +130,19 @@ def logo(ipo_id, name):
     return path
 
 
+# People type their PAN on these pages, so only the registrars' own sites are ever linked.
+REGISTRARS = ('in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', 'ipo.cameoindia.com',
+              'www.skylinerta.com', 'www.purvashare.com', 'maashitla.com', 'www.integratedregistry.in')
+DESK = {1: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html', 2: 'https://ipostatus.kfintech.com/',
+        3: 'https://ipo.bigshareonline.com/IPO_Status.html'}
+
+
+def desk(d, text):
+    links = [str(d.get('ipo_allotment_url') or '')] + re.findall(r'https://[^"\\<>\s]+', text)
+    links = [x for x in links if x.startswith('https://') and x.split('/')[2] in REGISTRARS]
+    return links[0] if links else DESK.get(whole(d.get('registrar_id')))
+
+
 def one(row, seen):
     text = payload(get(IG + row['~urlrewrite_folder_name'].replace('/gmp/', '/ipo/', 1)))
     d = pick(text, 'ipoData')[0]
@@ -173,6 +186,7 @@ def one(row, seen):
         'hni': hni, 'big': big, 'size': round((num(d.get('issue_size_in_amt')) or 0) / 1e7, 2) or num(plain(row['IPO Size'])),
         'gmp': num(g['gmp']) if g and g.get('gmp') not in (None, '') else None,
         'gmpAt': iso(g.get('last_updated')) if g else None,
+        'check': desk(d, text), 'out': str(d.get('boa_finalized')) == '1' or bool(d.get('ipo_allotment_url')),
         'sub': sub, 'share': share, 'reviews': seen.get(str(d.get('cor_id')), []),
         'logo': logo(int(row['~id']), d.get('logo_url')),
     }

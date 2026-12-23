@@ -2,6 +2,7 @@ package app.ipoflag;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -35,6 +36,11 @@ final class Rules {
             int id = r.optInt("id");
             String key = String.valueOf(id);
             boolean closes = today.equals(r.optString("close")), opens = today.equals(r.optString("open"));
+            if (applied.has(key) || bells.has(key)) {
+                String what = today.equals(r.optString("allot")) ? "allotment" : today.equals(r.optString("list")) ? "listing" : null;
+                if (what != null) out.add(new Note(id, r.optString("name") + (what.equals("listing") ? " lists today" : ": allotment day"),
+                        what.equals("listing") ? "Trading starts at about 10 am." : "The result is expected today. It can come late in the evening."));
+            }
             if ((!closes && !opens) || applied.has(key)) continue;
             double p = gmp(r);
             boolean good = p >= CAN && kinds.optBoolean(r.optString("type"), true);
@@ -45,6 +51,21 @@ final class Rules {
             out.add(new Note(id, r.optString("name") + (closes ? " closes today" : " opens today"), text));
         }
         return out;
+    }
+
+    /** IPOs that were not there at the last check, or null when there are none. */
+    static Note fresh(JSONArray ipos, JSONObject mine, Set<String> known) {
+        JSONObject kinds = part(mine, "kinds");
+        List<String> names = new ArrayList<>();
+        int id = 0;
+        for (int i = 0; i < ipos.length(); i++) {
+            JSONObject r = ipos.optJSONObject(i);
+            if (r == null || known.contains(String.valueOf(r.optInt("id"))) || !kinds.optBoolean(r.optString("type"), true)) continue;
+            names.add(r.optString("name"));
+            id = r.optInt("id");
+        }
+        if (names.isEmpty()) return null;
+        return new Note(names.size() == 1 ? id : 0, names.size() == 1 ? "New IPO announced" : names.size() + " new IPOs announced", String.join(", ", names));
     }
 
     private static JSONObject part(JSONObject from, String key) {

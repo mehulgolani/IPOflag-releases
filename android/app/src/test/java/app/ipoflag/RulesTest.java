@@ -34,4 +34,16 @@ public class RulesTest {
         assertEquals("1 6", ids(Rules.today(all, new JSONObject("{\"applied\":{\"8\":1},\"kinds\":{\"SME\":false}}"), t)));
         assertEquals("1 2 6 8", ids(Rules.today(all, new JSONObject(), t)));
     }
+
+    @Test
+    public void allotmentListingAndNewIpos() throws Exception {
+        JSONArray all = new JSONArray("[{\"id\":1,\"name\":\"A\",\"type\":\"SME\",\"allot\":\"d\",\"list\":\"e\"},{\"id\":2,\"name\":\"B\",\"type\":\"Mainboard\",\"allot\":\"d\",\"list\":\"e\"}]");
+        JSONObject mine = new JSONObject("{\"applied\":{\"1\":1}}");
+        assertEquals("A: allotment day", Rules.today(all, mine, "d").get(0).title);
+        assertEquals("A lists today", Rules.today(all, mine, "e").get(0).title);
+        assertEquals("1", ids(Rules.today(all, mine, "e")));
+        assertEquals("B", Rules.fresh(all, mine, java.util.Collections.singleton("1")).text);
+        assertEquals("2 new IPOs announced", Rules.fresh(all, mine, java.util.Collections.emptySet()).title);
+        assertEquals(null, Rules.fresh(all, new JSONObject("{\"kinds\":{\"Mainboard\":false}}"), java.util.Collections.singleton("1")));
+    }
 }

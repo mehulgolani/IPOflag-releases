@@ -17,6 +17,10 @@ import java.net.URL;
 import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Wakes at about 10 am India time on weekdays and says which good IPOs close or open today. */
@@ -80,13 +84,22 @@ public class Reminder extends BroadcastReceiver {
         JSONObject mine = new JSONObject(store(c).getString("mine", "{}"));
         String today = ZonedDateTime.now(INDIA).toLocalDate().toString();
         NotificationManager m = c.getSystemService(NotificationManager.class);
-        m.createNotificationChannel(new NotificationChannel("days", "Closing and opening days", NotificationManager.IMPORTANCE_HIGH));
-        for (Rules.Note n : Rules.today(data.getJSONArray("ipos"), mine, today)) {
-            Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(SITE + "#/ipo/" + n.id));
-            PendingIntent tap = PendingIntent.getActivity(c, n.id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            m.notify(n.id, new Notification.Builder(c, "days").setSmallIcon(R.drawable.bell).setColor(c.getColor(R.color.green))
-                    .setContentTitle(n.title).setContentText(n.text).setStyle(new Notification.BigTextStyle().bigText(n.text))
-                    .setContentIntent(tap).setAutoCancel(true).build());
-        }
+        m.createNotificationChannel(new NotificationChannel("days", "IPO days", NotificationManager.IMPORTANCE_HIGH));
+        JSONArray ipos = data.getJSONArray("ipos");
+        List<Rules.Note> notes = Rules.today(ipos, mine, today);
+        Set<String> known = store(c).getStringSet("known", null), now = new HashSet<>();
+        for (int i = 0; i < ipos.length(); i++) now.add(String.valueOf(ipos.getJSONObject(i).getInt("id")));
+        Rules.Note fresh = known == null ? null : Rules.fresh(ipos, mine, known);
+        store(c).edit().putStringSet("known", now).apply();
+        if (fresh != null) show(c, m, fresh, 1);
+        for (Rules.Note n : notes) show(c, m, n, n.id + 10);
+    }
+
+    private static void show(Context c, NotificationManager m, Rules.Note n, int slot) {
+        Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(SITE + (n.id == 0 ? "#/calendar" : "#/ipo/" + n.id)));
+        PendingIntent tap = PendingIntent.getActivity(c, slot, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        m.notify(slot, new Notification.Builder(c, "days").setSmallIcon(R.drawable.bell).setColor(c.getColor(R.color.green))
+                .setContentTitle(n.title).setContentText(n.text).setStyle(new Notification.BigTextStyle().bigText(n.text))
+                .setContentIntent(tap).setAutoCancel(true).build());
     }
 }
