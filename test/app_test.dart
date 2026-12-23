@@ -104,6 +104,13 @@ void main() {
       }
     });
 
+    testWidgets('the band of the picked day starts at the line under the days', (t) async {
+      await start(t);
+      await tap(t, find.text('Calendar').last);
+      final day = find.ancestor(of: find.text('24').first, matching: find.byType(InkWell)).first;
+      expect(t.getRect(find.byKey(const Key('band'))).top, closeTo(t.getRect(day).bottom, .1));
+    });
+
     testWidgets('the line under the sections follows the finger', (t) async {
       await start(t);
       Rect line() => t.getRect(find.byKey(const Key('line')));

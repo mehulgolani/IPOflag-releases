@@ -245,13 +245,22 @@ class Grid extends StatelessWidget {
   }
 }
 
-/// A short upright line in the colour of a rating.
+/// The rating as an upright bar in four parts, filled from the bottom, so that it can be read without telling the colours apart.
 class Mark extends StatelessWidget {
   const Mark(this.level, {super.key, this.high});
   final Level level;
   final double? high;
   @override
-  Widget build(BuildContext context) => Container(width: 3, height: high, decoration: BoxDecoration(color: Look.of(context).tone(level), borderRadius: BorderRadius.circular(2)));
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    return SizedBox(
+      width: 4,
+      height: high,
+      child: Column(spacing: 2, children: [
+        for (var k = 3; k >= 0; k--) Expanded(child: DecoratedBox(decoration: BoxDecoration(color: k > level.index ? l.track : l.tone(level), borderRadius: BorderRadius.circular(1.5)), child: const SizedBox.expand())),
+      ]),
+    );
+  }
 }
 
 /// GMP and profit at the top right of a card, in the colour of the rating. Like a small table: the words start at one place,
@@ -273,7 +282,7 @@ class Tile extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level)),
-          SizedBox(width: big ? 9 : 6),
+          SizedBox(width: big ? 8 : 6),
           Table(
               defaultColumnWidth: const IntrinsicColumnWidth(),
               defaultVerticalAlignment: TableCellVerticalAlignment.baseline,

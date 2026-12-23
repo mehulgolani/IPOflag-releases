@@ -187,7 +187,7 @@ class _TimelineState extends State<_Timeline> {
           child: SizedBox(
             width: n * day1,
             child: Stack(children: [
-              AnimatedPositioned(duration: const Duration(milliseconds: 200), curve: Curves.easeOut, left: x(widget.chosen), top: head - 6, bottom: 0, width: day1, child: ColoredBox(color: l.chip)),
+              AnimatedPositioned(duration: const Duration(milliseconds: 200), curve: Curves.easeOut, left: x(widget.chosen), top: head, bottom: 0, width: day1, child: ColoredBox(key: const Key('band'), color: l.green ? l.chip.withValues(alpha: .5) : l.chip)),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(
                   height: head,
@@ -213,9 +213,9 @@ class _TimelineState extends State<_Timeline> {
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: d == widget.chosen ? l.own : null,
-                                    border: d == t && d != widget.chosen ? Border.all(color: l.own, width: 1.5) : null,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
+                                  foregroundDecoration: d == t && d != widget.chosen ? BoxDecoration(border: Border.all(color: l.own, width: 1.5), borderRadius: BorderRadius.circular(10)) : null,
                                   child: Text(
                                     '${at(d).day}',
                                     maxLines: 1,
