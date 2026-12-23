@@ -87,9 +87,7 @@ svg{flex:none}
 .brand strong{display:block;font-size:18px;line-height:22px;font-weight:700;letter-spacing:-.03em}.brand strong span{color:var(--a)}.brand small{display:block;font-size:12px;line-height:16px;color:var(--dim)}
 .brand nav{display:flex;margin-right:-12px}.brand nav>*{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mid)}.brand svg{width:21px;height:21px}
 .now{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:1px}
-.now a{position:relative;display:inline-flex;align-items:baseline;gap:4px;font-size:13px;line-height:22px;text-decoration:none;white-space:nowrap;color:var(--dim)}
-.now a::after{content:"";position:absolute;inset:-11px -8px}.now a:active{opacity:.6}
-.dayrow{scroll-margin-top:12px}
+.now span{font-size:13px;line-height:22px;white-space:nowrap;color:var(--dim)}
 
 .now b{font-size:14px;font-weight:600;color:var(--ink)}
 .now .hot,.now .hot b{font-weight:600;color:var(--wt)}
@@ -143,7 +141,7 @@ form .bad{margin:8px 0;min-height:20px;font-size:13px;color:var(--r)}form .mark{
 .looks button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:16px;border:1px solid var(--line);font-weight:500}
 .looks button[aria-checked=true]{border:2px solid var(--a);padding:0 13px;font-weight:600}
 .looks i{width:22px;height:22px;border-radius:50%}
-@media(max-width:374px){.tabs button{padding:0 4px;gap:4px;font-size:13px}.now{gap:0 12px}.now a{font-size:12px}.pickrow .ticks{gap:10px}.pickrow .ticks button{gap:6px;font-size:13px}}
+@media(max-width:374px){.tabs button{padding:0 4px;gap:4px;font-size:13px}.now{gap:0 12px}.now span{font-size:12px}.pickrow .ticks{gap:10px}.pickrow .ticks button{gap:6px;font-size:13px}}
 /* app frame */
 .newer{display:flex;align-items:center;gap:12px;margin-top:16px;padding:0 16px;min-height:54px;border-radius:18px;font-weight:500;text-decoration:none;background:var(--as);color:var(--at)}.newer span{flex:1}
 .brand img{width:40px;height:40px;border-radius:11px;margin-right:11px;border:1px solid var(--line)}.brand>div{flex:1}

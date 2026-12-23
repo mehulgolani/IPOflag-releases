@@ -142,12 +142,11 @@ const SORT = {
 /* Every date from today on, with what happens to which IPO */
 function calendar() {
   const t = today(), late = india().getUTCHours() >= 17, map = {}, items = data.ipos.filter((r) => kinds[r.type]).map(shape);
-  const by = location.hash === '#/calendar' ? view : 'By day'; // a link to one day always opens the day list
   const EV = [['close', 'Closes'], ['open', 'Opens'], ['allot', 'Allotment'], ['list', 'Lists']];
   for (const r of items) for (const [k] of EV) if (r[k] >= t) ((map[r[k]] ??= {})[k] ??= []).push(r);
   const dates = Object.keys(map).sort();
   return `${title('Calendar')}
-<main class="in">${ticks()}<div class="sw" role="group" aria-label="Show as">${['Timeline', 'By day'].map((k) => `<button data-do="view" data-id="${k}" aria-pressed="${k === by}">${k}</button>`).join('')}</div>${by === 'Timeline' ? timeline() : dates.map((d) => `<section class="card dayrow" id="d${d}"><h2>${d === t ? '<em>Today</em>' : ''}<b>${fmt(d, { day: 'numeric' })}</b>${fmt(d, { month: 'short' }).slice(0, 3)}, ${fmt(d, { weekday: 'short' })}</h2><dl>${EV.filter(([k]) => map[d][k]).map(([k, name]) => `<dt${k === 'close' && d === t && !late ? ' class="hot"' : ''}>${k === 'close' && d === t && late ? 'Closed' : name}</dt><dd>${map[d][k].sort((a, b) => b.rank - a.rank || b.raw - a.raw).map((r) => `<a href="#/ipo/${r.id}"><i class="${r.level}"></i><span>${esc(r.name)}</span><small>${WORD[r.level]}</small></a>`).join('')}</dd>`).join('')}</dl></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
+<main class="in">${ticks()}<div class="sw" role="group" aria-label="Show as">${['Timeline', 'By day'].map((k) => `<button data-do="view" data-id="${k}" aria-pressed="${k === view}">${k}</button>`).join('')}</div>${view === 'Timeline' ? timeline() : dates.map((d) => `<section class="card dayrow"><h2>${d === t ? '<em>Today</em>' : ''}<b>${fmt(d, { day: 'numeric' })}</b>${fmt(d, { month: 'short' }).slice(0, 3)}, ${fmt(d, { weekday: 'short' })}</h2><dl>${EV.filter(([k]) => map[d][k]).map(([k, name]) => `<dt${k === 'close' && d === t && !late ? ' class="hot"' : ''}>${k === 'close' && d === t && late ? 'Closed' : name}</dt><dd>${map[d][k].sort((a, b) => b.rank - a.rank || b.raw - a.raw).map((r) => `<a href="#/ipo/${r.id}"><i class="${r.level}"></i><span>${esc(r.name)}</span><small>${WORD[r.level]}</small></a>`).join('')}</dd>`).join('')}</dl></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
 <p class="k">Dates can still change.</p></main>`;
 }
 /* One bar per IPO: bidding days, then allotment and listing */
@@ -199,12 +198,12 @@ function list() {
   const say = left ? `${left} must-apply IPO${left > 1 ? 's' : ''} open now` : top.length ? 'All must-apply IPOs applied' : next ? `Next must-apply opens ${near(next.open)}` : `No must-apply ${kind || 'IPO '}now`;
   const live = groups[0].items, soon = groups[1].items, first = (l, k) => l.map((r) => r[k]).sort()[0];
   const end = first(live, 'close'), start = first(soon, 'open'), hot = end === t;
-  const now = [end ? [live.filter((r) => r.close === end).length, 'close ' + (days(t, end) < 2 ? near(end) : day(end)), '#/day/' + end, hot] : start ? [soon.filter((r) => r.open === start).length, 'open ' + (days(t, start) < 2 ? near(start) : day(start)), '#/day/' + start] : null,
-    [items.filter((r) => r.allot === t).length, 'allot today', '#/allotment'], [items.filter((r) => r.list === t).length, 'list today', '#/day/' + t]].filter((x) => x?.[0]);
+  const now = [end ? [live.filter((r) => r.close === end).length, 'close ' + (days(t, end) < 2 ? near(end) : day(end)), hot] : start ? [soon.filter((r) => r.open === start).length, 'open ' + (days(t, start) < 2 ? near(start) : day(start))] : null,
+    [items.filter((r) => r.allot === t).length, 'allot today'], [items.filter((r) => r.list === t).length, 'list today']].filter((x) => x?.[0]);
   return `<header class="top"><div class="wrap"><div class="brand"><img src="icons/192.png" alt="" width="40" height="40"><div><strong>IPO <span>Flag</span></strong><small>Updated ${stamp(data.at)}</small></div><nav><button data-do="reload" aria-label="Refresh" title="Refresh">${I.again}</button></nav></div>
 <h1>${say}</h1>
 ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
-${now.length ? `<div class="now">${now.map(([n, label, to, warn]) => `<a href="${to}"${warn ? ' class="hot"' : ''}><b>${n}</b>${label}</a>`).join('')}</div>` : ''}
+${now.length ? `<div class="now">${now.map(([n, label, warn]) => `<span${warn ? ' class="hot"' : ''}><b>${n}</b> ${label}</span>`).join('')}</div>` : ''}
 <div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div>
 <div class="pickrow">${ticks()}<label class="sort">${I.sort}<span>${order}</span><select aria-label="Sort by">${['Rating', ...Object.keys(SORT)].map((k) => `<option${k === order ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div></div></header>
 <main class="wrap">${old ? `<a class="newer" ${fetchApp()}>${I.down}<span>Update to IPO Flag ${NEWNAME}</span><b>Update</b></a>` : ''}${shown.map((x) => {
@@ -283,7 +282,7 @@ function draw() {
   if (!data) { app.innerHTML = '<p class="wait">Couldn’t load the IPOs. Check your internet, then open the app again.</p>'; return; }
   const id = location.hash.match(/^#\/ipo\/(\d+)$/)?.[1], r = id && data.ipos.find((x) => x.id === Number(id));
   const side = app.querySelector('.scroll')?.scrollLeft;
-  const h = location.hash, at = /^#\/(calendar$|day\/)/.test(h) ? 1 : h === '#/allotment' ? 2 : h === '#/settings' ? 3 : 0;
+  const h = location.hash, at = h === '#/calendar' ? 1 : h === '#/allotment' ? 2 : h === '#/settings' ? 3 : 0;
   const alone = r ? inside(shape(r)) : h === '#/pans' ? pans() : h === '#/rules' ? rules() : '';
   app.innerHTML = alone || [list, calendar, allots, settings][at]() + `<nav class="dock" aria-label="Main"><div>${[['IPOs', '#/', I.home], ['Calendar', '#/calendar', I.cal], ['Allotment', '#/allotment', I.done], ['Settings', '#/settings', I.gear]].map(([n, to, icon], k) => `<a href="${to}" data-do="go"${k === at ? ' aria-current="page"' : ''}>${icon}${n}</a>`).join('')}</div></nav>`;
   const wide = app.querySelector('.scroll'); // start one day before today, then stay where the person left it
@@ -313,7 +312,7 @@ app.addEventListener('click', (e) => {
   if (act === 'go') { // the four main screens replace each other, so Back always leads to the IPO list
     e.preventDefault();
     const to = b.getAttribute('href'), here = location.hash.length < 3;
-    if (b.ariaCurrent === 'page' && to !== '#/calendar') scrollTo({ top: 0, behavior: 'smooth' });
+    if (b.ariaCurrent === 'page') scrollTo({ top: 0, behavior: 'smooth' });
     else if (to === '#/' && listed) history.back();
     else if (here) location.hash = to; else location.replace(to);
     return;
@@ -321,7 +320,7 @@ app.addEventListener('click', (e) => {
   if (act === 'update') { e.preventDefault(); phone.update(); return; }
   if (act === 'tellall') { e.preventDefault(); const link = location.href.split('#')[0]; phone ? phone.share('IPO Flag', link) : navigator.share({ title: 'IPO Flag', url: link }).catch(() => {}); return; }
   if (act === 'remind') { remindOn = !remindOn; save('remind', { off: !remindOn }); }
-  if (act === 'view') { view = id; save('view', { by: id }); if (location.hash !== '#/calendar') { location.replace('#/calendar'); return; } }
+  if (act === 'view') { view = id; save('view', { by: id }); }
   if (act === 'theme' || act === 'color') { look[act] = id; save('look', look); paint(); }
   if (act === 'check') { const ok = copy(id); b.textContent = ok ? 'PAN copied' : 'Couldn’t copy, type it there'; return; } // the link itself opens the page
   if (act === 'drop') { if (sure === id) { save('pans', people().filter((p) => p.pan !== id)); sure = ''; } else sure = id; note = ''; }
@@ -372,7 +371,7 @@ app.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.
 let listed = location.hash.length < 3; // the IPO list is behind the current screen
 let deep = false; // true when an IPO was opened from the list
 addEventListener('scroll', () => { if (location.hash.length < 3) home = scrollY; }, { passive: true });
-addEventListener('hashchange', () => { const y = home; deep = location.hash.length > 2; if (!deep) listed = true; sure = note = ''; draw(); scrollTo(0, deep ? 0 : y); document.getElementById('d' + location.hash.slice(6))?.scrollIntoView(); });
+addEventListener('hashchange', () => { const y = home; deep = location.hash.length > 2; if (!deep) listed = true; sure = note = ''; draw(); scrollTo(0, deep ? 0 : y); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
 setInterval(() => { if (!document.hidden) pull(); }, 5 * 6e4);
 tell(); paint();
