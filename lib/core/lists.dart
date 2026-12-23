@@ -99,3 +99,9 @@ Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all, {bool past = false
     coming: sorted(closed.where((x) => !x.due), [(a, b) => late(b, a), (a, b) => name(b, a)]),
   );
 }
+
+/// Announced allotments, the newest first: those of the last 24 hours, and those before.
+({List<Ipo> recent, List<Ipo> earlier}) announced(Iterable<Ipo> all) {
+  final out = sorted(allotments(all).out, [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
+  return (recent: out.where((x) => x.fresh).toList(), earlier: out.where((x) => !x.fresh).toList());
+}

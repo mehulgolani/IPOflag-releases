@@ -100,6 +100,9 @@ class Look {
   /// The colour of a rating as text.
   Color tone(Level v) => switch (v) { Level.must => must, Level.can => can, Level.risky => warnInk, Level.ignore => bad };
 
+  /// The line around an IPO card. On the green background a white card needs none.
+  BorderSide rim(Level v) => green ? BorderSide.none : BorderSide(color: tone(v).withValues(alpha: .35));
+
   /// The colour of a rating as a filled bar on the timeline.
   static Color bar(Level v) => switch (v) {
         Level.must => const Color(0xFF0A7A4E),

@@ -118,7 +118,7 @@ void main() {
     testWidgets('Back leads to the list before it leaves the app', (t) async {
       await start(t);
       await tab(t, 'Allotment');
-      expect(find.text('Announced'), findsOne);
+      expect(find.text('Earlier'), findsOne);
       await t.binding.handlePopRoute();
       await settle(t);
       expect(find.text('Best open now').hitTestable(), findsOne);
@@ -184,6 +184,33 @@ void main() {
       expect(find.text(x.name).hitTestable(), findsNothing, reason: x.name);
     }
     expect(find.textContaining('Due'), findsNothing);
+  });
+
+  testWidgets('allotments of the last 24 hours come first', (t) async {
+    final data = figures(), all = (data['ipos'] as List).cast<Map<String, dynamic>>().where((x) => (x['close'] as String).compareTo('2026-12-24') < 0 && (x['list'] as String).compareTo('2026-12-24') >= 0).toList();
+    expect(all.length, greaterThan(4));
+    for (final x in all) {
+      x
+        ..['out'] = true
+        ..['allot'] = '2026-12-22';
+    }
+    // It is 11 am on the 24th
+    all[0]['outAt'] = '2026-12-24T01:47+05:30';
+    all[1]['outAt'] = '2026-12-23T11:05+05:30';
+    all[2]['outAt'] = '2026-12-23T10:55+05:30';
+    all[3]
+      ..['allot'] = '2026-12-23'
+      ..['outAt'] = '2026-12-23';
+    await start(t, data: data);
+    await tab(t, 'Allotment');
+    double y(Object name) => t.getTopLeft(find.text('$name')).dy;
+    final split = y('Earlier');
+    expect(find.text('Last 24 hours'), findsOne);
+    expect([for (final x in all.take(4)) y(x['name']) < split], [true, true, false, true]);
+    expect(y(all[0]['name']), lessThan(y(all[3]['name'])));
+    expect(y(all[3]['name']), lessThan(y(all[1]['name'])));
+    expect(find.textContaining('today, 1:47 am'), findsOne);
+    expect(find.textContaining('23 Dec, 10:55 am'), findsOne);
   });
 
   group('without internet', () {

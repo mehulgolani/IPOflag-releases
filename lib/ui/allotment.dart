@@ -19,24 +19,32 @@ class AllotmentTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final out = allotments(app.ipos).out;
+    final (:recent, :earlier) = announced(app.ipos);
     final people = app.people.length;
     return MainPage(
       scroll: scroll,
       bar: const MainBar('Allotment', end: Funnel()),
       children: [
-        if (out.isNotEmpty)
-          Panel(title: 'Announced', side: '${out.length} IPO${out.length == 1 ? '' : 's'}', children: [
-            const SizedBox(height: 12),
-            for (final (i, x) in out.indexed) _row(context, x, i == 0),
-          ])
-        else
-          Panel(title: only(app) == 'Nothing chosen' ? nothing : 'No allotment announced right now', children: const []),
+        if (recent.isEmpty && earlier.isEmpty)
+          Panel(title: only(app) == 'Nothing chosen' ? nothing : 'No allotment announced right now', children: const [])
+        else ...[
+          _group(context, 'Recent', 'Last 24 hours', recent),
+          if (earlier.isNotEmpty) _group(context, 'Earlier', '${earlier.length} IPO${earlier.length == 1 ? '' : 's'}', earlier),
+        ],
         const Small('An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening.'),
         Lead(people == 0 ? 'Save PANs for faster checking' : 'Saved PANs, $people', onTap: () => openPans(context)),
       ],
     );
   }
+
+  Widget _group(BuildContext context, String title, String side, List<Ipo> all) => Panel(title: title, side: side, children: [
+        const SizedBox(height: 12),
+        for (final (i, x) in all.indexed) _row(context, x, i == 0),
+        if (all.isEmpty) Text('Nothing new in the last 24 hours.', style: txt(14, 20, color: Look.of(context).dim)),
+      ]);
+
+  /// The time, or only the day when that is all that is known.
+  static String _when(Ipo x) => (x.facts.outAt?.length ?? 0) > 10 ? '${x.facts.outAt!.startsWith(today()) ? 'today, ' : ''}${stamp(x.facts.outAt!)}' : day(x.facts.allot);
 
   Widget _row(BuildContext context, Ipo x, bool first) {
     final l = Look.of(context);
@@ -55,7 +63,7 @@ class AllotmentTab extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(x.name, style: txt(16, 20, w: 500, color: l.ink)),
-                    Text('${x.facts.type}, ${day(x.facts.allot)}${x.done ? ', applied' : ''}', style: txt(12, 18, color: l.dim)),
+                    Text('${x.facts.type}, ${_when(x)}${x.done ? ', applied' : ''}', style: txt(12, 18, color: l.dim)),
                   ]),
                 ),
               ]),

@@ -47,6 +47,10 @@ void main() {
     for (final theme in ['Light', 'Dark']) {
       final look = {'look': {'theme': theme, 'paint': color}};
       shot('home-$color-$theme', (t) => start(t, saved: look));
+      shot('details-$color-$theme', (t) async {
+        final all = await start(t, saved: look);
+        all.phone.onGo!('#/ipo/${all.app.all.firstWhere((x) => x.name == 'Supreet Chemicals').id}');
+      });
       shot('events-$color-$theme', (t) async {
         await start(t, saved: {...look, 'view': {'by': 'By day'}});
         await tab(t, 'Calendar');

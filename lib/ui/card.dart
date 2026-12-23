@@ -19,7 +19,7 @@ class IpoCard extends StatelessWidget {
     final l = Look.of(context), wide = MediaQuery.sizeOf(context).width, x = ipo;
     return Material(
       color: l.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: l.tone(x.level).withValues(alpha: .35))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: l.rim(x.level)),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
