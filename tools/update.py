@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Collects live IPO figures and writes site/data.json. Standard library only."""
+import html, json, os, re, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
+IG = 'https://www.investorgain.com'
+CG = 'https://www.chittorgarh.com'
+UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def get(url, binary=False, tries=3):
+    for turn in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                body = r.read()
+            return body if binary else body.decode('utf-8', 'ignore')
+        except Exception as e:
+            if turn == tries - 1:
+                raise RuntimeError(f'{url}: {e}')
+            time.sleep(3 * (turn + 1))
+
+
+def payload(page):
+    """The page ships its data as JSON strings; join them back together."""
+    bits = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
+    return ''.join(json.loads(b) for b in bits)
+
+
+def pick(text, key):
+    m = re.search(r'"' + key + r'":\s*(?=\[)', text)
+    return json.JSONDecoder().raw_decode(text[m.end():])[0] if m else []
+
+
+def num(v):
+    try:
+        return float(re.sub(r'[^\d.\-]', '', str(v)))
+    except ValueError:
+        return None
+
+
+def whole(v):
+    n = num(v)
+    return int(n) if n else 0
+
+
+def plain(v):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', str(v or '')))).strip()
+
+
+def iso(text):
+    """'23rd Dec 2026 16:11' -> '2026-12-23T16:11'"""
+    t = re.sub(r'(\d)(st|nd|rd|th)\b', r'\1', plain(text))
+    for f in ('%d %b %Y %H:%M', '%d %b %Y', '%d-%b-%Y %H:%M'):
+        try:
+            return datetime.strptime(t, f).isoformat(timespec='minutes')
+        except ValueError:
+            pass
+    return None
+
+
+def reviews():
+    """Broker views for every recent IPO, keyed by Chittorgarh's IPO number."""
+    out = {}
+    page = get(CG + '/report/ipo-review-and-rating-india/73/all/')
+    for row in re.findall(r'(?s)<tr\b.*?</tr>', page):
+        ipo = re.search(r'/ipo-recommendation/[^/"]+/(\d+)/', row)
+        if not ipo:
+            continue
+        seen = []
+        for item in re.findall(r'(?s)<li\b.*?</li>', row):
+            view = re.search(r'(?s)<b>(.*?)</b>', item)
+            link = re.search(r'''href=['"](https://[^'"]+)''', item)
+            name = re.sub(r'\s*-\s*$', '', plain(re.sub(r'(?s)<b>.*?</b>', '', item)))
+            if name and view:
+                seen.append({'name': name, 'view': plain(view[1]), 'link': link[1] if link else None})
+        out[ipo[1]] = seen
+    return out
+
+
+def logo(ipo_id, name):
+    if not name or not re.fullmatch(r'[\w.\- ]+\.(png|jpe?g|webp|gif)', name, re.I):
+        return None
+    ext = name.rsplit('.', 1)[1].lower()
+    path = f'logos/{ipo_id}.{ext}'
+    full = os.path.join(ROOT, path)
+    if not os.path.exists(full):
+        try:
+            body = get('https://www.chittorgarh.net/images/ipo/' + quote(name), binary=True, tries=1)
+        except RuntimeError:
+            return None
+        if not body.startswith((b'\x89PNG', b'\xff\xd8', b'RIFF', b'GIF8')):
+            return None
+        with open(full, 'wb') as f:
+            f.write(body)
+    return path
+
+
+def one(row, seen):
+    text = payload(get(IG + row['~urlrewrite_folder_name'].replace('/gmp/', '/ipo/', 1)))
+    d = pick(text, 'ipoData')[0]
+    if int(d['id']) != int(row['~id']):
+        raise RuntimeError('wrong IPO returned')
+    g = next(iter(pick(text, 'gmpData')), None)
+    days = pick(text, 'ipoBiddingData')
+    lot = whole(row['Lot'])
+    price = num(d.get('issue_price_upper')) or num(row['Price (₹)'])
+    qty = whole(re.split(r'shares', str(d.get('min_order_qty') or ''))[0]) or whole(d.get('minimum_order_quantity')) or lot
+    # Since July 2025 an SME bid is at least two lots.
+    if row['~IPO_Category'] == 'SME' and qty <= lot:
+        qty = lot * 2
+    hni = whole(re.split(r'shares', str(d.get('min_hni_qty') or ''))[0])
+    big = whole(re.split(r'shares', str(d.get('min_bhni_qty') or ''))[0])
+    sub = None
+    if days:
+        b = max(days, key=lambda x: iso(x['bid_date']) or '')
+        sub = {'at': iso(b['bid_date']), 'rows': {}}
+        for key, off, bid, x in (
+                ('qib', 'qib_offered', 'qib_shares_bid_for', 'qib'),
+                ('hni', 'nii_offered', 'nii_shares_bid_for', 'nii'),
+                ('big', 'nii_offered_big', 'nii_shares_bid_for_big', 'nii_big'),
+                ('small', 'nii_offered_small', 'nii_shares_bid_for_small', 'nii_small'),
+                ('retail', 'rii_offered', 'rii_shares_bid_for', 'rii'),
+                ('staff', 'emp_offered', 'emp_shares_bid_for', 'emp'),
+                ('holders', 'shareholder_offered', 'shareholder_shares_bid', 'shareholder'),
+                ('total', 'total_offered', 'total_shares_bid_for', 'total')):
+            if whole(b.get(off)):
+                sub['rows'][key] = [whole(b.get(off)), whole(b.get(bid)), num(b.get(x)) or 0]
+    share = {k: whole(d.get('shares_offered_' + f)) for k, f in (
+        ('anchor', 'anchor_investor'), ('qib', 'qib_ex_anchor'), ('hni', 'nii'), ('big', 'big_nii'),
+        ('small', 'small_nii'), ('retail', 'rii'), ('staff', 'emp'), ('holders', 'shareholders'),
+        ('maker', 'market_maker'), ('other', 'others'), ('total', 'total'))}
+    return {
+        'id': int(row['~id']), 'name': plain(row['~ipo_name']),
+        'type': 'SME' if row['~IPO_Category'] == 'SME' else 'Mainboard',
+        'open': row['~Srt_Open'], 'close': row['~Srt_Close'],
+        'allot': row['~Srt_BoA_Dt'], 'list': row['~Str_Listing'],
+        'low': num(d.get('issue_price_lower')) or price, 'price': price, 'qty': qty,
+        'hni': hni, 'big': big, 'size': round((num(d.get('issue_size_in_amt')) or 0) / 1e7, 2) or num(plain(row['IPO Size'])),
+        'gmp': num(g['gmp']) if g and g.get('gmp') not in (None, '') else None,
+        'gmpAt': iso(g.get('last_updated')) if g else None,
+        'sub': sub, 'share': share, 'reviews': seen.get(str(d.get('cor_id')), []),
+        'logo': logo(int(row['~id']), d.get('logo_url')),
+    }
+
+
+def main():
+    now = datetime.now(IST)
+    today = now.date().isoformat()
+    rows = pick(payload(get(IG + '/report/ipo-gmp-live/331/')), 'reportTableData')
+    if not rows:
+        sys.exit('The IPO list came back empty, keeping the earlier figures.')
+    dated = [r for r in rows if r.get('~Srt_Open') and r.get('~Srt_Close') and r.get('~Str_Listing')]
+    live = [r for r in dated if r['~Str_Listing'] >= today]
+    path = os.path.join(ROOT, 'data.json')
+    old = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            old = {x['id']: x for x in json.load(f)['ipos']}
+    try:
+        seen = reviews()
+    except Exception as e:
+        print('reviews:', e)
+        seen = None
+    out, failed = [], 0
+
+    def work(r):
+        try:
+            return one(r, seen or {})
+        except Exception as e:
+            print('failed', r.get('~ipo_name'), e)
+
+    with ThreadPoolExecutor(3) as pool:
+        for r, x in zip(live, pool.map(work, live)):
+            before = old.get(int(r['~id']))
+            if x:
+                if seen is None and before:
+                    x['reviews'] = before['reviews']
+                out.append(x)
+            else:
+                failed += 1
+                if before:
+                    out.append(before)
+    if live and failed > len(live) / 2:
+        sys.exit('Most IPOs failed, keeping the earlier figures.')
+    keep = {os.path.basename(x['logo']) for x in out if x['logo']}
+    for f in os.listdir(os.path.join(ROOT, 'logos')):
+        if f not in keep and not f.startswith('.'):
+            os.remove(os.path.join(ROOT, 'logos', f))
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump({'at': now.isoformat(timespec='minutes'), 'ipos': out}, f, ensure_ascii=False, indent=1)
+    print(len(out), 'IPOs,', failed, 'failed')
+
+
+if __name__ == '__main__':
+    main()

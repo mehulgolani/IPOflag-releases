@@ -1,0 +1,213 @@
+'use strict';
+const MUST = 50, CAN = 20, LOW = 2; // GMP %, the rating limits
+const app = document.getElementById('app');
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const inr = (v) => v.toLocaleString('en-IN', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const rs = (v) => (v < 0 ? '−₹' : '₹') + inr(Math.abs(v));
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+let data = null, failed = false, tab = 'Open', cut = 'Shares', open = {}, all = {}, home = 0;
+let applied = load('applied');
+
+/* India time, whatever the phone is set to */
+const india = () => new Date(Date.now() + 330 * 6e4);
+const today = () => india().toISOString().slice(0, 10);
+const at = (d) => new Date(d + 'T00:00:00Z');
+const days = (a, b) => Math.round((at(b) - at(a)) / 864e5);
+const fmt = (d, o) => at(d).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+const day = (d) => fmt(d, { day: 'numeric' }) + ' ' + fmt(d, { month: 'short' }).slice(0, 3);
+const full = (d) => fmt(d, { weekday: 'short' }) + ' ' + day(d);
+const span = (a, b) => a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) + '–' + day(b) : day(a) + '–' + day(b);
+const near = (d) => { const n = days(today(), d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : full(d); };
+const clock = (t) => { const [h, m] = t.slice(11, 16).split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+const stamp = (t) => (t.slice(0, 10) === today() ? '' : day(t.slice(0, 10)) + ', ') + clock(t);
+
+const I = {
+  must: '<svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .8l1.900 1.500 2.400-.2.700 2.300 2 1.400-.9 2.200.9 2.200-2 1.400-.7 2.300-2.400-.2L8 15.200l-1.900-1.500-2.400.2-.7-2.300-2-1.400.9-2.200-.9-2.200 2-1.400.7-2.300 2.400.2z" fill="#fff"/><path d="M5.300 8.200l1.900 1.900 3.600-3.900" fill="none" stroke="#0a7a4e" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  can: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.400"/><path d="M5.200 8.200l2 2 3.600-4"/></svg>',
+  risky: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l6.400 11.500H1.600zM8 6.500v3.200M8 11.600v.1"/></svg>',
+  ignore: '<svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 1.800v12.700" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/><path d="M3.500 2.300h9.700l-2.200 3.200 2.200 3.200H3.500z" fill="currentColor"/></svg>',
+  clock: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.300"/><path d="M8 4.500V8l2.300 1.500"/></svg>',
+  note: '<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="22" height="12.500" rx="2.200"/><circle cx="13" cy="9.250" r="2.900"/><path d="M5.800 9.250h.1M20.100 9.250h.1" stroke-width="2.200"/><path d="M5 19h16"/></svg>',
+  bell: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 1.800a5 5 0 0 0-5 5v3.400L2.600 13h12.800L14 10.200V6.800a5 5 0 0 0-5-5zM7.200 15.600a2 2 0 0 0 3.600 0"/></svg>',
+  next: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500L10.500 8 6 12.500"/></svg>',
+  back: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.500 4L6.500 10l6 6"/></svg>',
+  share: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.500V2.500M6.500 5.500L10 2.500l3.500 3M4 9.500v7h12v-7"/></svg>',
+  file: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4a4e55" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.800L9 11.200l3.500-3.400M3 15h12"/></svg>',
+};
+const WORD = { must: 'Must apply', can: 'Can apply', risky: 'Risky', ignore: 'Ignore' };
+
+/* Times subscribed -> estimated chance of getting a lot */
+function odds(x) {
+  if (x <= 1) return '100%, 1 in 1';
+  const c = 100 / x;
+  return (c < 1 ? c.toFixed(1) : Math.min(99, Math.round(c))) + '%, 1 in ' + (x < 10 ? Number(x.toFixed(1)) : Math.round(x));
+}
+
+function shape(r) {
+  const t = today(), late = india().getUTCHours() >= 17;
+  const phase = r.open > t ? 'Upcoming' : r.close > t || (r.close === t && !late) ? 'Open' : 'Closed';
+  const raw = r.gmp == null ? 0 : r.gmp / r.price * 100;
+  const level = raw >= MUST ? 'must' : raw >= CAN ? 'can' : raw >= LOW ? 'risky' : 'ignore';
+  const done = !!applied[r.id], retail = r.sub?.rows.retail, last = phase === 'Open' && r.close === t;
+  let when = phase === 'Upcoming' ? 'Opens ' + near(r.open)
+    : phase === 'Open' ? (last ? 'Closing today' : 'Closes ' + near(r.close))
+    : r.allot === t ? 'Allotment today' : r.allot > t ? 'Allotment ' + near(r.allot) : 'Lists ' + near(r.list);
+  if (done) when = 'Applied. ' + when;
+  if (r.type === 'SME' && !done) when += ', SME';
+  return { ...r, phase, level, done, last, when,
+    pct: r.gmp == null ? '–' : (raw > 0 && raw < 1 ? '<1' : Math.floor(raw)) + '%', raw,
+    pill: last && !done ? 'pill last' : done || (phase === 'Closed' && (r.allot === t || r.list === t)) ? 'pill' : '',
+    rank: { must: 3, can: 2, risky: 1, ignore: 0 }[level], pay: r.price * r.qty, earn: Math.round((r.gmp || 0) * r.qty),
+    chance: phase === 'Upcoming' || !r.sub ? 'Not open yet' : retail ? odds(retail[2]) : 'No retail part' };
+}
+
+const logo = (r) => r.logo ? `<span class="logo pic"><img src="${esc(r.logo)}" alt=""></span>` : `<span class="logo" aria-hidden="true">${esc(r.name.split(' ').slice(0, 2).map((w) => w[0]).join(''))}</span>`;
+const band = (r) => `<span class="band ${r.level}"><span>${I[r.level]}${WORD[r.level]}</span><span class="gmp"><small>GMP</small>${r.pct}</span></span>`;
+const kv = (k, v) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`;
+const hue = (r) => `style="--hue:${r.rank > 1 ? '#0a7a4e' : '#4a4e55'}"`;
+function steps(list) {
+  const t = today();
+  return list.map(([name, from, to, text], k) => {
+    const next = list[k + 1];
+    return `<span><span class="dot ${to < t ? 'done' : from <= t ? 'on' : ''} ${next && next[1] <= t ? 'go' : ''}" aria-hidden="true">${next ? '<i></i>' : ''}<b></b></span><span class="k">${name}</span><span class="v">${text || day(from)}</span></span>`;
+  }).join('');
+}
+function remind(r, wide) {
+  const soon = r.phase === 'Upcoming', d = (soon ? r.open : r.close).replace(/-/g, '');
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: r.name + ' IPO ' + (soon ? 'opens today' : 'closes today'), dates: `${d}T100000/${d}T103000`, ctz: 'Asia/Kolkata', details: soon ? 'Bidding is open from 10 am.' : 'Last day to apply. Approve the UPI request by 5 pm.' });
+  const label = soon ? 'Remind me when it opens' : 'Remind me on closing day';
+  return `<a class="bell${wide ? ' wide' : ''}" href="https://calendar.google.com/calendar/render?${esc(q)}" target="_blank" rel="noopener" aria-label="${label}, in Google Calendar" title="${label}">${wide ? label : I.bell}</a>`;
+}
+const mark = (r) => `<button class="mark ${r.rank > 1 ? 'good' : ''}" data-do="mark" data-id="${r.id}" aria-pressed="${r.done}">${r.done ? 'Applied, tap to undo' : 'I’ve applied'}</button>`;
+
+function card(r, on) {
+  const s = r.sub?.rows, x = (k) => s?.[k] ? s[k][2].toFixed(s[k][2] >= 100 ? 0 : 2) + 'x' : '–';
+  return `<article class="ipo"><button class="face" data-do="flip" data-id="${r.id}" aria-expanded="${on}">${band(r)}
+<span class="who">${logo(r)}<span><span class="name">${esc(r.name)}</span><span class="when ${r.pill}">${r.last && !r.done ? I.clock : ''}${r.when}</span></span></span>
+<span class="g3 tl" ${hue(r)}>${steps([['Apply', r.open, r.close, span(r.open, r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</span>
+<span class="g3 nums">${kv('Price', r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price))}${kv('Issue size', rs(r.size) + ' Cr')}${kv('Retail chance', r.chance)}</span>
+<span class="earn ${r.earn > 0 ? '' : 'nil'}">${I.note}<span>Approx. earning</span><strong>${r.earn > 0 ? '+' : ''}${rs(r.earn)}</strong></span></button>
+${on ? `<div class="more"><div class="line"></div>
+<div class="g3">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('GMP', r.gmp == null ? 'Not known' : rs(r.gmp))}</div>
+<div class="line"></div>
+<div><span class="k" style="margin-bottom:12px">${s ? 'Subscription at ' + stamp(r.sub.at) : 'Subscription starts when bidding opens'}</span>${s ? `<div class="g4">${kv('Total', x('total'))}${kv('QIB', x('qib'))}${kv('HNI', x('hni'))}${kv('Retail', x('retail'))}</div>` : ''}${r.phase === 'Open' && s?.total && s.total[2] < .9 ? '<span class="k note">Under 90% subscribed so far. If it closes below 90%, the IPO is usually cancelled and refunded.</span>' : ''}</div>
+<a class="full" href="#/ipo/${r.id}">Full details${I.next}</a>
+${r.phase === 'Open' ? `<div class="acts">${mark(r)}${remind(r)}</div>` : r.phase === 'Upcoming' ? `<div class="acts">${remind(r, true)}</div>` : ''}
+${r.last ? '<span class="k mid">Approve the UPI request by 5 pm today</span>' : ''}</div>` : ''}</article>`;
+}
+
+/* Bidding hours, yet the figures are over 90 minutes old */
+function stale() {
+  const n = india(), h = n.getUTCHours(), w = n.getUTCDay();
+  const age = (n - new Date(data.at.slice(0, 16) + ':00Z')) / 6e4;
+  return age > 1500 || (w > 0 && w < 6 && h >= 11 && h < 18 && age > 90);
+}
+
+function list() {
+  const items = data.ipos.map(shape);
+  const by = { Open: (a, b) => b.rank - a.rank || a.close.localeCompare(b.close) || b.raw - a.raw, Upcoming: (a, b) => a.open.localeCompare(b.open) || b.rank - a.rank || b.raw - a.raw, Closed: (a, b) => b.rank - a.rank || a.list.localeCompare(b.list) || b.raw - a.raw };
+  const groups = ['Open', 'Upcoming', 'Closed'].map((g) => ({ g, items: items.filter((r) => r.phase === g).sort(by[g]) }));
+  const top = items.filter((r) => r.phase === 'Open' && r.level === 'must'), left = top.filter((r) => !r.done).length;
+  const shown = groups.filter((x) => x.items.length && (tab === 'All' || tab === x.g));
+  return `<header class="top"><div class="wrap"><div class="stamp"><span>${full(data.at.slice(0, 10))}, updated ${clock(data.at)}</span><button data-do="reload">Refresh</button></div>
+<h1>${left ? left + ' must-apply IPO' + (left > 1 ? 's' : '') + ' open now' : top.length ? 'You’ve applied to every must-apply IPO' : 'No must-apply IPO is open today'}</h1>
+${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
+<div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div></div></header>
+<main class="wrap">${shown.map((x) => {
+    const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
+    return `<section class="sec"><div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div><div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
+  }).join('') || '<p class="none">No IPOs here right now.</p>'}
+<footer class="rules"><h2>Your rating rules</h2><dl><dt style="color:#0a7a4e">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:#086540">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%</dd><dt style="color:#b8231b">Ignore</dt><dd>Under ${LOW}%</dd><dt>Approx. earning</dt><dd>GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
+<p>GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. Figures from InvestorGain, reviews from Chittorgarh.</p></footer></main>`;
+}
+
+const table = (heads, widths, rows) => `<table><thead><tr>${heads.map((h, k) => `<th scope="col" style="width:${widths[k]}%">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([name, cells, part]) => `<tr${part ? ' class="part"' : ''}><th scope="row">${name}</th>${cells.map((c) => `<td${/x$/.test(c) ? ' class="x"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+function inside(r) {
+  const s = r.sub?.rows, NAMES = [['qib', 'QIB'], ['hni', 'HNI'], ['big', 'Over ₹10L', 1], ['small', '₹2–10L', 1], ['retail', 'Retail'], ['staff', 'Employees'], ['holders', 'Shareholders'], ['total', 'Total']];
+  const money = cut !== 'Shares', part = (v) => (money ? v * r.price / 1e7 : v / 1e5).toFixed(2);
+  const lots = [['retail', 'Retail', r.qty], ['small', 'HNI ₹2–10L', r.hni], ['big', 'HNI over ₹10L', r.big]].filter(([k, , q]) => s?.[k] && q && (k === 'retail' || r.big > r.hni));
+  const n = (v) => inr(Math.floor(v)), sh = r.share, sum = sh.total;
+  const res = [['anchor', 'Anchor'], ['qib', 'QIB'], ['hni', 'HNI'], ['retail', 'Retail'], ['staff', 'Employees'], ['holders', 'Shareholders'], ['maker', 'Market maker'], ['other', 'Others']].filter(([k]) => sh[k]);
+  const kind = (v) => /avoid/i.test(v) ? 2 : /not rated/i.test(v) ? 3 : /^(apply|subscribe)/i.test(v) ? 0 : 1;
+  const tone = [['#0a7a4e', 'apply'], ['#9a9ea5', 'neutral or may apply'], ['#b8231b', 'avoid'], ['#d3d5d9', 'not rated']];
+  const revs = r.reviews.map((v) => ({ ...v, t: kind(v.view) })).sort((a, b) => a.t - b.t), count = tone.map((_, k) => revs.filter((v) => v.t === k).length);
+  return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>IPO details</span>${navigator.share ? `<button data-do="share" data-id="${r.id}" aria-label="Share this IPO">${I.share}</button>` : '<i></i>'}</div></header>
+<main class="in"><section class="ipo">${band(r)}<div class="who" style="align-items:center">${logo(r)}<div><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div></div>
+<div class="g3 nums" style="padding:20px 24px 16px">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}</div>
+<div class="earn ${r.earn > 0 ? '' : 'nil'}">${I.note}<span>Approx. earning</span><strong>${r.earn > 0 ? '+' : ''}${rs(r.earn)}</strong></div></section>
+<section class="card"><h2>Key dates</h2><div class="g4 dates" style="margin-top:18px;--hue:${r.rank > 1 ? '#0a7a4e' : '#4a4e55'}">${steps([[r.open > today() ? 'Opens' : 'Opened', r.open, r.open], [r.phase === 'Closed' ? 'Closed' : 'Closes', r.open, r.close, day(r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</div><p class="k" style="margin-top:16px">Allotment and listing dates can still change.</p></section>
+<section class="card"><div class="head"><h2>${r.phase === 'Closed' ? 'Final subscription' : 'Live subscription'}</h2>${s ? `<span class="k">Updated ${stamp(r.sub.at)}</span>` : ''}</div>
+${s ? `<div class="big"><b>${s.total ? s.total[2].toFixed(2) + 'x' : '–'}</b>subscribed in total</div><div class="sw" role="group" aria-label="Show subscription by">${['Shares', '₹ crore'].map((c) => `<button data-do="cut" data-id="${c}" aria-pressed="${c === cut}">${c}</button>`).join('')}</div>
+${table(['Investor', 'Offered', 'Applied', 'Times'], [28, 26, 26, 20], NAMES.filter(([k]) => s[k]).map(([k, name, p]) => [name, [part(s[k][0]), part(s[k][1]), s[k][2].toFixed(2) + 'x'], p]))}<p class="k note">${money ? 'Value at ' + rs(r.price) + ' a share.' : 'Shares in lakh.'}</p>` : '<p class="k note">Starts when bidding opens.</p>'}</section>
+<section class="card"><h2>Applications</h2>${lots.length ? table(['Investor', 'Reserved', 'Applied, max', 'Times'], [30, 22, 28, 20], lots.map(([k, name, q]) => [name, [n(s[k][0] / q), n(s[k][1] / q), s[k][2].toFixed(2) + 'x']])) + '<p class="k note">Worked out from shares applied for. The real count is lower, because some people bid for more than the minimum.</p>' : `<p class="k note">${s ? 'Not available for this IPO.' : 'Starts when bidding opens.'}</p>`}</section>
+<section class="card"><h2>IPO reservation</h2>${sum ? table(['Investor', 'Shares', 'Share of issue'], [34, 33, 33], [...res.map(([k, name]) => [name, [inr(sh[k]), (sh[k] / sum * 100).toFixed(sh[k] / sum < .1 ? 1 : 0) + '%']]), ['Total', [inr(sum), '100%']]]) : '<p class="k note">Not announced yet.</p>'}</section>
+<section class="card" style="padding-bottom:10px"><h2>Reviewers</h2>${revs.length ? `<div class="big"><b>${count[0]} of ${revs.length}</b>say${count[0] === 1 && revs.length === 1 ? 's' : ''} apply</div><div class="split" aria-hidden="true">${count.map((c, k) => c ? `<span style="flex:${c};background:${tone[k][0]}"></span>` : '').join('')}</div><div class="k key">${count.map((c, k) => c ? `<span><i style="background:${tone[k][0]}"></i>${c} ${tone[k][1]}</span>` : '').join('')}</div>
+<ul class="rev">${revs.map((v) => `<li><span>${esc(v.name)}</span><b style="color:${['#0a7a4e', '#1c1e21', '#b8231b', '#5f636a'][v.t]}">${esc(v.view)}</b>${/^https:\/\//.test(v.link || '') ? `<a href="${esc(v.link)}" target="_blank" rel="noopener noreferrer" aria-label="Open the ${esc(v.name)} report">${I.file}</a>` : '<i></i>'}</li>`).join('')}</ul>` : '<p class="k note" style="padding-bottom:12px">No reviews yet.</p>'}</section></main>
+${r.phase === 'Closed' ? '' : `<div class="foot"><div>${r.phase === 'Open' ? mark(r) + remind(r) : remind(r, true)}</div></div>`}`;
+}
+
+function draw() {
+  if (!data) { app.innerHTML = '<p class="wait">Couldn’t load the IPOs. Check your internet, then open the app again.</p>'; return; }
+  const id = location.hash.match(/^#\/ipo\/(\d+)$/)?.[1], r = id && data.ipos.find((x) => x.id === Number(id));
+  app.innerHTML = r ? inside(shape(r)) : list();
+}
+
+async function pull() {
+  try {
+    const res = await fetch('data.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    data = await res.json(); failed = res.headers.get('x-saved') === '1';
+  } catch { failed = true; }
+  draw();
+}
+
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const { do: act, id } = b.dataset;
+  if (act === 'tab') { tab = id; open = {}; all = {}; }
+  if (act === 'flip') open[id] = b.getAttribute('aria-expanded') !== 'true';
+  if (act === 'all') { all[id] = !!b.dataset.to; open = {}; }
+  if (act === 'cut') cut = id;
+  if (act === 'mark') { applied[id] ? delete applied[id] : applied[id] = today(); try { localStorage.setItem('applied', JSON.stringify(applied)); } catch { /* private window */ } }
+  if (act === 'back') { location.hash = '#/'; return; }
+  if (act === 'share') { const r = data.ipos.find((x) => x.id === Number(id)); navigator.share({ title: r.name + ' IPO', url: location.href }).catch(() => {}); return; }
+  if (act === 'reload') { b.textContent = 'Refreshing…'; pull(); return; }
+  draw();
+  app.querySelector(`[data-do="${act}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+});
+/* Wide logos are unreadable in a small square, so show only the symbol at their left end */
+const marks = {};
+function symbol(img) {
+  const w = img.naturalWidth, h = img.naturalHeight, src = img.getAttribute('src');
+  if (src.startsWith('data:') || w < h * 1.5) return;
+  if (!(src in marks)) {
+    marks[src] = null;
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    c.width = w; c.height = h; x.drawImage(img, 0, 0);
+    const px = x.getImageData(0, 0, w, h).data;
+    const ink = (i, j) => { const k = (j * w + i) * 4; return px[k + 3] > 40 && Math.min(px[k], px[k + 1], px[k + 2]) < 225; };
+    const col = (i) => { for (let j = 0; j < h; j++) if (ink(i, j)) return true; return false; };
+    let a = 0; while (a < w && !col(a)) a++;
+    let b = a, gap = 0; const wide = Math.max(2, h * .04);
+    for (let i = a; i < w && gap < wide; i++) if (col(i)) { b = i; gap = 0; } else gap++;
+    let t = h, u = 0;
+    for (let j = 0; j < h; j++) for (let i = a; i <= b; i++) if (ink(i, j)) { t = Math.min(t, j); u = j; break; }
+    const cw = b - a + 1, ch = u - t + 1;
+    if (cw > ch * .6 && cw < ch * 1.8 && ch > h * .35) {
+      const o = document.createElement('canvas'); o.width = cw; o.height = ch;
+      o.getContext('2d').drawImage(img, a, t, cw, ch, 0, 0, cw, ch);
+      marks[src] = o.toDataURL();
+    }
+  }
+  if (marks[src]) img.src = marks[src];
+}
+app.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') symbol(e.target); }, true);
+app.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+addEventListener('scroll', () => { if (!/^#\/ipo/.test(location.hash)) home = scrollY; }, { passive: true });
+addEventListener('hashchange', () => { const y = home; draw(); scrollTo(0, /^#\/ipo/.test(location.hash) ? 0 : y); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+setInterval(() => { if (!document.hidden) pull(); }, 5 * 6e4);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+pull();
