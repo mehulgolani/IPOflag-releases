@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.ipoflag'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.ipoflag'
+        minSdk 27
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    // The key stays outside the repository; pass its place and password when building
+    signingConfigs {
+        release {
+            if (System.getenv('IPOFLAG_KEY')) {
+                storeFile file(System.getenv('IPOFLAG_KEY'))
+                storePassword System.getenv('IPOFLAG_PASS')
+                keyAlias 'ipoflag'
+                keyPassword System.getenv('IPOFLAG_PASS')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility 17; targetCompatibility 17 }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

@@ -17,6 +17,8 @@ svg{flex:none}
 .tabs button{min-height:44px;padding:0 13px;border-radius:22px;font-weight:500;white-space:nowrap;color:#4a4e55}
 .tabs button[aria-pressed=true]{background:#0a7a4e;color:#fff}
 .tabs span{margin-left:5px;font-size:12px;font-weight:400}
+.ticks{display:flex;gap:22px;margin:10px 0 -8px}
+.ticks button{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:500}
 .sec{padding-top:26px}
 .sechead{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:6px}
 .sechead h2{font-size:16px;line-height:22px;font-weight:600;letter-spacing:-.01em}
@@ -64,6 +66,8 @@ svg{flex:none}
 .mark.good{background:#0a7a4e;color:#fff}
 .mark[aria-pressed=true]{background:#dcf3e8;color:#086540}
 .bell{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f0f1f2}
+.bell[aria-pressed=true]{background:#dcf3e8;color:#086540}
+.bell[aria-pressed=true] svg path{fill:currentColor}
 .bell.wide{flex:1;width:auto;border-radius:25px;font-weight:600;text-decoration:none}
 .mid{text-align:center;margin-top:-10px}
 .rules{margin-top:44px;max-width:560px;padding-bottom:48px}

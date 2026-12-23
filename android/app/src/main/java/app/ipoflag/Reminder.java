@@ -1,0 +1,92 @@
+package app.ipoflag;
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.time.DayOfWeek;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import org.json.JSONObject;
+
+/** Wakes at about 10 am India time on weekdays and says which good IPOs close or open today. */
+public class Reminder extends BroadcastReceiver {
+    static final String SITE = "https://mehulgolani.github.io/IPOflag-releases/";
+    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+    private static final String TRY = "try";
+
+    static SharedPreferences store(Context c) {
+        return c.getSharedPreferences("mine", Context.MODE_PRIVATE);
+    }
+
+    static void schedule(Context c) {
+        ZonedDateTime now = ZonedDateTime.now(INDIA), at = now.withHour(10).withMinute(0).withSecond(0).withNano(0);
+        while (!at.isAfter(now) || at.getDayOfWeek() == DayOfWeek.SATURDAY || at.getDayOfWeek() == DayOfWeek.SUNDAY) at = at.plusDays(1);
+        alarm(c, at.toInstant().toEpochMilli(), 0);
+    }
+
+    private static void alarm(Context c, long at, int tries) {
+        Intent i = new Intent(c, Reminder.class).putExtra(TRY, tries).setAction("app.ipoflag.CHECK");
+        PendingIntent p = PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        Context c = context.getApplicationContext();
+        if (!"app.ipoflag.CHECK".equals(intent.getAction())) {
+            schedule(c);
+            return;
+        }
+        int tries = intent.getIntExtra(TRY, 0);
+        PendingResult result = goAsync();
+        new Thread(() -> {
+            try {
+                check(c);
+                schedule(c);
+            } catch (Exception e) {
+                // No internet: try again every 15 minutes, for up to two hours
+                if (tries < 8) alarm(c, System.currentTimeMillis() + 15 * 60_000L, tries + 1);
+                else schedule(c);
+            } finally {
+                result.finish();
+            }
+        }).start();
+    }
+
+    private static void check(Context c) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(SITE + "data.json?t=" + System.currentTimeMillis() / 60_000).openConnection();
+        h.setConnectTimeout(4000);
+        h.setReadTimeout(4000);
+        JSONObject data;
+        try (InputStream in = h.getInputStream()) {
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            byte[] part = new byte[8192];
+            for (int n; (n = in.read(part)) > 0; ) all.write(part, 0, n);
+            data = new JSONObject(all.toString("UTF-8"));
+        } finally {
+            h.disconnect();
+        }
+        JSONObject mine = new JSONObject(store(c).getString("mine", "{}"));
+        String today = ZonedDateTime.now(INDIA).toLocalDate().toString();
+        NotificationManager m = c.getSystemService(NotificationManager.class);
+        m.createNotificationChannel(new NotificationChannel("days", "Closing and opening days", NotificationManager.IMPORTANCE_HIGH));
+        for (Rules.Note n : Rules.today(data.getJSONArray("ipos"), mine, today)) {
+            Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(SITE + "#/ipo/" + n.id));
+            PendingIntent tap = PendingIntent.getActivity(c, n.id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            m.notify(n.id, new Notification.Builder(c, "days").setSmallIcon(R.drawable.bell).setColor(c.getColor(R.color.green))
+                    .setContentTitle(n.title).setContentText(n.text).setStyle(new Notification.BigTextStyle().bigText(n.text))
+                    .setContentIntent(tap).setAutoCancel(true).build());
+        }
+    }
+}

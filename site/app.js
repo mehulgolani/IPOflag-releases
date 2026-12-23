@@ -6,7 +6,12 @@ const inr = (v) => v.toLocaleString('en-IN', { minimumFractionDigits: v % 1 ? 2 
 const rs = (v) => (v < 0 ? '−₹' : '₹') + inr(Math.abs(v));
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 let data = null, failed = false, tab = 'Open', cut = 'Shares', open = {}, all = {}, home = 0;
-let applied = load('applied');
+let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('kinds') };
+/* Present only inside the Android app: it sends the 10 am reminders, so it needs to know these */
+const phone = window.IPOFlagApp;
+let bells = load('bells');
+const tell = () => phone?.sync(JSON.stringify({ applied, kinds, bells }));
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } tell(); };
 
 /* India time, whatever the phone is set to */
 const india = () => new Date(Date.now() + 330 * 6e4);
@@ -30,6 +35,8 @@ const I = {
   note: '<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="22" height="12.500" rx="2.200"/><circle cx="13" cy="9.250" r="2.900"/><path d="M5.800 9.250h.1M20.100 9.250h.1" stroke-width="2.200"/><path d="M5 19h16"/></svg>',
   bell: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 1.800a5 5 0 0 0-5 5v3.400L2.600 13h12.800L14 10.200V6.800a5 5 0 0 0-5-5zM7.200 15.600a2 2 0 0 0 3.600 0"/></svg>',
   next: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500L10.500 8 6 12.500"/></svg>',
+  tick: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="#0a7a4e"/><path d="M5.500 10.300l3 3 6-6.500" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  box: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.750" y="1.750" width="16.500" height="16.500" rx="4.300" fill="#fff" stroke="#8a8f96" stroke-width="1.500"/></svg>',
   back: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.500 4L6.500 10l6 6"/></svg>',
   share: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.500V2.500M6.500 5.500L10 2.500l3.500 3M4 9.500v7h12v-7"/></svg>',
   file: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4a4e55" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.800L9 11.200l3.500-3.400M3 15h12"/></svg>',
@@ -79,6 +86,7 @@ function remind(r, wide) {
   const soon = r.phase === 'Upcoming', d = (soon ? r.open : r.close).replace(/-/g, '');
   const q = new URLSearchParams({ action: 'TEMPLATE', text: r.name + ' IPO ' + (soon ? 'opens today' : 'closes today'), dates: `${d}T100000/${d}T103000`, ctz: 'Asia/Kolkata', details: soon ? 'Bidding is open from 10 am.' : 'Last day to apply. Approve the UPI request by 5 pm.' });
   const label = soon ? 'Remind me when it opens' : 'Remind me on closing day';
+  if (phone) return `<button class="bell${wide ? ' wide' : ''}" data-do="bell" data-id="${r.id}" aria-pressed="${!!bells[r.id]}" aria-label="${label}" title="${label}">${!wide ? I.bell : bells[r.id] ? 'Reminder on, tap to turn off' : label}</button>`;
   return `<a class="bell${wide ? ' wide' : ''}" href="https://calendar.google.com/calendar/render?${esc(q)}" target="_blank" rel="noopener" aria-label="${label}, in Google Calendar" title="${label}">${wide ? label : I.bell}</a>`;
 }
 const mark = (r) => `<button class="mark ${r.rank > 1 ? 'good' : ''}" data-do="mark" data-id="${r.id}" aria-pressed="${r.done}">${r.done ? 'Applied, tap to undo' : 'I’ve applied'}</button>`;
@@ -107,19 +115,20 @@ function stale() {
 }
 
 function list() {
-  const items = data.ipos.map(shape);
+  const items = data.ipos.filter((r) => kinds[r.type]).map(shape);
   const by = { Open: (a, b) => b.rank - a.rank || a.close.localeCompare(b.close) || b.raw - a.raw, Upcoming: (a, b) => a.open.localeCompare(b.open) || b.rank - a.rank || b.raw - a.raw, Closed: (a, b) => b.rank - a.rank || a.list.localeCompare(b.list) || b.raw - a.raw };
   const groups = ['Open', 'Upcoming', 'Closed'].map((g) => ({ g, items: items.filter((r) => r.phase === g).sort(by[g]) }));
   const top = items.filter((r) => r.phase === 'Open' && r.level === 'must'), left = top.filter((r) => !r.done).length;
   const shown = groups.filter((x) => x.items.length && (tab === 'All' || tab === x.g));
   return `<header class="top"><div class="wrap"><div class="stamp"><span>${full(data.at.slice(0, 10))}, updated ${clock(data.at)}</span><button data-do="reload">Refresh</button></div>
-<h1>${left ? left + ' must-apply IPO' + (left > 1 ? 's' : '') + ' open now' : top.length ? 'You’ve applied to every must-apply IPO' : 'No must-apply IPO is open today'}</h1>
+<h1>${left ? left + ' must-apply IPO' + (left > 1 ? 's' : '') + ' open now' : top.length ? 'You’ve applied to every must-apply IPO' : 'No must-apply ' + (kinds.Mainboard === kinds.SME ? '' : kinds.SME ? 'SME ' : 'Mainboard ') + 'IPO is open today'}</h1>
 ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
-<div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div></div></header>
+<div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div>
+<div class="ticks" role="group" aria-label="Show">${['Mainboard', 'SME'].map((k) => `<button role="checkbox" data-do="kind" data-id="${k}" aria-checked="${!!kinds[k]}">${kinds[k] ? I.tick : I.box}${k}</button>`).join('')}</div></div></header>
 <main class="wrap">${shown.map((x) => {
     const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
     return `<section class="sec"><div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div><div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
-  }).join('') || '<p class="none">No IPOs here right now.</p>'}
+  }).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No ' + (!kinds.SME ? 'Mainboard ' : !kinds.Mainboard ? 'SME ' : '') + 'IPOs here right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
 <footer class="rules"><h2>Your rating rules</h2><dl><dt style="color:#0a7a4e">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:#086540">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%, or only one site shows GMP</dd><dt style="color:#b8231b">Ignore</dt><dd>Under ${LOW}% on both sites</dd><dt>Approx. earning</dt><dd>Lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
 <p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></footer></main>`;
 }
@@ -135,7 +144,7 @@ function inside(r) {
   const kind = (v) => /avoid/i.test(v) ? 2 : /not rated/i.test(v) ? 3 : /^(apply|subscribe)/i.test(v) ? 0 : 1;
   const tone = [['#0a7a4e', 'apply'], ['#9a9ea5', 'neutral or may apply'], ['#b8231b', 'avoid'], ['#d3d5d9', 'not rated']];
   const revs = r.reviews.map((v) => ({ ...v, t: kind(v.view) })).sort((a, b) => a.t - b.t), count = tone.map((_, k) => revs.filter((v) => v.t === k).length);
-  return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>IPO details</span>${navigator.share ? `<button data-do="share" data-id="${r.id}" aria-label="Share this IPO">${I.share}</button>` : '<i></i>'}</div></header>
+  return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>IPO details</span>${phone || navigator.share ? `<button data-do="share" data-id="${r.id}" aria-label="Share this IPO">${I.share}</button>` : '<i></i>'}</div></header>
 <main class="in"><section class="ipo">${band(r)}<div class="who" style="align-items:center">${logo(r)}<div><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div></div>
 <div class="g3 nums" style="padding:20px 24px 16px">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}</div>
 <div class="earn ${r.earn > 0 ? '' : 'nil'}">${I.note}<span>Approx. earning</span><strong>${r.earn > 0 ? '+' : ''}${rs(r.earn)}</strong></div></section>
@@ -173,9 +182,11 @@ app.addEventListener('click', (e) => {
   if (act === 'flip') open[id] = b.getAttribute('aria-expanded') !== 'true';
   if (act === 'all') { all[id] = !!b.dataset.to; open = {}; }
   if (act === 'cut') cut = id;
-  if (act === 'mark') { applied[id] ? delete applied[id] : applied[id] = today(); try { localStorage.setItem('applied', JSON.stringify(applied)); } catch { /* private window */ } }
-  if (act === 'back') { location.hash = '#/'; return; }
-  if (act === 'share') { const r = data.ipos.find((x) => x.id === Number(id)); navigator.share({ title: r.name + ' IPO', url: location.href }).catch(() => {}); return; }
+  if (act === 'mark') { applied[id] ? delete applied[id] : applied[id] = today(); save('applied', applied); }
+  if (act === 'kind') { kinds[id] = !kinds[id]; save('kinds', kinds); }
+  if (act === 'bell') { bells[id] ? delete bells[id] : bells[id] = 1; save('bells', bells); }
+  if (act === 'back') { deep ? history.back() : location.replace('#/'); return; }
+  if (act === 'share') { const r = data.ipos.find((x) => x.id === Number(id)); phone ? phone.share(r.name + ' IPO', location.href) : navigator.share({ title: r.name + ' IPO', url: location.href }).catch(() => {}); return; }
   if (act === 'reload') { b.textContent = 'Refreshing…'; pull(); return; }
   draw();
   app.querySelector(`[data-do="${act}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
@@ -208,9 +219,11 @@ function symbol(img) {
 }
 app.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') symbol(e.target); }, true);
 app.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+let deep = false; // true when an IPO was opened from the list
 addEventListener('scroll', () => { if (!/^#\/ipo/.test(location.hash)) home = scrollY; }, { passive: true });
-addEventListener('hashchange', () => { const y = home; draw(); scrollTo(0, /^#\/ipo/.test(location.hash) ? 0 : y); });
+addEventListener('hashchange', () => { const y = home; deep = /^#\/ipo/.test(location.hash); draw(); scrollTo(0, /^#\/ipo/.test(location.hash) ? 0 : y); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
 setInterval(() => { if (!document.hidden) pull(); }, 5 * 6e4);
+tell();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 pull();
