@@ -137,9 +137,9 @@ form .bad{margin:8px 0;min-height:20px;font-size:13px;color:var(--r)}form .mark{
 .span{border-radius:6px}.rail{margin-top:5px;height:2px!important;background:var(--track)}
 .al,.li{width:12px;border-radius:50%;background:var(--card);border:3px solid var(--mid)}.li{background:var(--mid)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--dim)}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:12px;height:12px}.legend .span{width:22px;background:#9a9ea5}
-.looks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.looks button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:16px;border:1px solid var(--line);font-weight:500}
-.looks button[aria-checked=true]{border:2px solid var(--a);padding:0 13px;font-weight:600}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.looks button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:64px;padding:0;border-radius:16px;border:2px solid transparent;font-size:13px;line-height:16px;font-weight:500;color:var(--mid)}
+.looks button[aria-checked=true]{border-color:var(--a);font-weight:600;color:var(--ink)}
 .looks i{width:22px;height:22px;border-radius:50%}
 @media(max-width:374px){.tabs button{padding:0 4px;gap:4px;font-size:13px}.now{gap:0 12px}.now span{font-size:12px}.pickrow .ticks{gap:10px}.pickrow .ticks button{gap:6px;font-size:13px}}
 /* app frame */
