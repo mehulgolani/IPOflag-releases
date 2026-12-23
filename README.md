@@ -17,3 +17,6 @@ GMP comes from InvestorGain and Alphave, and the lower one counts. Other figures
 Open https://mehulgolani.github.io/IPOflag-releases/IPO-Flag.apk on an Android phone (8.1 or newer) and install it. It shows the same site, so new features appear by themselves. A new file is needed only when the Android part in `android/` changes.
 
 To release a new Android version: raise `versionCode` and `versionName` in `android/app/build.gradle`, `BUILT` in `Updater.java`, and `NEWEST` and `NEWNAME` in `site/app.js`. Build it with the same signing key and copy it to `site/IPO-Flag.apk`. Installed apps then offer the update.
+
+## Google backup
+Android app 1.4 and later can keep a backup in the hidden app folder of the person's own Google Drive. It works once a Google Cloud project has the Google Drive API turned on and an Android OAuth client with package `app.ipoflag` and SHA-1 `97:73:22:A5:FA:E4:CA:13:1D:57:73:3D:A1:14:B7:96:6F:E9:A5:71` (the signing key's fingerprint). Publish the app under Audience, or sign-in can expire every 7 days. No client ID or secret goes into the app.

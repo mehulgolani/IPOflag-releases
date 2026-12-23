@@ -221,3 +221,5 @@ tr.part>*{color:var(--dim);font-weight:400}tr.part th{padding-left:12px}tr.part 
 .sheet .say{color:var(--mid)}.sheet .say b{display:block;margin-bottom:2px;font-size:16px;line-height:24px;font-weight:600;color:var(--ink)}
 .sheet .mark{display:flex;align-items:center;justify-content:center;width:100%;margin-top:16px;text-decoration:none}
 @media (prefers-reduced-motion:no-preference){.sheet .busy i{animation:turn .8s linear infinite}.sheet[open]{animation:rise .22s ease-out}}@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.cloud .mark{width:100%;min-height:50px;margin-top:14px}.cloud.off{pointer-events:none}.cloud.off .card{opacity:.55}.cloud .warn{margin:0}.opt.red{color:var(--r)}.cloud form{margin-top:4px}
+.cloud .opts+form{margin-top:26px;padding-top:4px;border-top:1px solid var(--line)}

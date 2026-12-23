@@ -11,14 +11,14 @@ let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('ki
 const phone = window.IPOFlagApp;
 let bells = load('bells'), order = load('order').by || 'Rating';
 /* The newest Android app. Raise both when a new APK is put on the site (versionCode and versionName) */
-const NEWEST = 4, NEWNAME = '1.3';
+const NEWEST = 5, NEWNAME = '1.4';
 const mineIs = phone ? (phone.version ? phone.version() : 1) : 0, old = mineIs > 0 && mineIs < NEWEST;
 /* Version 1.0 can't update itself, so there the file opens in the browser */
 const fetchApp = () => phone.update ? 'href="#" data-do="update" data-id="update"' : 'href="https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk"';
 /* With reminders off, the phone is told there is nothing to remind about */
 let remindOn = load('remind').off !== true;
 const tell = () => phone?.sync(JSON.stringify(remindOn ? { applied, kinds, bells } : { applied: {}, kinds: { Mainboard: false, SME: false }, bells: {} }));
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } tell(); };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } tell(); if (k !== 'cloud') window.changed?.(); };
 
 /* India time, whatever the phone is set to */
 const india = () => new Date(Date.now() + 330 * 6e4);
@@ -50,6 +50,7 @@ const I = {
   again: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.300 7.200A6.600 6.600 0 1 0 15.600 9.700M15.600 3.300v4h-4"/></svg>',
   sort: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13V3M2.300 5.700 5 3l2.700 2.700M11 3v10M8.300 10.300 11 13l2.700-2.700"/></svg>',
   home: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 17.500V13M8.500 17.500V9.500M13.500 17.500V12M18.500 17.500V5.500"/></svg>',
+  cloud: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 17h9a4 4 0 0 0 .8-7.900A5.500 5.500 0 0 0 5.700 9.600 3.750 3.750 0 0 0 6.500 17zM11 14.500v-4M9.200 12l1.800-1.800 1.800 1.800"/></svg>',
   gear: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.500h9M17 6.500h2M3 15.500h2M10 15.500h9"/><circle cx="14.500" cy="6.500" r="2.500"/><circle cx="7.500" cy="15.500" r="2.500"/></svg>',
   id: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="4.500" width="17" height="13" rx="2.500"/><circle cx="7.500" cy="9.700" r="1.800"/><path d="M4.900 14.300c.6-1.500 4.600-1.500 5.200 0M13 9.200h3.500M13 12.800h3.500"/></svg>',
   info: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.500"/><path d="M11 10v5M11 7v.1"/></svg>',
@@ -177,6 +178,7 @@ const settings = () => `${title('Settings')}
 <section class="card"><ul class="opts">${phone ? `<li><button class="opt" role="switch" data-do="remind" data-id="remind" aria-checked="${remindOn}">${I.bell}<span>Daily reminder<small>About 10 am on weekdays</small></span><i class="flip"></i></button></li>` : ''}
 ${old ? `<li><a class="opt" ${fetchApp()}>${I.down}<span>App update<small>Version ${NEWNAME} is ready</small></span><b class="get">Update</b></a></li>` : mineIs ? `<li><div class="opt">${I.down}<span>App update<small>Version ${NEWNAME}, you have the newest</small></span></div></li>` : ''}
 ${row(I.id, 'Saved PANs', 'href="#/pans"', people().length ? `${people().length} saved on this phone` : 'For checking allotment')}
+${phone?.cloud ? row(I.cloud, 'Google backup', 'href="#/backup"', found ? 'Needs your choice' : cloud.on ? SAY[cloudNote] ? 'Last backup didn’t work' : cloud.at ? `Saved ${when(cloud.at)}` : 'On' : 'Sign in to save your data') : ''}
 ${row(I.info, 'How ratings work', 'href="#/rules"')}
 ${phone || navigator.share ? row(I.share, 'Share IPO Flag', 'href="#/settings" data-do="tellall" data-id="tellall"') : ''}
 ${!phone && /Android/.test(navigator.userAgent) ? row(I.down, 'Get the Android app', 'href="IPO-Flag.apk"', 'Adds a daily reminder') : ''}</ul></section>
@@ -269,7 +271,7 @@ function pans() {
   return `${sub('Saved PANs')}
 <main class="in"><section class="card"><h2>Add a PAN</h2><form id="add" autocomplete="off" novalidate><label>Name<input name="name" maxlength="40" autocapitalize="words" autocomplete="off"></label><label>PAN<input name="pan" maxlength="10" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCDE1234F"></label><p class="bad" role="alert">${note}</p><button class="mark good">Save on this phone</button></form></section>
 ${all.length ? `<section class="card"><h2>${all.length} saved</h2><ul class="pans">${all.map((p) => `<li><span>${esc(p.name)}<small>${hide(p.pan)}</small></span><button data-do="drop" data-id="${p.pan}">${sure === p.pan ? 'Tap again to remove' : 'Remove'}</button></li>`).join('')}</ul></section>` : ''}
-<p class="k">Used only to check allotment. PANs are saved only on this phone. A PAN goes to the IPO’s official registrar when you check with it, and nowhere else. Anyone who can unlock your phone can open them, and they are lost if you clear the app’s data.</p></main>`;
+<p class="k">Used only to check allotment. PANs are saved only on this phone. A PAN goes to the IPO’s official registrar when you check with it, and nowhere else${phone?.cloud ? ', unless you add them to your Google backup' : ''}. Anyone who can unlock your phone can open them, and they are lost if you clear the app’s data.</p></main>`;
 }
 function copy(text) {
   const t = document.createElement('textarea');
@@ -284,7 +286,7 @@ function draw() {
   const id = location.hash.match(/^#\/ipo\/(\d+)$/)?.[1], r = id && data.ipos.find((x) => x.id === Number(id));
   const side = app.querySelector('.scroll')?.scrollLeft;
   const h = location.hash, at = h === '#/calendar' ? 1 : h === '#/allotment' ? 2 : h === '#/settings' ? 3 : 0;
-  const alone = r ? inside(shape(r)) : h === '#/pans' ? pans() : h === '#/rules' ? rules() : '';
+  const alone = r ? inside(shape(r)) : h === '#/pans' ? pans() : h === '#/backup' && phone?.cloud ? backup() : h === '#/rules' ? rules() : '';
   app.innerHTML = alone || [list, calendar, allots, settings][at]() + `<nav class="dock" aria-label="Main"><div>${[['IPOs', '#/', I.home], ['Calendar', '#/calendar', I.cal], ['Allotment', '#/allotment', I.done], ['Settings', '#/settings', I.gear]].map(([n, to, icon], k) => `<a href="${to}" data-do="go"${k === at ? ' aria-current="page"' : ''}${k === 3 && old ? ' class="dot1" aria-label="Settings, update ready"' : ''}>${icon}${n}</a>`).join('')}</div></nav>`;
   const wide = app.querySelector('.scroll'); // start one day before today, then stay where the person left it
   if (wide) wide.scrollLeft = side ?? wide.querySelector('.today').offsetLeft - 34;
@@ -296,7 +298,7 @@ async function pull() {
     if (!res.ok) throw new Error(res.status);
     data = await res.json(); failed = res.headers.get('x-saved') === '1';
   } catch { failed = true; }
-  if (location.hash !== '#/pans' || !app.querySelector('form')) draw(); // keep what is being typed
+  if (!['#/pans', '#/backup'].includes(location.hash) || !app.querySelector('form')) draw(); // keep what is being typed
 }
 
 app.addEventListener('click', (e) => {
@@ -323,6 +325,7 @@ app.addEventListener('click', (e) => {
   if (act === 'remind') { remindOn = !remindOn; save('remind', { off: !remindOn }); }
   if (act === 'view') { view = id; save('view', { by: id }); }
   if (act === 'theme' || act === 'color') { look[act] = id; save('look', look); paint(); }
+  if (act === 'cloud') { cloudTap(id); return; } // cloud.js
   if (act === 'look') { openCheck(id); return; } // check.js
   if (act === 'drop') { if (sure === id) { save('pans', people().filter((p) => p.pan !== id)); sure = ''; } else sure = id; note = ''; }
   if (act === 'back') { deep ? history.back() : location.replace('#/'); return; }
@@ -359,6 +362,7 @@ function symbol(img) {
 }
 app.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (e.target.dataset.cloud) { cloudForm(e.target); return; }
   const f = e.target.elements, name = f.name.value.trim(), pan = f.pan.value.replace(/\s/g, '').toUpperCase();
   const bad = !name ? 'Enter a name.' : !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan) ? 'A PAN has 5 letters, 4 numbers and 1 letter.' : people().some((p) => p.pan === pan) ? 'This PAN is already saved.' : '';
   if (bad) { app.querySelector('.bad').textContent = bad; return; }
@@ -377,4 +381,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) pull
 setInterval(() => { if (!document.hidden) pull(); }, 5 * 6e4);
 tell(); paint();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-pull();
+addEventListener('DOMContentLoaded', pull); // after check.js and cloud.js

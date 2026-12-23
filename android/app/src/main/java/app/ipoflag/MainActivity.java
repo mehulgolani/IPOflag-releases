@@ -18,12 +18,14 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import org.json.JSONObject;
 
 /** Shows the IPO Flag site full screen and links it to the phone's reminders and share menu. */
 public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private Registrar asking;
+    private Cloud cloud;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -67,6 +69,10 @@ public class MainActivity extends Activity {
         });
         if (state == null || web.restoreState(state) == null) web.loadUrl(address(getIntent()));
 
+        cloud = new Cloud(this, (job, word, text) -> {
+            String at = web.getUrl();
+            if (!isDestroyed() && at != null && at.startsWith(Reminder.SITE)) web.evaluateJavascript("clouded(" + job + ",'" + word + "'," + JSONObject.quote(text) + ")", null);
+        });
         Reminder.schedule(this);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0) {
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -103,6 +109,12 @@ public class MainActivity extends Activity {
         root.removeView(asking.web);
         asking.close();
         asking = null;
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == Cloud.SIGN_IN) cloud.back(result, data);
     }
 
     private void offline() {
@@ -142,6 +154,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         hush();
+        cloud.close();
         web.destroy();
         super.onDestroy();
     }
@@ -170,6 +183,12 @@ public class MainActivity extends Activity {
         public void ask(int job, String url, String fill, String read) {
             Uri u = Uri.parse(url);
             if (Registrar.allowed(u)) runOnUiThread(() -> MainActivity.this.ask(job, u, fill, read));
+        }
+
+        /** The backup in the person's own Google Drive. The answer comes as clouded(job, word, text). */
+        @JavascriptInterface
+        public void cloud(int job, String act, String text, boolean ask) {
+            runOnUiThread(() -> cloud.run(job, act, text, ask));
         }
 
         @JavascriptInterface
