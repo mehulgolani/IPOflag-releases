@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -139,6 +140,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int version() {
             return Updater.version(MainActivity.this);
+        }
+
+        /** Opens a registrar's page inside the app and fills in one PAN. */
+        @JavascriptInterface
+        public void check(String url, String name, String ipo, String pan, String script) {
+            Uri u = Uri.parse(url);
+            if (!CheckActivity.allowed(u)) return;
+            startActivity(new Intent(MainActivity.this, CheckActivity.class).setData(u)
+                    .putExtra("name", name).putExtra("ipo", ipo).putExtra("pan", pan).putExtra("script", script));
         }
 
         @JavascriptInterface

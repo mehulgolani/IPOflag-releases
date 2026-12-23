@@ -30,7 +30,7 @@ public class Updater extends BroadcastReceiver {
     }
 
     /** Same as versionCode in build.gradle, for Android 8.1, which cannot be asked the way above. */
-    static final int BUILT = 2;
+    static final int BUILT = 3;
 
     static void start(Context context) {
         Context c = context.getApplicationContext();

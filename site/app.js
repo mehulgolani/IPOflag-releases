@@ -11,7 +11,7 @@ let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('ki
 const phone = window.IPOFlagApp;
 let bells = load('bells'), order = load('order').by || 'Rating';
 /* The newest Android app. Raise both when a new APK is put on the site (versionCode and versionName) */
-const NEWEST = 2, NEWNAME = '1.1';
+const NEWEST = 3, NEWNAME = '1.2';
 const mineIs = phone ? (phone.version ? phone.version() : 1) : 0, old = mineIs > 0 && mineIs < NEWEST;
 /* Version 1.0 can't update itself, so there the file opens in the browser */
 const fetchApp = () => phone.update ? 'href="#" data-do="update" data-id="update"' : 'href="https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk"';
@@ -239,14 +239,15 @@ ${table(['Investor', 'Offered', 'Applied', 'Times'], [28, 26, 26, 20], NAMES.fil
 ${r.phase === 'Closed' ? '' : `<div class="foot"><div>${r.phase === 'Open' ? mark(r) + remind(r) : remind(r, true)}</div></div>`}`;
 }
 
-/* The registrar's own page, where people type their PAN. Nothing is typed or kept here. */
+/* From version 1.2 the Android app opens the registrar's page and fills in the PAN itself (fill.js). Elsewhere the PAN is copied. */
+const AUTO = ['in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', 'www.purvashare.com'];
 function allotment(r) {
   if (r.phase !== 'Closed') return '';
-  const t = today(), host = r.check?.split('/')[2];
+  const t = today(), host = r.check?.split('/')[2], one = phone?.check && AUTO.includes(host);
   const [head, text] = r.allot > t ? [`Expected ${day(r.allot)}`, 'The button to check your result appears here that day.']
     : r.out ? ['Allotment is out', 'See if you got shares on the registrar’s official page.']
     : [r.allot === t ? 'Expected today' : `Was due ${day(r.allot)}`, 'It often comes late in the evening. Check the registrar’s official page.'];
-  return `<section class="card allot"><h2>Allotment</h2><div class="big"><b>${head}</b></div><p class="k note">${text}</p>${r.allot <= t && host ? `${people().length ? `<ul class="pans">${people().map((p) => `<li><span>${esc(p.name)}<small>${hide(p.pan)}</small></span><a href="${esc(r.check)}" target="_blank" rel="noopener noreferrer" data-do="check" data-id="${p.pan}">Copy PAN and check</a></li>`).join('')}</ul><p class="k note">Copies the PAN and opens ${esc(host)}. Choose the IPO there and paste the PAN.</p>` : `<a class="mark good" href="${esc(r.check)}" target="_blank" rel="noopener noreferrer">Check allotment</a><p class="k note">Opens ${esc(host)}, where you enter your PAN.</p>`}<a class="link" href="#/pans">${people().length ? 'Add or remove PANs' : 'Save PANs for faster checking'}</a>` : ''}</section>`;
+  return `<section class="card allot"><h2>Allotment</h2><div class="big"><b>${head}</b></div><p class="k note">${text}</p>${r.allot <= t && host ? `${people().length ? `<ul class="pans">${people().map((p) => `<li><span>${esc(p.name)}<small>${hide(p.pan)}</small></span><a href="${esc(r.check)}" target="_blank" rel="noopener noreferrer" data-do="check" data-id="${p.pan}" data-ipo="${r.id}">${one ? 'Check' : 'Copy PAN and check'}</a></li>`).join('')}</ul><p class="k note">${one ? `Fills in the PAN on ${esc(host)} and shows the answer there.` : `Copies the PAN and opens ${esc(host)}. Choose the IPO there and paste the PAN.`}</p>` : `<a class="mark good" href="${esc(r.check)}" target="_blank" rel="noopener noreferrer">Check allotment</a><p class="k note">Opens ${esc(host)}, where you enter your PAN.</p>`}<a class="link" href="#/pans">${people().length ? 'Add or remove PANs' : 'Save PANs for faster checking'}</a>` : ''}</section>`;
 }
 
 /* Fills itself: every IPO is listed here from the moment bidding closes until it lists */
@@ -259,7 +260,7 @@ function allots() {
 <a class="link" href="#/pans">${people().length ? `Saved PANs, ${people().length}` : 'Save PANs for faster checking'}</a></main>`;
 }
 
-/* Saved PANs stay in this phone's storage. They are never sent anywhere, not even to the reminders. */
+/* Saved PANs stay in this phone's storage. They leave it only when Check types one into the registrar's own page. */
 const people = () => { const v = load('pans'); return Array.isArray(v) ? v : []; };
 const hide = (pan) => '••••••' + pan.slice(-4);
 let sure = '', note = '';
@@ -268,7 +269,7 @@ function pans() {
   return `${sub('Saved PANs')}
 <main class="in"><section class="card"><h2>Add a PAN</h2><form id="add" autocomplete="off" novalidate><label>Name<input name="name" maxlength="40" autocapitalize="words" autocomplete="off"></label><label>PAN<input name="pan" maxlength="10" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCDE1234F"></label><p class="bad" role="alert">${note}</p><button class="mark good">Save on this phone</button></form></section>
 ${all.length ? `<section class="card"><h2>${all.length} saved</h2><ul class="pans">${all.map((p) => `<li><span>${esc(p.name)}<small>${hide(p.pan)}</small></span><button data-do="drop" data-id="${p.pan}">${sure === p.pan ? 'Tap again to remove' : 'Remove'}</button></li>`).join('')}</ul></section>` : ''}
-<p class="k">Used only to check allotment. PANs stay in this app on this phone. Anyone who can unlock your phone can open them, and they are lost if you clear the app’s data.</p></main>`;
+<p class="k">Used only to check allotment. PANs are saved only on this phone. A PAN goes to the IPO’s official registrar when you check with it, and nowhere else. Anyone who can unlock your phone can open them, and they are lost if you clear the app’s data.</p></main>`;
 }
 function copy(text) {
   const t = document.createElement('textarea');
@@ -322,6 +323,12 @@ app.addEventListener('click', (e) => {
   if (act === 'remind') { remindOn = !remindOn; save('remind', { off: !remindOn }); }
   if (act === 'view') { view = id; save('view', { by: id }); }
   if (act === 'theme' || act === 'color') { look[act] = id; save('look', look); paint(); }
+  if (act === 'check' && phone?.check) {
+    e.preventDefault();
+    const r = data.ipos.find((x) => x.id === Number(b.dataset.ipo)), p = people().find((x) => x.pan === id);
+    phone.check(r.check, p.name, r.name, p.pan, `${fillForm};fillForm(${JSON.stringify(p.pan)},${JSON.stringify(r.name)})`);
+    return;
+  }
   if (act === 'check') { const ok = copy(id); b.textContent = ok ? 'PAN copied' : 'Couldn’t copy, type it there'; return; } // the link itself opens the page
   if (act === 'drop') { if (sure === id) { save('pans', people().filter((p) => p.pan !== id)); sure = ''; } else sure = id; note = ''; }
   if (act === 'back') { deep ? history.back() : location.replace('#/'); return; }
