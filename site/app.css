@@ -33,7 +33,7 @@ svg{flex:none}
 .sechead span{margin-left:8px;font-size:13px;font-weight:500;letter-spacing:0;color:var(--r)}
 .sechead button{min-height:44px;font-size:13px;font-weight:500;color:var(--mid)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px 20px;align-items:start}
-.ipo{background:var(--card);border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);border-radius:20px;overflow:hidden}
+.ipo{background:var(--card);border:1px solid color-mix(in srgb,var(--tone) 35%,transparent);border-radius:20px;overflow:hidden}
 .face{display:block;width:100%;text-align:left}
 .face:focus-visible{outline-offset:-5px;border-radius:20px}
 :root{--must:#04432a;--can:#0b8052}:root[data-theme=Dark]{--must:#35e09a;--can:#9bd3b8}
