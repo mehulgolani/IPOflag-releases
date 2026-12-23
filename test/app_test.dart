@@ -9,8 +9,10 @@ import 'package:ipoflag/app/carry.dart';
 import 'package:ipoflag/app/desk.dart';
 import 'package:ipoflag/app/updates.dart';
 import 'package:ipoflag/core/ipo.dart';
+import 'package:ipoflag/core/lists.dart';
 import 'package:ipoflag/ui/card.dart';
 import 'package:ipoflag/ui/look.dart';
+import 'package:ipoflag/ui/parts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'stand.dart';
@@ -53,6 +55,7 @@ void main() {
 
     testWidgets('the filter keeps its choice, and the sections follow it', (t) async {
       final all = await start(t, saved: {'kinds': {'Mainboard': true, 'SME': false}, 'order': {'by': 'Earning'}});
+      expect(all.app.order, Order.profit); // saved by 2.0 under its old word
       expect(find.textContaining('Mainboard only'), findsNothing);
       expect(find.text('Reset'), findsNothing);
       expect(find.text('Maharaja Polyfab'), findsNothing);
@@ -86,6 +89,40 @@ void main() {
       expect(card('Conceptia Technologies'), findsOne);
       await tap(t, find.textContaining('Open ').first);
       expect(card('Supreet Chemicals'), findsOne);
+    });
+
+    testWidgets('GMP and Profit are one size and line up', (t) async {
+      await start(t);
+      expect(find.byType(Tile), findsWidgets);
+      for (final tile in find.byType(Tile).evaluate().toList()) {
+        Finder inside(Finder what) => find.descendant(of: find.byWidget(tile.widget), matching: what);
+        final gmp = inside(find.text('GMP')), profit = inside(find.text('Profit')), pct = inside(find.textContaining('%')), sum = inside(find.textContaining('₹'));
+        expect(t.getRect(gmp).left, closeTo(t.getRect(profit).left, .1));
+        expect(t.getRect(pct).left, closeTo(t.getRect(sum).left, .1));
+        expect(t.widget<Text>(gmp).style, t.widget<Text>(profit).style);
+        expect(t.widget<Text>(pct).style, t.widget<Text>(sum).style);
+      }
+    });
+
+    testWidgets('the line under the sections follows the finger', (t) async {
+      await start(t);
+      Rect line() => t.getRect(find.byKey(const Key('line')));
+      final open = line(), hand = await t.startGesture(const Offset(300, 500));
+      var last = open;
+      for (var i = 0; i < 9; i++) {
+        await hand.moveBy(const Offset(-20, 0));
+        await t.pump();
+        if (i > 1) expect(line().right, greaterThan(last.right));
+        last = line();
+      }
+      expect(last.left, greaterThan(open.left));
+      expect(last.width, greaterThan(open.width * 1.5)); // stretched half way
+      await hand.moveBy(const Offset(-100, 0));
+      await hand.up();
+      await settle(t);
+      final next = t.getRect(find.textContaining('Upcoming ').first);
+      expect(line().left, closeTo(next.left, 4));
+      expect(line().right, closeTo(next.right, 4));
     });
 
     testWidgets('pulling down fetches fresh figures', (t) async {

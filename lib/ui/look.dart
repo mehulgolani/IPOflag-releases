@@ -34,9 +34,7 @@ class Look {
     required this.top,
     required this.onTop,
     required this.onTopDim,
-    required this.topSoft,
-    required this.pick,
-    required this.onPick,
+    required this.under,
   });
 
   final bool dark, green;
@@ -51,8 +49,8 @@ class Look {
   /// The green of the app: buttons and links, what stands on them, and the soft one with its text.
   final Color own, onOwn, ownSoft, ownInk;
 
-  /// The header: strong and quiet text on it, the bed of its tabs, and the chosen tab with its text.
-  final Color top, onTop, onTopDim, topSoft, pick, onPick;
+  /// The header: strong and quiet text on it, and the line under the chosen section.
+  final Color top, onTop, onTopDim, under;
 
   /// Green in the green look and grey in the white one: the bed of a sign with the sign, the chosen one of two or three with its
   /// text, and the days an IPO has passed.
@@ -80,7 +78,7 @@ class Look {
         warn: const Color(0xFF4A3510), warnInk: const Color(0xFFFFC75C), must: const Color(0xFF35E09A), can: const Color(0xFF9BD3B8),
         own: own, onOwn: on, ownSoft: const Color(0xFF173A2B), ownInk: const Color(0xFF8FDCB8),
         top: green ? green1 : card, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFCFD9D5) : dim,
-        topSoft: green ? const Color(0xFF2D5746) : soft, pick: green ? own : const Color(0xFF3D4349), onPick: green ? on : ink,
+        under: own,
       );
     }
     const own = Color(0xFF0A7A4E), ink = Color(0xFF1C1E21), dim = Color(0xFF5B5F66), soft = Color(0xFF086540);
@@ -93,15 +91,12 @@ class Look {
       warn: const Color(0xFFFFE8BD), warnInk: const Color(0xFF8A5200), must: const Color(0xFF04432A), can: const Color(0xFF0B8052),
       own: own, onOwn: white, ownSoft: green ? const Color(0xFFD8F1E5) : const Color(0xFFDCF3E8), ownInk: soft,
       top: green ? own : white, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFE6F2EC) : dim,
-      topSoft: green ? const Color(0xFF08623E) : grey1, pick: white, onPick: green ? soft : ink,
+      under: green ? white : own,
     );
   }
 
   /// The colour of a rating as text.
   Color tone(Level v) => switch (v) { Level.must => must, Level.can => can, Level.risky => warnInk, Level.ignore => bad };
-
-  /// The line around an IPO card. On the green background a white card needs none.
-  BorderSide rim(Level v) => green ? BorderSide.none : BorderSide(color: tone(v).withValues(alpha: .35));
 
   /// The colour of a rating as a filled bar on the timeline.
   static Color bar(Level v) => switch (v) {

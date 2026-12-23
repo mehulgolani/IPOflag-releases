@@ -273,7 +273,8 @@ class _BarsPen extends CustomPainter {
   bool shouldRepaint(_BarsPen old) => old.last != last || old.on != on || old.off != off;
 }
 
-/// GMP, rating and earning at the top right of a card, in the colour of the rating.
+/// GMP and profit at the top right of a card, in the colour of the rating. Like a small table: the words start at one place,
+/// the figures at another, all in one size.
 class Tile extends StatelessWidget {
   const Tile(this.ipo, {super.key, this.big = false});
   final Ipo ipo;
@@ -283,22 +284,24 @@ class Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Look.of(context).tone(ipo.level), more = big ? 1.0 : 0.0;
+    final word = txt(12 + more, 20, w: 500, color: c), figure = txt(14 + more, 20, w: 700, color: c);
+    final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 10);
+    // As wide as most amounts, so that it starts at the same place on every card.
+    final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight ? 0 : big ? 60 : 57));
     return MergeSemantics(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text('GMP', semanticsLabel: '${ipo.level.word}. GMP', style: txt(11, 16, w: 500, color: c)),
-          const SizedBox(width: 4),
-          Text(ipo.pct, style: txt(17 + more, 22, w: 600, color: c, track: -.02)),
-          const SizedBox(width: 7),
-          // Stands on the line of the text.
-          Text.rich(WidgetSpan(alignment: PlaceholderAlignment.aboveBaseline, baseline: TextBaseline.alphabetic, child: Bars(ipo.level)), style: txt(17, 22)),
-        ]),
-        if (ipo.gmp != null)
-          Text.rich(
-            TextSpan(text: 'Earning ', children: [TextSpan(text: rs(ipo.earn), style: txt(12 + more, 18, w: 600, color: c))]),
-            style: txt(11 + more, 18, color: c),
-          ),
-      ]),
+      child: Table(
+        defaultColumnWidth: const IntrinsicColumnWidth(),
+        defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          TableRow(children: [
+            Text('GMP', semanticsLabel: '${ipo.level.word}, GMP', style: word),
+            gap,
+            Text(ipo.pct, style: figure),
+          ]),
+          if (ipo.gmp != null) TableRow(children: [Text('Profit', style: word), gap, ConstrainedBox(constraints: least, child: Text(rs(ipo.earn), style: figure))]),
+        ],
+      ),
     );
   }
 }

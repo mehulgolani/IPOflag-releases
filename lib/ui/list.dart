@@ -58,7 +58,7 @@ class _ListTabState extends State<ListTab> {
             delegate: _Pinned(
               DecoratedBox(
                 decoration: BoxDecoration(color: Look.of(context).top, border: Look.of(context).topLine),
-                child: Padding(padding: EdgeInsets.fromLTRB(side, 4, side, 10), child: _Tabs(_pages, {for (final MapEntry(:key, :value) in parts.entries) key: value.length}, _go)),
+                child: Padding(padding: EdgeInsets.symmetric(horizontal: side), child: _Tabs(_pages, {for (final MapEntry(:key, :value) in parts.entries) key: value.length}, _go)),
               ),
             ),
           ),
@@ -225,7 +225,7 @@ class _Top extends StatelessWidget {
 class _Pinned extends SliverPersistentHeaderDelegate {
   const _Pinned(this.child);
   final Widget child;
-  static const high = 58.0;
+  static const high = 47.0;
   @override
   double get minExtent => high;
   @override
@@ -236,7 +236,8 @@ class _Pinned extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_Pinned old) => true;
 }
 
-/// Each section is as wide as its own words need, and they share what is left over. The mark follows the finger.
+/// The sections as words, spread over the width, with a line under the chosen one. The line follows the finger: its front end
+/// hurries ahead and its back end comes after, so that it stretches on the way and fits the next word when it is there.
 class _Tabs extends StatelessWidget {
   const _Tabs(this.pages, this.count, this.onTab);
   final PageController pages;
@@ -245,56 +246,60 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), scale = MediaQuery.textScalerOf(context), narrow = MediaQuery.sizeOf(context).width < 375;
+    final l = Look.of(context), scale = MediaQuery.textScalerOf(context);
     const all = _ListTabState.tabs;
-    TextSpan words(Phase? p, bool on) => TextSpan(text: p?.word ?? 'All', style: txt(13, 20, w: on ? 600 : 500, color: on ? l.onPick : l.green ? l.onTop : l.dim), children: [
-          if (p != null) TextSpan(text: ' ', style: txt(13, 20).copyWith(letterSpacing: 1.5)),
-          if (p != null) TextSpan(text: '${count[p]}', style: txt(13, 20, w: on ? 600 : 500, color: on ? (l.green ? l.onPick : l.own) : l.onTopDim)),
-        ]);
+    // [near] is 1 for the chosen one and 0 for those that are at least one page away
+    TextSpan words(Phase? p, double near) {
+      final w = 500 + (200 * near).round();
+      return TextSpan(text: p?.word ?? 'All', style: txt(15, 20, w: w, color: Color.lerp(l.onTopDim, l.onTop, near), track: -.01), children: [
+        if (p != null) TextSpan(text: ' ', style: txt(13, 20).copyWith(letterSpacing: 2)),
+        if (p != null) TextSpan(text: '${count[p]}', style: txt(13, 20, w: w, color: Color.lerp(l.onTopDim, l.under, near))),
+      ]);
+    }
 
     return LayoutBuilder(builder: (context, box) {
-      final need = [
-        for (final p in all) (TextPainter(text: words(p, true), textDirection: TextDirection.ltr, textScaler: scale, maxLines: 1)..layout()).width + (narrow ? 4 : 12),
-      ];
-      final room = box.maxWidth - 4, sum = need.fold(0.0, (a, b) => a + b), extra = (room - sum) / 4;
-      final width = [for (final w in need) extra > 0 ? w + extra : w * room / sum], left = [0.0];
-      for (final w in width) {
-        left.add(left.last + w);
+      const least = 14.0;
+      final room = box.maxWidth.clamp(0, 520).toDouble();
+      var width = [for (final p in all) (TextPainter(text: words(p, 1), textDirection: TextDirection.ltr, textScaler: scale, maxLines: 1)..layout()).width.ceilToDouble() + 1];
+      final sum = width.fold(0.0, (a, b) => a + b), most = room - least * 3;
+      if (sum > most) width = [for (final w in width) w * most / sum];
+      final gap = (room - width.fold(0.0, (a, b) => a + b)) / 3, left = [0.0];
+      for (final w in width.take(3)) {
+        left.add(left.last + w + gap);
       }
       return AnimatedBuilder(
         animation: pages,
         builder: (context, _) {
           final at = (pages.hasClients && pages.position.hasContentDimensions ? pages.page ?? 1.0 : 1.0).clamp(0.0, 3.0), now = at.round(), a = at.floor(), b = at.ceil(), part = at - a;
+          final from = left[a] + (left[b] - left[a]) * Curves.easeInSine.transform(part);
+          final to = left[a] + width[a] + (left[b] + width[b] - left[a] - width[a]) * Curves.easeOutSine.transform(part);
           return Stack(children: [
-            Positioned.fill(child: Container(margin: const EdgeInsets.symmetric(vertical: 4), decoration: BoxDecoration(color: l.topSoft, borderRadius: BorderRadius.circular(12)))),
-            Positioned(
-              left: 2 + left[a] + (left[b] - left[a]) * part,
-              width: width[a] + (width[b] - width[a]) * part,
-              top: 6,
-              bottom: 6,
-              child: DecoratedBox(decoration: BoxDecoration(color: l.pick, borderRadius: BorderRadius.circular(10), boxShadow: l.green ? null : const [BoxShadow(color: Color(0x1A000000), offset: Offset(0, 1), blurRadius: 2)])),
-            ),
-            Positioned.fill(
-              left: 2,
-              right: 2,
-              child: Row(children: [
-                for (final (i, p) in all.indexed)
-                  SizedBox(
-                    width: width[i],
-                    child: Semantics(
-                      button: true,
-                      selected: i == now,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onTab(i),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: narrow ? 2 : 5),
-                          child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(words(p, i == now), maxLines: 1))),
-                        ),
-                      ),
+            for (final (i, p) in all.indexed)
+              Positioned(
+                left: left[i] - (i == 0 ? 0 : gap / 2),
+                width: width[i] + (i == 0 || i == 3 ? gap / 2 : gap),
+                top: 0,
+                bottom: 0,
+                child: Semantics(
+                  button: true,
+                  selected: i == now,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTab(i),
+                    child: Padding(
+                      padding: EdgeInsets.only(left: i == 0 ? 0 : gap / 2, right: i == 3 ? 0 : gap / 2),
+                      child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(words(p, (1 - (at - i).abs()).clamp(0.0, 1.0)), maxLines: 1))),
                     ),
                   ),
-              ]),
+                ),
+              ),
+            Positioned(
+              key: const Key('line'),
+              left: from,
+              width: to - from,
+              bottom: 0,
+              height: 4,
+              child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(color: l.under, borderRadius: const BorderRadius.vertical(top: Radius.circular(4))))),
             ),
           ]);
         },

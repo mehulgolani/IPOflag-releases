@@ -28,7 +28,7 @@ class RulesPage extends StatelessWidget {
       level(Level.risky, '$riskyAt% to under $canAt%, or only one site shows GMP'),
       level(Level.ignore, 'Under $riskyAt% on both sites'),
       row(bold('You pay'), 'The smallest bid you can place, at the top price'),
-      row(bold('Earning'), 'The lower GMP on that bid, if you get the shares'),
+      row(bold('Profit'), 'The lower GMP on that bid, if you get the shares'),
       row(bold('Retail chance'), 'Estimated from retail subscription. Changes until bidding closes'),
     ];
     return CardPage(top: const TopBar('How it works'), children: [

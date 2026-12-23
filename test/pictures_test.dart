@@ -70,6 +70,16 @@ void main() {
       });
     }
   }
+  for (final color in ['White', 'Green']) {
+    for (final far in [0, 120, 240]) {
+      shot('drag$far-$color', (t) async {
+        await start(t, saved: {'look': {'theme': 'Light', 'paint': color}});
+        final hand = await t.startGesture(const Offset(340, 500));
+        await hand.moveBy(const Offset(-20, 0));
+        await hand.moveBy(Offset(-far.toDouble(), 0));
+      });
+    }
+  }
   shot('said', (t) async {
     await start(t);
     await t.tap(find.text('Closing today').first);

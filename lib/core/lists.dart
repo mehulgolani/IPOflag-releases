@@ -8,12 +8,14 @@ enum Order {
   rating('Rating'),
   gmp('GMP'),
   closing('Closing date'),
-  earning('Earning'),
+  profit('Profit'),
   chance('Retail chance');
 
   const Order(this.word);
   final String word;
-  static Order named(Object? word) => values.firstWhere((o) => o.word == word, orElse: () => rating);
+
+  /// Up to 2.0 profit was called earning, and is still saved like that on phones and in backups.
+  static Order named(Object? word) => word == 'Earning' ? profit : values.firstWhere((o) => o.word == word, orElse: () => rating);
 }
 
 /// Says which of two IPOs comes first.
@@ -39,7 +41,7 @@ List<Ipo> sorted(Iterable<Ipo> all, List<By> by) {
 List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all.where((x) => x.phase == phase), switch (order) {
       Order.gmp => [_high],
       Order.closing => [(a, b) => _first(a.facts.close, b.facts.close), _high],
-      Order.earning => [(a, b) => b.earn - a.earn],
+      Order.profit => [(a, b) => b.earn - a.earn],
       Order.chance => [(a, b) => (a.retail?.times ?? 1e9).compareTo(b.retail?.times ?? 1e9)],
       Order.rating => switch (phase) {
           Phase.open => [_good, (a, b) => _first(a.facts.close, b.facts.close), _high],
