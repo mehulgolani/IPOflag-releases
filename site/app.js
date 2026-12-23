@@ -205,10 +205,10 @@ function list() {
 ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
 ${now.length ? `<div class="now">${now.map(([n, label, warn]) => `<span${warn ? ' class="hot"' : ''}><b>${n}</b> ${label}</span>`).join('')}</div>` : ''}
 <div class="tabs" role="group" aria-label="Section">${['All', 'Open', 'Upcoming', 'Closed'].map((n) => `<button data-do="tab" data-id="${n}" aria-pressed="${n === tab}">${n}${n === 'All' ? '' : `<span>${groups.find((x) => x.g === n).items.length}</span>`}</button>`).join('')}</div>
-<div class="pickrow">${ticks()}<label class="sort">${I.sort}<span>${order}</span><select aria-label="Sort by">${['Rating', ...Object.keys(SORT)].map((k) => `<option${k === order ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div></div></header>
-<main class="wrap">${shown.map((x) => {
+</div></header>
+<main class="wrap"><div class="pickrow">${ticks()}<label class="sort">${I.sort}<span>${order}</span><select aria-label="Sort by">${['Rating', ...Object.keys(SORT)].map((k) => `<option${k === order ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div>${shown.map((x) => {
     const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
-    return `<section class="sec"><div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div><div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
+    return `<section class="sec">${tab === 'All' ? `<div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div>` : ''}<div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
   }).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No ' + (!kinds.SME ? 'Mainboard ' : !kinds.Mainboard ? 'SME ' : '') + 'IPOs here right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
 <p class="k end">GMP is unofficial and can be wrong. Ratings are not financial advice. <a href="#/rules">How ratings work</a></p></main>`;
 }
