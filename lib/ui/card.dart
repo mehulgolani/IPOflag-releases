@@ -81,7 +81,7 @@ class _Facts extends StatelessWidget {
         );
     final days = IntrinsicWidth(
       child: Row(children: [
-        CustomPaint(size: Size(9, high * 3), painter: _Dots(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), l.mid, l.track)),
+        CustomPaint(size: Size(9, high * 3), painter: _Dots(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), l.mark, l.track)),
         SizedBox(width: gap),
         Expanded(child: Column(children: [line('Apply', span(f.open, f.close), gap), line('Allotment', day(f.allot), gap), line('Listing', day(f.list), gap)])),
       ]),

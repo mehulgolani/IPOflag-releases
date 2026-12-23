@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,6 +9,8 @@ import 'package:ipoflag/app/carry.dart';
 import 'package:ipoflag/app/desk.dart';
 import 'package:ipoflag/app/updates.dart';
 import 'package:ipoflag/core/ipo.dart';
+import 'package:ipoflag/ui/card.dart';
+import 'package:ipoflag/ui/look.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'stand.dart';
@@ -18,7 +19,8 @@ void main() {
   setUpAll(realFont);
 
   Future<void> tap(WidgetTester t, Finder f) async {
-    await t.ensureVisible(f);
+    // To the middle, because the sections stay on top of the list
+    await Scrollable.ensureVisible(t.element(f), alignment: .5);
     await t.pump();
     await t.tap(f);
     await settle(t);
@@ -44,18 +46,19 @@ void main() {
       await tap(t, find.text('Applied, tap to undo'));
       expect(jsonDecode(all.app.saved.getString('applied')!), isEmpty);
       all.app.toggleApplied(id);
-      await t.drag(find.byType(ListView).last, const Offset(0, 3000));
+      await t.drag(find.byType(PageView), const Offset(0, 3000));
       await settle(t);
-      expect(t.widget<Text>(find.text('Krishna Buildspace').first).style!.fontSize, greaterThan(15)); // the best one left, on top
+      expect(t.widget<Text>(find.text('Krishna Buildspace').first).style!.fontSize, greaterThan(16)); // the best one left, on top
     });
 
-    testWidgets('nothing is hidden without saying so', (t) async {
-      final all = await start(t, saved: {'kinds': {'Mainboard': false, 'SME': true}, 'order': {'by': 'Earning'}});
-      expect(find.text('SME only, sorted by earning'), findsOne);
-      await tap(t, find.text('Reset'));
-      expect(find.text('SME only, sorted by earning'), findsNothing);
-      expect(all.app.kinds, {'Mainboard': true, 'SME': true});
+    testWidgets('the filter keeps its choice, and the sections follow it', (t) async {
+      final all = await start(t, saved: {'kinds': {'Mainboard': true, 'SME': false}, 'order': {'by': 'Earning'}});
+      expect(find.textContaining('Mainboard only'), findsNothing);
+      expect(find.text('Reset'), findsNothing);
+      expect(find.text('Maharaja Polyfab'), findsNothing);
       await tap(t, find.bySemanticsLabel('Filter and sort').first);
+      await tap(t, find.text('SME'));
+      expect(all.app.kinds, {'Mainboard': true, 'SME': true});
       await tap(t, find.text('Mainboard'));
       await tap(t, find.text('SME'));
       await tap(t, find.text('Done'));
@@ -63,10 +66,59 @@ void main() {
       expect(find.text('No IPOs shown'), findsOne);
     });
 
+    testWidgets('a swipe leads from Open to Upcoming, Closed and back', (t) async {
+      await start(t);
+      Future<void> swipe(double x) async {
+        await t.fling(find.byType(PageView), Offset(x, 0), 1200);
+        await settle(t);
+      }
+
+      Finder card(String name) => find.descendant(of: find.byType(IpoCard), matching: find.text(name)).hitTestable();
+      expect(card('Supreet Chemicals'), findsOne);
+      await swipe(-300);
+      expect(card('Supreet Chemicals'), findsNothing);
+      expect(card('Conceptia Technologies'), findsOne);
+      await swipe(-300);
+      expect(card('Carlsberg India'), findsOne);
+      await swipe(-300); // the last one
+      expect(card('Carlsberg India'), findsOne);
+      await swipe(300);
+      expect(card('Conceptia Technologies'), findsOne);
+      await tap(t, find.textContaining('Open ').first);
+      expect(card('Supreet Chemicals'), findsOne);
+    });
+
+    testWidgets('pulling down fetches fresh figures', (t) async {
+      var n = 0;
+      await start(t, web: MockClient((r) async {
+        if (r.url.path.endsWith('data.json')) n++;
+        return r.url.path.endsWith('data.json') ? http.Response.bytes(utf8.encode(jsonEncode(figures())), 200) : http.Response('', 404);
+      }));
+      expect(n, 1);
+      await t.fling(find.byType(IpoCard).first, const Offset(0, 400), 1500);
+      await settle(t);
+      expect(n, 2);
+    });
+
+    testWidgets('applied and the bell say what they do', (t) async {
+      final all = await start(t);
+      await tap(t, find.text('Supreet Chemicals').last);
+      await tap(t, find.text('I’ve applied'));
+      expect(find.text('Marked as applied. You’ll get a reminder at about 10 am: allotment 28 Dec, listing 30 Dec.'), findsOne);
+      await tap(t, find.text('Applied, tap to undo'));
+      expect(find.text('No longer marked as applied.'), findsOne);
+      await tap(t, find.bySemanticsLabel('Remind me on closing day').first);
+      expect(find.text('Reminder on, at about 10 am: allotment 28 Dec, listing 30 Dec.'), findsOne); // 11 am on the closing day
+      all.phone.onGo!('#/ipo/${find1(all, 'Conceptia Technologies').id}');
+      await settle(t);
+      await tap(t, find.text('Remind me when it opens'));
+      expect(find.text('Reminder on, at about 10 am: opening 28 Dec, closing 30 Dec, allotment 31 Dec, listing 4 Jan.'), findsOne);
+    });
+
     testWidgets('Back leads to the list before it leaves the app', (t) async {
       await start(t);
       await tab(t, 'Allotment');
-      expect(find.text('Out'), findsOne);
+      expect(find.text('Announced'), findsOne);
       await t.binding.handlePopRoute();
       await settle(t);
       expect(find.text('Best open now').hitTestable(), findsOne);
@@ -84,6 +136,54 @@ void main() {
       await settle(t);
       expect(find.text('IPO details'), findsNothing);
     });
+  });
+
+  group('the calendar', () {
+    testWidgets('a tapped date moves the line, and its events open', (t) async {
+      await start(t);
+      await tab(t, 'Calendar');
+      expect(find.text('Today, Thu 24 Dec'), findsOne);
+      await tap(t, find.bySemanticsLabel('Mon 28 Dec'));
+      expect(find.text('Mon 28 Dec'), findsOne);
+      await tap(t, find.text('See events'));
+      expect(find.text('December 2026'), findsOne);
+      expect(find.text('Mon 28 Dec'), findsOne);
+      expect(find.text('Opening'), findsWidgets);
+      expect(find.text('Allotment').evaluate().length, greaterThan(1));
+      await tap(t, find.bySemanticsLabel('Back to today'));
+      expect(find.text('Today, Thu 24 Dec'), findsOne);
+      expect(find.text('Closing'), findsWidgets);
+      expect(find.text('Listing'), findsWidgets);
+      await tap(t, find.bySemanticsLabel('Fri 25 Dec'));
+      expect(find.text('No IPO events on this day.'), findsOne);
+      await tap(t, find.text('Go to Mon 28 Dec'));
+      expect(find.text('Opening'), findsWidgets);
+    });
+
+    testWidgets('weeks go on as long as there is something', (t) async {
+      await start(t, saved: {'view': {'by': 'By day'}});
+      await tab(t, 'Calendar');
+      await tap(t, find.bySemanticsLabel('Next week'));
+      expect(find.bySemanticsLabel('Mon 4 Jan'), findsNothing);
+      expect(find.bySemanticsLabel('Thu 31 Dec'), findsOne);
+      await tap(t, find.bySemanticsLabel('Next week'));
+      expect(find.text('January 2027'), findsOne);
+      expect(find.bySemanticsLabel('Mon 4 Jan'), findsOne);
+      await tap(t, find.bySemanticsLabel('Next week'));
+      expect(find.bySemanticsLabel('Mon 4 Jan'), findsOne);
+    });
+  });
+
+  testWidgets('only announced allotments are listed', (t) async {
+    final all = await start(t);
+    await tab(t, 'Allotment');
+    final out = all.app.all.where((x) => x.facts.out).toList();
+    expect(out, isNotEmpty);
+    expect(find.text('Check'), findsNWidgets(out.length));
+    for (final x in all.app.all.where((x) => !x.facts.out)) {
+      expect(find.text(x.name).hitTestable(), findsNothing, reason: x.name);
+    }
+    expect(find.textContaining('Due'), findsNothing);
   });
 
   group('without internet', () {
@@ -114,10 +214,19 @@ void main() {
     final all = await start(t);
     await tab(t, 'Settings');
     await tap(t, find.text('Dark'));
-    await tap(t, find.text('Purple'));
-    expect(jsonDecode(all.app.saved.getString('look')!), {'theme': 'Dark', 'color': 'Purple'});
+    expect(find.text('White'), findsNothing);
+    await tap(t, find.text('Green'));
+    expect(jsonDecode(all.app.saved.getString('look')!), {'theme': 'Dark', 'paint': 'Green'});
     expect(all.phone.dark, true);
-    expect(Theme.of(t.element(find.text('Theme'))).colorScheme.primary, const Color(0xFFC0A3FF));
+    expect(Look.of(t.element(find.text('Theme')), listen: false).top, const Color(0xFF10402D));
+  });
+
+  testWidgets('who had one of the four colours before keeps the white header', (t) async {
+    for (final before in ['Green', 'Blue']) {
+      final all = await start(t, saved: {'look': {'theme': 'Light', 'color': before}});
+      expect(all.app.green, false);
+      expect(Look.of(t.element(find.text('Settings').first), listen: false).top, Colors.white);
+    }
   });
 
   testWidgets('reminders off tells the phone nothing, and a bell turns them on again', (t) async {
@@ -310,7 +419,7 @@ void main() {
           return http.StreamedResponse(const Stream.empty(), 404);
         });
 
-    testWidgets('fetches the new version and hands it to Android', (t) async {
+    testWidgets('fetches the new version and has it installed', (t) async {
       final all = await start(t, web: site(8, List.filled(1000, 1)));
       expect(find.bySemanticsLabel('Settings, update ready'), findsOne);
       await tab(t, 'Settings');
@@ -319,8 +428,46 @@ void main() {
       await tap(t, find.text('Update'));
       await settle(t);
       expect(all.phone.asked, contains('install 1000'));
+      expect(all.phone.asked, isNot(contains('allowInstall')));
       expect(find.text('Install'), findsOne);
       expect(find.text('Didn’t work?'), findsOne);
+    });
+
+    testWidgets('asks for the permission first, and goes on when the person comes back', (t) async {
+      final p = FakePhone()..may = false;
+      await start(t, phone: p, web: site(8, List.filled(1000, 1)));
+      await tab(t, 'Settings');
+      await tap(t, find.text('Update'));
+      await settle(t);
+      expect(p.asked.where((a) => a.contains('nstall')), ['allowInstall', 'install 1000']);
+    });
+
+    testWidgets('without the permission it says what to turn on', (t) async {
+      final p = FakePhone()
+        ..may = false
+        ..allows = false;
+      await start(t, phone: p, web: site(8, List.filled(1000, 1)));
+      await tab(t, 'Settings');
+      await tap(t, find.text('Update'));
+      await settle(t);
+      expect(find.text('Turn on “Allow from this source” for IPO Flag'), findsOne);
+      expect(find.text('Get it in your browser instead'), findsOne);
+      expect(p.asked.where((a) => a.startsWith('install')), isEmpty);
+    });
+
+    testWidgets('goes on by itself when the phone closed the app after allowing it', (t) async {
+      final p = FakePhone(), folder = Directory.systemTemp.createTempSync('ipoflag-going');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      File('${folder.path}/update/going')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('8');
+      final u = Updates(p, site(8, List.filled(1000, 1)), Directory('${folder.path}/update'));
+      await t.runAsync(() async {
+        await u.look();
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      expect(p.asked, ['install 1000']);
+      expect(File('${folder.path}/update/going').existsSync(), false);
     });
 
     testWidgets('half a file is not installed, and it can be tried again', (t) async {
@@ -338,7 +485,7 @@ void main() {
     });
 
     testWidgets('a phone that refuses is told about the browser', (t) async {
-      final p = FakePhone()..refuse = PlatformException(code: 'refused');
+      final p = FakePhone()..installs = 'refused';
       await start(t, phone: p, web: site(8, List.filled(1000, 1)));
       await tab(t, 'Settings');
       await tap(t, find.text('Update'));
@@ -347,11 +494,13 @@ void main() {
       expect(find.text('Get it in your browser instead'), findsOne);
     });
 
-    testWidgets('the newest version offers nothing', (t) async {
+    testWidgets('the newest version can still be asked for news', (t) async {
       final all = await start(t, web: site(7, const []));
       await tab(t, 'Settings');
       expect(all.updates.step, Stand.newest);
-      expect(find.text('Version 2.0, you have the newest'), findsOne);
+      expect(find.text('Version 2.0, the newest'), findsOne);
+      await tap(t, find.text('App update'));
+      expect(find.text('Version 2.0. Checked just now'), findsOne);
     });
   });
 

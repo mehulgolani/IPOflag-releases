@@ -43,7 +43,7 @@ class ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), app = AppScope.of(context), top = Container(height: MediaQuery.paddingOf(context).top, color: l.card);
+    final l = Look.of(context), app = AppScope.of(context), top = Container(height: MediaQuery.paddingOf(context).top, color: l.top);
     if (app.figures == null) return Scaffold(body: Column(children: [top, const Expanded(child: _Wait())]));
     return PopScope(
       canPop: _at == 0,
@@ -117,19 +117,26 @@ class _Dock extends StatelessWidget {
                     label: i == 3 && dot ? 'Settings, update ready' : name,
                     onTap: () => onGo(i),
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 9, bottom: 8),
+                      padding: const EdgeInsets.only(top: 7, bottom: 7),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Stack(clipBehavior: Clip.none, children: [
-                          Draw(sign, size: 22, color: i == at ? l.own : l.dim),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 56,
+                            height: 30,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: l.ownSoft.withValues(alpha: i == at && l.green ? 1 : 0), borderRadius: BorderRadius.circular(15)),
+                            child: Draw(sign, size: 22, color: i != at ? l.dim : l.green ? l.ownInk : l.own),
+                          ),
                           if (i == 3 && dot)
                             Positioned(
-                              top: -2,
-                              right: -9,
+                              top: 1,
+                              right: 9,
                               child: Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFD6483F), border: Border.all(color: l.card, width: 2))),
                             ),
                         ]),
                         const SizedBox(height: 3),
-                        Text(name, maxLines: 1, style: txt(12, 16, w: i == at ? 600 : 500, color: i == at ? l.own : l.dim)),
+                        Text(name, maxLines: 1, style: txt(12, 16, w: i == at ? 600 : 500, color: i != at ? l.dim : l.green ? l.ownInk : l.own)),
                       ]),
                     ),
                   ),
@@ -153,9 +160,9 @@ class MainBar extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 55),
       padding: EdgeInsets.fromLTRB(20 + side, 6, 16 + side, 4),
-      decoration: BoxDecoration(color: l.card, border: Border(bottom: BorderSide(color: l.line))),
+      decoration: BoxDecoration(color: l.top, border: l.topLine),
       child: Row(children: [
-        Expanded(child: Semantics(header: true, child: Text(title, style: txt(22, 32, w: 600, color: l.ink, track: -.025)))),
+        Expanded(child: Semantics(header: true, child: Text(title, style: txt(22, 32, w: 600, color: l.onTop, track: -.025)))),
         ?end,
       ]),
     );

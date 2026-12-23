@@ -76,13 +76,13 @@ List<Ipo> lanes(Iterable<Ipo> all) => sorted(all, [
 
 enum Happens { closes, opens, allotment, lists }
 
-/// From today on, what happens on which day.
-Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all) {
+/// From today on, what happens on which day. With [past] also the days before.
+Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all, {bool past = false}) {
   final t = today(), map = <String, Map<Happens, List<Ipo>>>{};
   for (final what in Happens.values) {
     for (final x in sorted(all, [_good, _high])) {
       final f = x.facts, d = switch (what) { Happens.closes => f.close, Happens.opens => f.open, Happens.allotment => f.allot, Happens.lists => f.list };
-      if (d.compareTo(t) >= 0) ((map[d] ??= {})[what] ??= []).add(x);
+      if (past || d.compareTo(t) >= 0) ((map[d] ??= {})[what] ??= []).add(x);
     }
   }
   return {for (final d in map.keys.toList()..sort()) d: map[d]!};

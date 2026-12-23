@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/logos.dart';
 import '../core/ipo.dart';
+import '../core/when.dart';
 import 'icons.dart';
 import 'look.dart';
 import 'scope.dart';
@@ -62,7 +63,7 @@ class SignButton extends StatelessWidget {
               Positioned(
                 top: 9,
                 right: 8,
-                child: Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: l.own, border: Border.all(color: l.card, width: 2))),
+                child: Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: l.green ? const Color(0xFFFFC44D) : l.own, border: Border.all(color: l.top, width: 2))),
               ),
           ]),
         ),
@@ -121,6 +122,7 @@ class Bell extends StatelessWidget {
       HapticFeedback.selectionClick();
       app.toggleBell(ipo.id);
       if (app.bell(ipo.id)) app.phone.mayRemind();
+      say(context, app.bell(ipo.id) ? 'Reminder on, at about 10 am: ${remindDays(ipo, bids: !ipo.done)}.' : 'Reminder off.${ipo.good ? ' Must apply and Can apply IPOs still remind you by themselves.' : ''}');
     }
 
     if (wide) return Pill(on ? 'Reminder on, tap to turn off' : label, on: on, high: high, onTap: tap);
@@ -144,6 +146,36 @@ class Bell extends StatelessWidget {
   }
 }
 
+/// A few words about what a tap just did. They go away by themselves.
+void say(BuildContext context, String text) {
+  final l = Look.of(context, listen: false);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: l.dark ? (l.green ? l.ownSoft : l.track) : l.ink,
+      elevation: 3,
+      duration: const Duration(seconds: 6),
+      // Above the buttons at the bottom, so that they can be tapped again at once.
+      margin: EdgeInsets.fromLTRB(16, 0, 16, 92 + MediaQuery.viewPaddingOf(context).bottom),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      content: Text(text, style: txt(14, 20, w: 500, color: Colors.white)),
+    ));
+}
+
+/// The coming days on which the phone reminds about this IPO, like "closing 24 Dec, allotment 28 Dec". The reminder comes at
+/// 10 am, so today only counts before that.
+String remindDays(Ipo x, {required bool bids}) {
+  final f = x.facts, t = today(), from = india().hour >= 10 ? plus(t, 1) : t;
+  return [
+    if (bids) ('opening', f.open),
+    if (bids) ('closing', f.close),
+    ('allotment', f.allot),
+    ('listing', f.list),
+  ].where((d) => d.$2.compareTo(from) >= 0).map((d) => '${d.$1} ${day(d.$2)}').join(', ');
+}
+
 /// "I’ve applied", and undoing that.
 class Applied extends StatelessWidget {
   const Applied(this.ipo, {super.key, this.high = 50});
@@ -156,8 +188,17 @@ class Applied extends StatelessWidget {
         on: ipo.done ? true : null,
         high: high,
         onTap: () {
+          final app = AppScope.of(context, listen: false), days = remindDays(ipo, bids: false);
           HapticFeedback.selectionClick();
-          AppScope.of(context, listen: false).toggleApplied(ipo.id);
+          app.toggleApplied(ipo.id);
+          say(
+            context,
+            !app.applied(ipo.id)
+                ? 'No longer marked as applied.'
+                : !app.reminds
+                    ? 'Marked as applied. Turn on Daily reminder in Settings to hear about allotment and listing.'
+                    : 'Marked as applied. You’ll get a reminder at about 10 am: $days.',
+          );
         },
       );
 }
@@ -305,9 +346,9 @@ class _LogoBoxState extends State<LogoBox> {
         width: s,
         height: s,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: art == null ? l.soft : Colors.white, borderRadius: BorderRadius.circular(s < 44 ? 11 : 12), border: Border.all(color: l.line)),
+        decoration: BoxDecoration(color: art == null ? l.chip : Colors.white, borderRadius: BorderRadius.circular(s < 44 ? 11 : 12), border: Border.all(color: l.line)),
         child: art == null
-            ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(13, 20, w: 600, color: l.mid)))
+            ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(13, 20, w: 600, color: l.onChip)))
             : CustomPaint(size: Size.square(s - 8), painter: _LogoPen(art)),
       ),
     );
@@ -367,7 +408,7 @@ class Choice<T> extends StatelessWidget {
           if (i > 0) const SizedBox(width: 2),
           Expanded(
             child: Material(
-              color: key == chosen ? l.card : Colors.transparent,
+              color: key == chosen ? l.chosen : Colors.transparent,
               borderRadius: BorderRadius.circular(22),
               clipBehavior: Clip.antiAlias,
               child: Semantics(
@@ -379,7 +420,7 @@ class Choice<T> extends StatelessWidget {
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
-                    child: Text(value, style: txt(13, 20, w: 500, color: key == chosen ? l.ink : l.dim)),
+                    child: Text(value, style: txt(13, 20, w: key == chosen ? 600 : 500, color: key == chosen ? l.onChosen : l.mid)),
                   ),
                 ),
               ),
@@ -532,7 +573,10 @@ class Option extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: first ? null : BoxDecoration(border: Border(top: BorderSide(color: l.line))),
           child: Row(children: [
-            if (sign != null) ...[Draw(sign!, size: 22, color: l.mid), const SizedBox(width: 14)],
+            if (sign != null) ...[
+              Container(width: 38, height: 38, alignment: Alignment.center, decoration: BoxDecoration(color: l.chip, borderRadius: BorderRadius.circular(12)), child: Draw(sign!, size: 21, color: l.onChip)),
+              const SizedBox(width: 13),
+            ],
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name, style: txt(15, 20, w: 500, color: color ?? l.ink)),
@@ -650,7 +694,7 @@ class SheetHead extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(left: 8),
-            child: Text(close, style: txt(14, 20, w: 600, color: l.mid)),
+            child: Text(close, style: txt(14, 20, w: 600, color: l.green ? l.own : l.mid)),
           ),
         ),
       ]),

@@ -12,28 +12,27 @@ import 'parts.dart';
 import 'scope.dart';
 import 'shell.dart';
 
-/// Fills itself: every IPO is here from the moment bidding closes until it lists.
+/// Fills itself: an IPO is here from the moment its registrar has published the result until it lists.
 class AllotmentTab extends StatelessWidget {
   const AllotmentTab(this.scroll, {super.key});
   final ScrollController scroll;
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context), l = Look.of(context);
-    final (:out, :due, :coming) = allotments(app.ipos);
+    final app = AppScope.of(context);
+    final out = allotments(app.ipos).out;
     final people = app.people.length;
     return MainPage(
       scroll: scroll,
       bar: const MainBar('Allotment', end: Funnel()),
       children: [
-        if (Picked.needed(app)) const Picked(),
-        for (final (name, list) in [('Out', out), ('Due, can be out any time', due), ('Coming up', coming)])
-          if (list.isNotEmpty)
-            Panel(title: name, children: [
-              const SizedBox(height: 12),
-              for (final (i, x) in list.indexed) _row(context, x, i == 0),
-            ]),
-        if (out.isEmpty && due.isEmpty && coming.isEmpty)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 40), child: Text(only(app) == 'Nothing chosen' ? nothing : 'No allotments right now.', style: txt(16, 22, color: l.ink))),
+        if (out.isNotEmpty)
+          Panel(title: 'Announced', side: '${out.length} IPO${out.length == 1 ? '' : 's'}', children: [
+            const SizedBox(height: 12),
+            for (final (i, x) in out.indexed) _row(context, x, i == 0),
+          ])
+        else
+          Panel(title: only(app) == 'Nothing chosen' ? nothing : 'No allotment announced right now', children: const []),
+        const Small('An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening.'),
         Lead(people == 0 ? 'Save PANs for faster checking' : 'Saved PANs, $people', onTap: () => openPans(context)),
       ],
     );
@@ -56,23 +55,27 @@ class AllotmentTab extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(x.name, style: txt(16, 20, w: 500, color: l.ink)),
-                    Text('${x.facts.type}, ${day(x.facts.allot)}', style: txt(12, 18, color: l.dim)),
+                    Text('${x.facts.type}, ${day(x.facts.allot)}${x.done ? ', applied' : ''}', style: txt(12, 18, color: l.dim)),
                   ]),
                 ),
               ]),
             ),
           ),
         ),
-        if (x.due && x.facts.check != null)
+        if (x.facts.check != null)
           Tap(
-            radius: 10,
+            radius: 22,
             label: 'Check ${x.name} allotment',
             onTap: () => openCheck(context, x),
             child: Container(
               constraints: const BoxConstraints(minHeight: 44),
               alignment: Alignment.center,
               padding: const EdgeInsets.only(left: 12),
-              child: Text('Check', style: txt(14, 20, w: 600, color: l.own)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                decoration: BoxDecoration(color: l.ownSoft, borderRadius: BorderRadius.circular(18)),
+                child: Text('Check', style: txt(14, 20, w: 600, color: l.ownInk)),
+              ),
             ),
           ),
       ]),

@@ -23,7 +23,7 @@ import 'ui/scope.dart';
 import 'ui/shell.dart';
 
 /// The version of this app, the same as in pubspec.yaml.
-const version = '2.0';
+const version = '2.1';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -112,7 +112,7 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
               child: LogoScope(
                 logos: widget.logos,
                 child: Builder(builder: (context) {
-                  final app = AppScope.of(context), look = Look(dark: app.dark, color: app.color);
+                  final app = AppScope.of(context), look = Look(dark: app.dark, green: app.green);
                   return LookScope(
                     look: look,
                     child: MaterialApp(

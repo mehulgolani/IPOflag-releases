@@ -10,7 +10,8 @@ void main() {
   setUpAll(realFont);
 
   Future<void> tap(WidgetTester t, Finder f) async {
-    await t.ensureVisible(f);
+    // To the middle, because the sections stay on top of the list
+    await Scrollable.ensureVisible(t.element(f), alignment: .5);
     await t.pump();
     await t.tap(f);
     await settle(t);
@@ -23,7 +24,7 @@ void main() {
 
   /// Rolls through a page from top to bottom, because only what is seen is laid out.
   Future<void> roll(WidgetTester t) async {
-    final page = find.byType(ListView).last;
+    final list = find.byType(ListView).hitTestable(), page = list.evaluate().isEmpty ? find.byType(PageView).last : list.last;
     for (var i = 0; i < 12; i++) {
       await t.drag(page, const Offset(0, -500), warnIfMissed: false);
       await t.pump(const Duration(milliseconds: 50));
@@ -60,10 +61,10 @@ void main() {
         await settle(t);
         await t.drag(find.byType(ListView).last, const Offset(0, 3000));
         await settle(t);
-        await tap(t, find.text('By day'));
+        await tap(t, find.text('IPO events'));
         await roll(t);
         await back(t);
-        await t.drag(find.byType(ListView).last, const Offset(0, 9000));
+        await t.drag(find.byType(PageView), const Offset(0, 9000));
         await settle(t);
         await t.tap(find.text('All'));
         await settle(t);
@@ -87,7 +88,7 @@ void main() {
         await back(t);
         await t.tap(find.text('Settings').last);
         await settle(t);
-        for (final row in ['Saved PANs', 'How ratings work', 'Google backup']) {
+        for (final row in ['Saved PANs', 'How it works', 'Google backup']) {
           await tap(t, find.text(row));
           await roll(t);
           await back(t);

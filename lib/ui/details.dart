@@ -24,14 +24,14 @@ class TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = Look.of(context);
     return Container(
-      decoration: BoxDecoration(color: l.card, border: Border(bottom: BorderSide(color: l.line))),
+      decoration: BoxDecoration(color: l.top, border: l.topLine),
       child: SafeArea(
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(children: [
-            SignButton(Sign.back, label: 'Back', color: l.ink, onTap: () => Navigator.maybePop(context)),
-            Expanded(child: Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: txt(15, 20, w: 600, color: l.ink)))),
+            SignButton(Sign.back, label: 'Back', color: l.onTop, onTap: () => Navigator.maybePop(context)),
+            Expanded(child: Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: txt(16, 20, w: 600, color: l.onTop)))),
             end ?? const SizedBox(width: 44),
           ]),
         ),
@@ -96,7 +96,7 @@ class _DetailsPageState extends State<DetailsPage> {
     return CardPage(
       top: TopBar(
         'IPO details',
-        end: SignButton(Sign.share, label: 'Share this IPO', color: l.ink, onTap: () => SharePlus.instance.share(ShareParams(text: '${x.name} IPO\n$site#/ipo/${x.id}', subject: '${x.name} IPO'))),
+        end: SignButton(Sign.share, label: 'Share this IPO', color: l.onTop, onTap: () => SharePlus.instance.share(ShareParams(text: '${x.name} IPO\n$site#/ipo/${x.id}', subject: '${x.name} IPO'))),
       ),
       foot: closed ? null : x.phase == Phase.open ? Row(children: [Expanded(child: Applied(x)), const SizedBox(width: 8), Bell(x)]) : Row(children: [Expanded(child: Bell(x, wide: true))]),
       children: [
@@ -173,7 +173,7 @@ class _DetailsPageState extends State<DetailsPage> {
     ];
     return Panel(title: 'Key dates', children: [
       const SizedBox(height: 18),
-      CustomPaint(size: const Size(double.infinity, 11), painter: _Steps(all, x.good ? l.good : l.mid, l.track)),
+      CustomPaint(size: const Size(double.infinity, 11), painter: _Steps(all, l.mark, l.track)),
       const SizedBox(height: 8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final (name, d) in names) Expanded(child: Kv(name, day(d), size: 13)),

@@ -49,7 +49,14 @@ class Phone {
   /// The number of this version of the app. Every newer version has a higher one.
   Future<int> version() async => (await _line.invokeMethod<int>('version'))!;
 
-  /// Hands a downloaded version to Android's installer, which asks the person. Throws a [PlatformException] when the file is
-  /// not a newer IPO Flag from the same maker (code notOurs), or when the phone has no way to install it (code refused).
-  Future<void> install(String file) => _line.invokeMethod('install', file);
+  /// The person has allowed this app to install apps.
+  Future<bool> mayInstall() async => await _line.invokeMethod<bool>('mayInstall') ?? false;
+
+  /// Opens the phone's switch for that, and answers once the person is back.
+  Future<bool> allowInstall() async => await _line.invokeMethod<bool>('allowInstall') ?? false;
+
+  /// Installs a downloaded version. The app is closed when that works, so an answer comes only when it doesn't:
+  /// cancelled, full, refused, or notOurs when the file is not a newer IPO Flag from the same maker. With handed, another
+  /// installer of the phone took it over.
+  Future<String> install(String file) async => await _line.invokeMethod<String>('install', file) ?? 'refused';
 }

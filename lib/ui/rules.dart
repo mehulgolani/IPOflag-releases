@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/ipo.dart';
 import 'details.dart';
+import 'icons.dart';
 import 'look.dart';
 import 'parts.dart';
 
@@ -30,14 +31,24 @@ class RulesPage extends StatelessWidget {
       row(bold('Earning'), 'The lower GMP on that bid, if you get the shares'),
       row(bold('Retail chance'), 'Estimated from retail subscription. Changes until bidding closes'),
     ];
-    return CardPage(top: const TopBar('How ratings work'), children: [
-      Panel(children: [
+    return CardPage(top: const TopBar('How it works'), children: [
+      Panel(title: 'Ratings', children: [
+        const SizedBox(height: 14),
         for (final (i, r) in rows.indexed) ...[if (i > 0) const SizedBox(height: 10), r],
         const Small(
           'When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.',
           top: 18,
           line: 18,
         ),
+      ]),
+      Panel(title: 'I’ve applied and the bell', children: [
+        const SizedBox(height: 14),
+        for (final (i, r) in [
+          row(bold('I’ve applied'), 'Tap it after you apply in your broker app. It only marks the IPO here and does not place a bid. The closing reminder stops, and you get one on allotment day and on listing day instead'),
+          row(Row(children: [Draw(Sign.bell, size: 16, color: l.own, fill: true), const SizedBox(width: 9), Flexible(child: bold('Bell'))]), 'Reminds you about this IPO whatever its rating: on the day it opens, closes, is allotted and lists'),
+          row(bold('No bell'), 'Must apply and Can apply IPOs still remind you when they open and close'),
+          row(bold('When'), 'At about 10 am on that day, while Daily reminder is on in Settings'),
+        ].indexed) ...[if (i > 0) const SizedBox(height: 10), r],
       ]),
     ]);
   }

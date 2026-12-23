@@ -26,7 +26,10 @@ class FakePhone implements Phone {
   bool dark = false;
   String? place;
   int code = 7;
-  Object? refuse;
+
+  /// What the phone answers about installing.
+  bool may = true, allows = true;
+  String installs = 'handed';
 
   /// What lies in the person's Google Drive.
   String? drive;
@@ -76,9 +79,17 @@ class FakePhone implements Phone {
   @override
   Future<int> version() async => code;
   @override
-  Future<void> install(String file) async {
+  Future<bool> mayInstall() async => may;
+  @override
+  Future<bool> allowInstall() async {
+    asked.add('allowInstall');
+    return may = allows;
+  }
+
+  @override
+  Future<String> install(String file) async {
     asked.add('install ${File(file).lengthSync()}');
-    if (refuse != null) throw refuse!;
+    return installs;
   }
 }
 

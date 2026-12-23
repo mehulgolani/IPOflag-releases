@@ -7,8 +7,7 @@ import 'look.dart';
 import 'parts.dart';
 import 'scope.dart';
 
-/// One button for Mainboard, SME and the order. Anything hidden or re-ordered is said on the page, so that no IPO goes
-/// missing unnoticed.
+/// One button for Mainboard, SME and the order. It has a mark while something is hidden or re-ordered.
 const nothing = 'Choose Mainboard or SME in the filter to see IPOs.';
 
 String only(AppState app) => switch ((app.kinds['Mainboard']!, app.kinds['SME']!)) {
@@ -31,37 +30,10 @@ class Funnel extends StatelessWidget {
       Sign.filter,
       label: 'Filter and sort',
       size: 21,
+      color: Look.of(context).onTop,
       dot: only(app).isNotEmpty || sort && _sorted(app).isNotEmpty,
       onTap: () => showSheet(context, (_) => _Choices(sort)),
     );
-  }
-}
-
-/// Says what is hidden or re-ordered, with a way back. Nothing when everything is shown.
-class Picked extends StatelessWidget {
-  const Picked({super.key, this.sort = false});
-  final bool sort;
-  static bool needed(AppState app, {bool sort = false}) => only(app).isNotEmpty || sort && _sorted(app).isNotEmpty;
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context), l = Look.of(context);
-    final text = [only(app), if (sort) _sorted(app)].where((t) => t.isNotEmpty).join(', ');
-    return Row(children: [
-      Expanded(child: Text('${text[0].toUpperCase()}${text.substring(1)}', style: txt(13, 20, color: l.mid))),
-      Tap(
-        radius: 10,
-        onTap: () {
-          app.save('kinds', {'Mainboard': true, 'SME': true});
-          if (sort) app.order = Order.rating;
-        },
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(left: 16),
-          child: Text('Reset', style: txt(13, 20, w: 600, color: l.own)),
-        ),
-      ),
-    ]);
   }
 }
 

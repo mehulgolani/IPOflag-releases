@@ -50,6 +50,7 @@ public class Reminder extends BroadcastReceiver {
         Context c = context.getApplicationContext();
         if (!"app.ipoflag.CHECK".equals(intent.getAction())) {
             schedule(c);
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) updated(c);
             return;
         }
         int tries = intent.getIntExtra(TRY, 0);
@@ -68,6 +69,19 @@ public class Reminder extends BroadcastReceiver {
         }).start();
     }
 
+    /** Android closes an app that updates itself, so this says that it worked and leads back in. */
+    private static void updated(Context c) {
+        if (!store(c).getBoolean("updating", false)) return;
+        store(c).edit().remove("updating").apply();
+        show(c, channel(c), new Rules.Note(0, "IPO Flag is updated", "Tap to open the new version."), 2);
+    }
+
+    private static NotificationManager channel(Context c) {
+        NotificationManager m = c.getSystemService(NotificationManager.class);
+        m.createNotificationChannel(new NotificationChannel("days", "IPO days", NotificationManager.IMPORTANCE_HIGH));
+        return m;
+    }
+
     private static void check(Context c) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(SITE + "data.json?t=" + System.currentTimeMillis() / 60_000).openConnection();
         h.setConnectTimeout(4000);
@@ -83,8 +97,7 @@ public class Reminder extends BroadcastReceiver {
         }
         JSONObject mine = new JSONObject(store(c).getString("mine", "{}"));
         String today = ZonedDateTime.now(INDIA).toLocalDate().toString();
-        NotificationManager m = c.getSystemService(NotificationManager.class);
-        m.createNotificationChannel(new NotificationChannel("days", "IPO days", NotificationManager.IMPORTANCE_HIGH));
+        NotificationManager m = channel(c);
         JSONArray ipos = data.getJSONArray("ipos");
         List<Rules.Note> notes = Rules.today(ipos, mine, today);
         Set<String> known = store(c).getStringSet("known", null), now = new HashSet<>();
