@@ -11,3 +11,7 @@ The rating limits (50%, 20%, 2%) are on the second line of `site/app.js`.
 The app runs from [IPOflag-releases](https://github.com/mehulgolani/IPOflag-releases): the updates and the website live there. Project-6-IPO-Flag is a private backup of the same files, so its figures are not refreshed.
 
 GMP comes from InvestorGain and Alphave, and the lower one counts. Other figures come from InvestorGain, reviews from Chittorgarh. GMP is unofficial. Nothing here is financial advice.
+
+## Android app
+
+Open https://mehulgolani.github.io/IPOflag-releases/IPO-Flag.apk on an Android phone (8.1 or newer) and install it. It shows the same site, so new features appear by themselves. A new file is needed only when the Android part in `android/` changes.
