@@ -7,7 +7,7 @@
         android:label="IPO Flag"
         android:icon="@mipmap/icon"
         android:theme="@style/App"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"

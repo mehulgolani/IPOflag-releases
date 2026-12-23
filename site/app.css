@@ -77,7 +77,7 @@ svg{flex:none}
 .rules p{margin-top:18px;font-size:12px;line-height:18px;color:#5f636a}
 .none{padding:40px 0;font-size:16px}
 .top{position:relative}
-.cal{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:6px 0 -14px;font-weight:600;text-decoration:none;color:#0a7a4e}
+.cal{display:flex;gap:24px;margin:6px 0 -14px}.cal a{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-weight:600;text-decoration:none;color:#0a7a4e}.cal svg{width:18px;height:18px}
 .pickrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sort{display:flex;align-items:center;gap:6px;margin:10px 0 -8px;font-size:13px;color:#5f636a}
 .sort select{font:500 14px/20px Inter,system-ui,sans-serif;color:#1c1e21;background:none;border:0;min-height:44px;max-width:116px}
@@ -94,6 +94,18 @@ svg{flex:none}
 .dayrow i{flex:none;width:9px;height:9px;border-radius:50%}
 .dayrow i.can{background:#7fd0ab}.dayrow i.risky{background:#9a9ea5}.dayrow i.ignore{background:#b8231b}
 .in>.ticks{margin:-8px 0 -4px}
+.pans{list-style:none;margin:12px 0 0;padding:0}
+.pans li{display:flex;align-items:center;gap:12px;min-height:60px;border-top:1px solid #eceef0}
+.pans li:first-child{border:0}
+.pans span{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}.pans small{display:block;font-size:12px;line-height:18px;font-weight:400;color:#5f636a}
+.pans a,.pans button{flex:none;display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:#0a7a4e;text-decoration:none}
+.pans a.row{flex:1;min-width:0;gap:12px;padding:8px 0}.pans .row span:not(.logo){color:#1c1e21;font-size:16px}.pans .row .logo{flex:none}
+.pans button{color:#b8231b}
+.link{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:#0a7a4e;text-decoration:none}
+form label{display:block;margin-top:14px;font-size:13px;color:#5f636a}
+form input{display:block;width:100%;box-sizing:border-box;height:50px;margin-top:6px;padding:0 16px;border:1px solid #8b9097;border-radius:14px;background:#fff;font:500 16px/24px Inter,system-ui,sans-serif;color:#1c1e21}
+form input[name=pan]{text-transform:uppercase}form input[name=pan]::placeholder{color:#767b82}
+form .bad{margin:8px 0;min-height:20px;font-size:13px;color:#b8231b}form .mark{width:100%;min-height:50px}
 @media(max-width:374px){.sort span{display:none}.sort select{max-width:92px}}
 /* inside screen */
 .allot a.mark{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:16px;text-decoration:none}
