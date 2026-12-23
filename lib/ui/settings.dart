@@ -154,6 +154,7 @@ class _Update extends StatelessWidget {
               child: InkWell(
                 onTap: wait ? null : tap,
                 excludeFromSemantics: true,
+                highlightColor: l.press,
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 36),
                   padding: const EdgeInsets.symmetric(horizontal: 16),

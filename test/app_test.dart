@@ -623,7 +623,8 @@ void main() {
     await settle(t);
     final row = find.widgetWithText(Option, 'App update'), before = t.getRect(row);
     expect(t.widget<Option>(row).still, isTrue);
-    expect(t.widget<InkWell>(find.descendant(of: row, matching: find.byType(InkWell)).first).splashFactory, NoSplash.splashFactory);
+    final look = Theme.of(t.element(row));
+    expect((look.splashFactory, look.highlightColor), (NoSplash.splashFactory, Colors.transparent));
     await t.tap(find.text('Check'));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.descendant(of: row, matching: find.byType(CircularProgressIndicator)), findsOneWidget);

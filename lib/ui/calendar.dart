@@ -66,7 +66,7 @@ class _Brief extends StatelessWidget {
     ];
     return Material(
       color: l.card,
-      borderRadius: BorderRadius.circular(20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: l.rim)),
       clipBehavior: Clip.antiAlias,
       child: Tap(
         onTap: onTap,
@@ -144,7 +144,7 @@ class _TimelineState extends State<_Timeline> {
                 width: x(f.close) - x(f.open) + day1 - 8,
                 top: y,
                 height: 12,
-                child: DecoratedBox(decoration: BoxDecoration(color: Look.bar(i.level), borderRadius: BorderRadius.circular(6))),
+                child: DecoratedBox(decoration: BoxDecoration(color: l.bar(i.level), borderRadius: BorderRadius.circular(6))),
               ),
               Positioned(left: x(f.allot) + day1 / 2 - 6, top: y, child: allot),
               Positioned(left: x(f.list) + day1 / 2 - 6, top: y, child: list),
@@ -178,7 +178,7 @@ class _TimelineState extends State<_Timeline> {
       ),
       Material(
         color: l.card,
-        borderRadius: BorderRadius.circular(24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: l.rim)),
         clipBehavior: Clip.antiAlias,
         child: SingleChildScrollView(
           controller: side,

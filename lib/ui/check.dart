@@ -120,6 +120,7 @@ class _Sum extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(color: l.card, borderRadius: BorderRadius.circular(16)),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: l.rim)),
       child: Column(children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -187,7 +188,7 @@ class _People extends StatelessWidget {
     final l = Look.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(color: won ? l.goodSoft : l.card, borderRadius: BorderRadius.circular(16), border: won ? Border.all(color: l.good, width: 1.5) : null),
+      decoration: BoxDecoration(color: won ? l.goodSoft : l.card, borderRadius: BorderRadius.circular(16), border: won ? Border.all(color: l.good, width: 1.5) : Border.all(color: l.rim)),
       child: Column(children: [
         for (final (i, p) in list.indexed)
           Container(

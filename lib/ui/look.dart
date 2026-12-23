@@ -15,6 +15,7 @@ class Look {
     required this.mid,
     required this.dim,
     required this.line,
+    required this.rim,
     required this.soft,
     required this.track,
     required this.edge,
@@ -24,9 +25,6 @@ class Look {
     required this.bad,
     required this.badSoft,
     required this.warn,
-    required this.warnInk,
-    required this.must,
-    required this.can,
     required this.own,
     required this.onOwn,
     required this.ownSoft,
@@ -42,9 +40,9 @@ class Look {
   /// Behind everything, cards, and three strengths of text.
   final Color bg, card, ink, mid, dim;
 
-  /// Thin lines, soft buttons, the empty part of a bar, and the edge of a field.
-  final Color line, soft, track, edge;
-  final Color good, goodSoft, goodInk, bad, badSoft, warn, warnInk, must, can;
+  /// Thin lines, the outline of cards (slightly darker than the page), soft buttons, the empty part of a bar, and the edge of a field.
+  final Color line, rim, soft, track, edge;
+  final Color good, goodSoft, goodInk, bad, badSoft, warn;
 
   /// The green of the app: buttons and links, what stands on them, and the soft one with its text.
   final Color own, onOwn, ownSoft, ownInk;
@@ -73,9 +71,9 @@ class Look {
       return Look._(
         dark: true, green: green, //
         bg: grey(0xFF121416, 0xFF0D1613), card: card, ink: ink, mid: const Color(0xFFC0C4CA), dim: dim,
-        line: grey(0xFF2E3236, 0xFF303F3E), soft: soft, track: grey(0xFF4F555C, 0xFF4B5E5E), edge: const Color(0xFF8B9097),
+        line: grey(0xFF2E3236, 0xFF303F3E), rim: grey(0xFF2B2F33, 0xFF2B3937), soft: soft, track: grey(0xFF4F555C, 0xFF4B5E5E), edge: const Color(0xFF8B9097),
         good: own, goodSoft: const Color(0xFF173A2B), goodInk: const Color(0xFF8FDCB8), bad: const Color(0xFFFF9B91), badSoft: const Color(0xFF43201D),
-        warn: const Color(0xFF4A3510), warnInk: const Color(0xFFFFC75C), must: const Color(0xFF35E09A), can: const Color(0xFF9BD3B8),
+        warn: const Color(0xFF4A3510),
         own: own, onOwn: on, ownSoft: const Color(0xFF173A2B), ownInk: const Color(0xFF8FDCB8),
         top: green ? green1 : card, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFCFD9D5) : dim,
         under: own,
@@ -86,9 +84,9 @@ class Look {
     return Look._(
       dark: false, green: green, //
       bg: grey(0xFFF4F5F6, 0xFFEDF6F1), card: white, ink: ink, mid: const Color(0xFF4A4E55), dim: dim,
-      line: grey(0xFFE6E7E9, 0xFFD2DDDB), soft: grey1, track: grey(0xFFC9CCD0, 0xFFAEC0BE), edge: const Color(0xFF767B82),
+      line: grey(0xFFE6E7E9, 0xFFD2DDDB), rim: grey(0xFFE1E3E6, 0xFFD3E1D9), soft: grey1, track: grey(0xFFC9CCD0, 0xFFAEC0BE), edge: const Color(0xFF767B82),
       good: own, goodSoft: const Color(0xFFDCF3E8), goodInk: soft, bad: const Color(0xFFB8231B), badSoft: const Color(0xFFFDECEB),
-      warn: const Color(0xFFFFE8BD), warnInk: const Color(0xFF8A5200), must: const Color(0xFF04432A), can: const Color(0xFF0B8052),
+      warn: const Color(0xFFFFE8BD),
       own: own, onOwn: white, ownSoft: green ? const Color(0xFFD8F1E5) : const Color(0xFFDCF3E8), ownInk: soft,
       top: green ? own : white, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFE6F2EC) : dim,
       under: green ? white : own,
@@ -96,15 +94,20 @@ class Look {
   }
 
   /// The colour of a rating as text.
-  Color tone(Level v) => switch (v) { Level.must => must, Level.can => can, Level.risky => warnInk, Level.ignore => bad };
+  Color tone(Level v) => Color(switch (v) {
+        Level.must => dark ? 0xFF3DDC84 : 0xFF00823B,
+        Level.can => dark ? 0xFF4FD1DE : 0xFF0A7A86,
+        Level.risky => dark ? 0xFFFFB454 : 0xFFB85000,
+        Level.ignore => dark ? 0xFFFF8F85 : 0xFFD42A20,
+      });
 
-  /// The colour of a rating as a filled bar on the timeline.
-  static Color bar(Level v) => switch (v) {
-        Level.must => const Color(0xFF0A7A4E),
-        Level.can => const Color(0xFF7FD0AB),
-        Level.risky => const Color(0xFFE5A130),
-        Level.ignore => const Color(0xFFD6483F),
-      };
+  /// The colour of a rating as a bar, brighter than its text: thin things look darker than they are.
+  Color bar(Level v) => dark
+      ? tone(v)
+      : Color(switch (v) { Level.must => 0xFF00B050, Level.can => 0xFF19B3C2, Level.risky => 0xFFF59A1B, Level.ignore => 0xFFEF4438 });
+
+  /// Over a filled button while a finger is on it.
+  Color get press => ink.withValues(alpha: .08);
 
   /// The phone's own signs are light on a green or dark header, and dark on a white one.
   SystemUiOverlayStyle get bars => (dark || green ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
@@ -120,8 +123,10 @@ class Look {
         colorScheme: ColorScheme.fromSeed(seedColor: own, brightness: dark ? Brightness.dark : Brightness.light).copyWith(primary: own, onPrimary: onOwn, surface: bg, onSurface: ink, error: bad),
         scaffoldBackgroundColor: bg,
         fontFamily: 'Schibsted Grotesk',
-        splashColor: ink.withValues(alpha: .05),
-        highlightColor: ink.withValues(alpha: .03),
+        // No grey blocks under a finger: on a white card they look like holes. Buttons darken, and links and rows fade.
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
         textSelectionTheme: TextSelectionThemeData(cursorColor: own, selectionColor: own.withValues(alpha: .25), selectionHandleColor: own),
       );
 
