@@ -85,8 +85,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     phone.look(dark: on);
   }
 
-  String get color => load('look')['color'] as String? ?? 'Green';
-  set color(String c) => save('look', {...load('look'), 'color': c});
+  /// The green look, and not the white one. Older versions and the website kept one of four colours under "color", all of them
+  /// with a white header, so those stay white.
+  bool get green => load('look')['paint'] == 'Green';
+  set green(bool on) => save('look', {...load('look'), 'paint': on ? 'Green' : 'White'});
 
   bool applied(int id) => load('applied').containsKey('$id');
   void toggleApplied(int id) => save('applied', _flip(load('applied'), id, today()));

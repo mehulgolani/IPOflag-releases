@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/ipo.dart';
 
-/// Every colour on screen comes from here. The colours of the ratings never change with the person's own colour.
+/// Every colour on screen comes from here. There are two looks: white, where only what can be tapped is green, and green,
+/// where the header, the tabs and the background are green too. The colours of the ratings are the same in both.
 class Look {
   const Look._({
     required this.dark,
+    required this.green,
     required this.bg,
     required this.card,
     required this.ink,
@@ -29,9 +31,13 @@ class Look {
     required this.onOwn,
     required this.ownSoft,
     required this.ownInk,
+    required this.top,
+    required this.onTop,
+    required this.onTopDim,
+    required this.under,
   });
 
-  final bool dark;
+  final bool dark, green;
 
   /// Behind everything, cards, and three strengths of text.
   final Color bg, card, ink, mid, dim;
@@ -40,41 +46,52 @@ class Look {
   final Color line, soft, track, edge;
   final Color good, goodSoft, goodInk, bad, badSoft, warn, warnInk, must, can;
 
-  /// The person's own colour: buttons and links, what stands on them, and the soft one with its text.
+  /// The green of the app: buttons and links, what stands on them, and the soft one with its text.
   final Color own, onOwn, ownSoft, ownInk;
 
-  static const _light = Look._(
-    dark: false, //
-    bg: Color(0xFFF4F5F6), card: Color(0xFFFFFFFF), ink: Color(0xFF1C1E21), mid: Color(0xFF4A4E55), dim: Color(0xFF5F636A),
-    line: Color(0xFFE6E7E9), soft: Color(0xFFF0F1F2), track: Color(0xFFC9CCD0), edge: Color(0xFF767B82),
-    good: Color(0xFF0A7A4E), goodSoft: Color(0xFFDCF3E8), goodInk: Color(0xFF086540), bad: Color(0xFFB8231B), badSoft: Color(0xFFFDECEB),
-    warn: Color(0xFFFFE8BD), warnInk: Color(0xFF8A5200), must: Color(0xFF04432A), can: Color(0xFF0B8052),
-    own: Color(0xFF0A7A4E), onOwn: Color(0xFFFFFFFF), ownSoft: Color(0xFFDCF3E8), ownInk: Color(0xFF086540),
-  );
-  static const _dark = Look._(
-    dark: true, //
-    bg: Color(0xFF121416), card: Color(0xFF1C1F22), ink: Color(0xFFECEEF0), mid: Color(0xFFC0C4CA), dim: Color(0xFFA0A5AC),
-    line: Color(0xFF2E3236), soft: Color(0xFF2A2E32), track: Color(0xFF4F555C), edge: Color(0xFF8B9097),
-    good: Color(0xFF4FC793), goodSoft: Color(0xFF173A2B), goodInk: Color(0xFF8FDCB8), bad: Color(0xFFFF9B91), badSoft: Color(0xFF43201D),
-    warn: Color(0xFF4A3510), warnInk: Color(0xFFFFC75C), must: Color(0xFF35E09A), can: Color(0xFF9BD3B8),
-    own: Color(0xFF4FC793), onOwn: Color(0xFF0B1F16), ownSoft: Color(0xFF173A2B), ownInk: Color(0xFF8FDCB8),
-  );
+  /// The header: strong and quiet text on it, and the line under the chosen section.
+  final Color top, onTop, onTopDim, under;
 
-  /// The four colours a person can choose from: the button, what stands on it, the soft one and its text. Light, then dark.
-  static const colors = {
-    'Green': [(0xFF0A7A4E, 0xFFFFFFFF, 0xFFDCF3E8, 0xFF086540), (0xFF4FC793, 0xFF0B1F16, 0xFF173A2B, 0xFF8FDCB8)],
-    'Blue': [(0xFF1F5FC4, 0xFFFFFFFF, 0xFFE1EBFC, 0xFF1A4A9B), (0xFF8AB4FF, 0xFF0A1A33, 0xFF1B2F52, 0xFFB3CDFF)],
-    'Purple': [(0xFF6B3FC0, 0xFFFFFFFF, 0xFFEBE3FB, 0xFF54309A), (0xFFC0A3FF, 0xFF1C0F38, 0xFF322352, 0xFFD6C2FF)],
-    'Orange': [(0xFFA84A0A, 0xFFFFFFFF, 0xFFFDE8DA, 0xFF8A3A05), (0xFFFFAB70, 0xFF331500, 0xFF472811, 0xFFFFCAA3)],
-  };
+  /// Green in the green look and grey in the white one: the bed of a sign with the sign, the chosen one of two or three with its
+  /// text, and the days an IPO has passed.
+  Color get chip => green ? ownSoft : soft;
+  Color get onChip => green ? ownInk : mid;
+  Color get chosen => green ? own : card;
+  Color get onChosen => green ? onOwn : ink;
+  Color get mark => green ? own : mid;
 
-  factory Look({bool dark = false, String color = 'Green'}) {
-    final l = dark ? _dark : _light;
-    final (own, on, soft, ink) = (colors[color] ?? colors['Green']!)[dark ? 1 : 0];
+  /// Below a header that is as white as the cards.
+  Border? get topLine => green ? null : Border(bottom: BorderSide(color: line));
+
+  factory Look({bool dark = false, bool green = false}) {
+    const white = Color(0xFFFFFFFF);
+    // In the green look the greys have a touch of green, so that lines and quiet buttons belong to it too.
+    Color grey(int plain, int touched) => Color(green ? touched : plain);
+    if (dark) {
+      const own = Color(0xFF4FC793), on = Color(0xFF0B1F16), ink = Color(0xFFECEEF0), dim = Color(0xFF9CA1A7), green1 = Color(0xFF10402D);
+      final card = grey(0xFF1C1F22, 0xFF1E2627), soft = grey(0xFF2A2E32, 0xFF2C3A39);
+      return Look._(
+        dark: true, green: green, //
+        bg: grey(0xFF121416, 0xFF0D1613), card: card, ink: ink, mid: const Color(0xFFC0C4CA), dim: dim,
+        line: grey(0xFF2E3236, 0xFF303F3E), soft: soft, track: grey(0xFF4F555C, 0xFF4B5E5E), edge: const Color(0xFF8B9097),
+        good: own, goodSoft: const Color(0xFF173A2B), goodInk: const Color(0xFF8FDCB8), bad: const Color(0xFFFF9B91), badSoft: const Color(0xFF43201D),
+        warn: const Color(0xFF4A3510), warnInk: const Color(0xFFFFC75C), must: const Color(0xFF35E09A), can: const Color(0xFF9BD3B8),
+        own: own, onOwn: on, ownSoft: const Color(0xFF173A2B), ownInk: const Color(0xFF8FDCB8),
+        top: green ? green1 : card, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFCFD9D5) : dim,
+        under: own,
+      );
+    }
+    const own = Color(0xFF0A7A4E), ink = Color(0xFF262829), dim = Color(0xFF6B6E72), soft = Color(0xFF086540);
+    final grey1 = grey(0xFFF0F1F2, 0xFFE2EAE8);
     return Look._(
-      dark: l.dark, bg: l.bg, card: l.card, ink: l.ink, mid: l.mid, dim: l.dim, line: l.line, soft: l.soft, track: l.track, edge: l.edge, //
-      good: l.good, goodSoft: l.goodSoft, goodInk: l.goodInk, bad: l.bad, badSoft: l.badSoft, warn: l.warn, warnInk: l.warnInk, must: l.must, can: l.can,
-      own: Color(own), onOwn: Color(on), ownSoft: Color(soft), ownInk: Color(ink),
+      dark: false, green: green, //
+      bg: grey(0xFFF4F5F6, 0xFFEDF6F1), card: white, ink: ink, mid: const Color(0xFF4A4E55), dim: dim,
+      line: grey(0xFFE6E7E9, 0xFFD2DDDB), soft: grey1, track: grey(0xFFC9CCD0, 0xFFAEC0BE), edge: const Color(0xFF767B82),
+      good: own, goodSoft: const Color(0xFFDCF3E8), goodInk: soft, bad: const Color(0xFFB8231B), badSoft: const Color(0xFFFDECEB),
+      warn: const Color(0xFFFFE8BD), warnInk: const Color(0xFF8A5200), must: const Color(0xFF04432A), can: const Color(0xFF0B8052),
+      own: own, onOwn: white, ownSoft: green ? const Color(0xFFD8F1E5) : const Color(0xFFDCF3E8), ownInk: soft,
+      top: green ? own : white, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFE6F2EC) : dim,
+      under: green ? white : own,
     );
   }
 
@@ -89,8 +106,8 @@ class Look {
         Level.ignore => const Color(0xFFD6483F),
       };
 
-  /// Dark signs in the phone's own bars on the light theme, light ones on the dark theme.
-  SystemUiOverlayStyle get bars => (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+  /// The phone's own signs are light on a green or dark header, and dark on a white one.
+  SystemUiOverlayStyle get bars => (dark || green ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
         statusBarColor: Colors.transparent,
         systemNavigationBarColor: card,
         systemNavigationBarDividerColor: Colors.transparent,
@@ -102,13 +119,13 @@ class Look {
         brightness: dark ? Brightness.dark : Brightness.light,
         colorScheme: ColorScheme.fromSeed(seedColor: own, brightness: dark ? Brightness.dark : Brightness.light).copyWith(primary: own, onPrimary: onOwn, surface: bg, onSurface: ink, error: bad),
         scaffoldBackgroundColor: bg,
-        fontFamily: 'Inter',
+        fontFamily: 'Schibsted Grotesk',
         splashColor: ink.withValues(alpha: .05),
         highlightColor: ink.withValues(alpha: .03),
         textSelectionTheme: TextSelectionThemeData(cursorColor: own, selectionColor: own.withValues(alpha: .25), selectionHandleColor: own),
       );
 
-  static Look of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<LookScope>()!.look;
+  static Look of(BuildContext c, {bool listen = true}) => (listen ? c.dependOnInheritedWidgetOfExactType<LookScope>() : c.getInheritedWidgetOfExactType<LookScope>())!.look;
 }
 
 class LookScope extends InheritedWidget {
@@ -119,15 +136,16 @@ class LookScope extends InheritedWidget {
 }
 
 /// All text. [size] and [line] in points, [w] the weight, [track] how much closer the letters stand, in parts of the size.
+/// All text of the app. Sizes: 18 for titles, 16 for sections and choices, 14 for rows and buttons, 12 for labels.
+/// Weights: 500 for names and figures, 400 for the rest; what is chosen differs in colour, not in weight.
 TextStyle txt(double size, double line, {int w = 400, Color? color, double track = 0}) => TextStyle(
-      fontFamily: 'Inter',
+      fontFamily: 'Schibsted Grotesk',
       fontSize: size,
       height: line / size,
       leadingDistribution: TextLeadingDistribution.even,
       letterSpacing: track * size,
       color: color,
       fontWeight: FontWeight.values[w ~/ 100 - 1],
-      // Inter draws large letters a little differently from small ones.
-      fontVariations: [FontVariation('wght', w.toDouble()), FontVariation('opsz', size.clamp(14, 32).toDouble())],
-      fontFeatures: const [FontFeature.tabularFigures()],
+      // Medium a touch stronger than the font's own, to stand apart from regular in small sizes.
+      fontVariations: [FontVariation('wght', w == 500 ? 590 : w.toDouble())],
     );

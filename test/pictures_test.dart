@@ -43,7 +43,62 @@ void main() {
     await start(t);
     await t.tap(find.text('Closing today').first);
   });
-  shot('dark', (t) => start(t, saved: {'look': {'theme': 'Dark', 'color': 'Green'}}));
+  for (final color in ['White', 'Green']) {
+    for (final theme in ['Light', 'Dark']) {
+      final look = {'look': {'theme': theme, 'paint': color}};
+      shot('home-$color-$theme', (t) => start(t, saved: look));
+      shot('details-$color-$theme', (t) async {
+        final all = await start(t, saved: look);
+        all.phone.onGo!('#/ipo/${all.app.all.firstWhere((x) => x.name == 'Supreet Chemicals').id}');
+      });
+      shot('events-$color-$theme', (t) async {
+        await start(t, saved: {...look, 'view': {'by': 'By day'}});
+        await tab(t, 'Calendar');
+      });
+      shot('line-$color-$theme', (t) async {
+        await start(t, saved: look);
+        await tab(t, 'Calendar');
+        await t.tap(find.bySemanticsLabel('Mon 28 Dec'));
+      });
+      shot('allotment-$color-$theme', (t) async {
+        await start(t, saved: look);
+        await tab(t, 'Allotment');
+      });
+      shot('settings-$color-$theme', (t) async {
+        await start(t, saved: {...look, 'pans': people});
+        await tab(t, 'Settings');
+      });
+    }
+  }
+  for (final color in ['White', 'Green']) {
+    for (final far in [0, 120, 240]) {
+      shot('drag$far-$color', (t) async {
+        await start(t, saved: {'look': {'theme': 'Light', 'paint': color}});
+        final hand = await t.startGesture(const Offset(340, 500));
+        await hand.moveBy(const Offset(-20, 0));
+        await hand.moveBy(Offset(-far.toDouble(), 0));
+      });
+    }
+  }
+  for (final color in ['White', 'Green']) {
+    shot('soon-$color', (t) async {
+      await start(t, saved: {'look': {'theme': 'Light', 'paint': color}});
+      await t.tap(find.textContaining('Upcoming ').first);
+      await t.pumpAndSettle();
+    });
+  }
+  shot('said', (t) async {
+    await start(t);
+    await t.tap(find.text('Closing today').first);
+    await settle(t);
+    await t.drag(find.byType(PageView), const Offset(0, -170));
+    await settle(t);
+    await t.tap(find.text('I’ve applied'));
+  });
+  shot('scrolled', (t) async {
+    await start(t);
+    await t.drag(find.byType(PageView), const Offset(0, -500));
+  });
   shot('in', (t) async {
     await start(t);
     await t.tap(find.text('Best open now'));
@@ -75,7 +130,7 @@ void main() {
     await start(t, saved: {'pans': people});
     await tab(t, 'Settings');
   });
-  for (final (name, row) in [('pans', 'Saved PANs'), ('rules', 'How ratings work'), ('backup', 'Google backup')]) {
+  for (final (name, row) in [('pans', 'Saved PANs'), ('rules', 'How it works'), ('backup', 'Google backup')]) {
     shot(name, (t) async {
       await start(t, saved: {'pans': people});
       await tab(t, 'Settings');

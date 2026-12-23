@@ -23,6 +23,12 @@ String month(String d) => _months[at(d).month - 1];
 String weekday(String d) => _week[at(d).weekday - 1];
 bool weekend(String d) => at(d).weekday > 5;
 
+/// The Sunday that a week starts with
+String sunday(String d) => plus(d, -(at(d).weekday % 7));
+
+/// December 2026
+String monthOf(String d) => '${const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][at(d).month - 1]} ${at(d).year}';
+
 /// 24 Dec
 String day(String d) => '${at(d).day} ${month(d)}';
 

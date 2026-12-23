@@ -27,10 +27,9 @@ class SettingsTab extends StatelessWidget {
         Choice(const {false: 'Light', true: 'Dark'}, app.dark, (v) => app.dark = v),
         const SizedBox(height: 14),
         Row(children: [
-          for (final (i, MapEntry(key: name, value: tones)) in Look.colors.entries.indexed) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _color(l, name, Color(tones.first.$1), name == app.color, () => app.color = name)),
-          ],
+          Expanded(child: _look(l, app.dark ? 'Black' : 'White', Look(dark: app.dark), !app.green, () => app.green = false)),
+          const SizedBox(width: 10),
+          Expanded(child: _look(l, 'Green', Look(dark: app.dark, green: true), app.green, () => app.green = true)),
         ]),
       ]),
       Panel(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6), children: [
@@ -54,7 +53,7 @@ class SettingsTab extends StatelessWidget {
                           : 'Saved ${moment(cloud.at!)}',
           onTap: () => openBackup(context),
         ),
-        Option('How ratings work', sign: Sign.info, onTap: () => openRules(context)),
+        Option('How it works', sign: Sign.info, more: 'Ratings, I’ve applied and the bell', onTap: () => openRules(context)),
         Option('Share IPO Flag', sign: Sign.share, onTap: () => SharePlus.instance.share(ShareParams(text: 'IPO Flag\n$site', subject: 'IPO Flag'))),
       ]),
       Padding(
@@ -67,7 +66,7 @@ class SettingsTab extends StatelessWidget {
             child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset('assets/icon.png', excludeFromSemantics: true, filterQuality: FilterQuality.medium)),
           ),
           const SizedBox(height: 10),
-          Text('IPO Flag', style: txt(15, 20, w: 700, color: l.ink)),
+          Text('IPO Flag', style: txt(16, 20, w: 500, color: l.ink)),
           const SizedBox(height: 2),
           Text('Figures updated ${stamp(app.figures!.at)}', style: txt(12, 20, color: l.dim)),
         ]),
@@ -75,7 +74,8 @@ class SettingsTab extends StatelessWidget {
     ]);
   }
 
-  Widget _color(Look l, String name, Color c, bool on, VoidCallback tap) => Semantics(
+  /// One of the two looks, with a small picture of the app in it.
+  Widget _look(Look l, String name, Look its, bool on, VoidCallback tap) => Semantics(
         button: true,
         checked: on,
         inMutuallyExclusiveGroup: true,
@@ -83,13 +83,38 @@ class SettingsTab extends StatelessWidget {
           onTap: tap,
           borderRadius: BorderRadius.circular(16),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 64),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? l.own : Colors.transparent, width: 2)),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 22, height: 22, decoration: BoxDecoration(shape: BoxShape.circle, color: c)),
-              const SizedBox(height: 6),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(name, style: txt(13, 16, w: on ? 600 : 500, color: on ? l.ink : l.mid))),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? l.own : l.line, width: 2)),
+            child: Column(children: [
+              Container(
+                height: 58,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(color: its.bg, borderRadius: BorderRadius.circular(9)),
+                foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: l.line)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Container(
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    alignment: Alignment.centerLeft,
+                    decoration: BoxDecoration(color: its.top, border: its.topLine),
+                    child: Container(width: 30, height: 5, decoration: BoxDecoration(color: its.onTop, borderRadius: BorderRadius.circular(3))),
+                  ),
+                  for (final part in const [.7, .45])
+                    Container(
+                      height: 11,
+                      margin: const EdgeInsets.fromLTRB(8, 5, 8, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(color: its.card, borderRadius: BorderRadius.circular(4)),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: part,
+                        child: Center(child: Container(height: 3, decoration: BoxDecoration(color: its.track, borderRadius: BorderRadius.circular(2)))),
+                      ),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 8),
+              Text(name, maxLines: 1, style: txt(14, 20, w: 500, color: on ? l.ink : l.mid)),
             ]),
           ),
         ),
@@ -107,26 +132,29 @@ class _Update extends StatelessWidget {
         'App update',
         sign: Sign.down,
         more: switch (u.step) {
-          Stand.newest => 'Version ${u.mine}, you have the newest',
+          Stand.newest => u.said.isEmpty ? 'Version ${u.mine}, the newest' : 'Version ${u.mine}. ${u.said}',
           Stand.waiting => 'Version ${u.name} is ready',
+          Stand.asking => 'Turn on “Allow from this source”, then come back',
           Stand.fetching => 'Downloading, ${(u.part * 100).floor()}%',
-          Stand.fetched => 'Downloaded. Tap Install when Android asks',
+          Stand.installing => 'Installing. The app closes for a moment',
+          Stand.fetched => 'Downloaded. Tap Install to finish',
           Stand.stuck => u.trouble,
         },
-        onTap: u.step == Stand.newest || u.step == Stand.fetching ? null : u.start,
-        end: switch (u.step) {
-          Stand.newest => null,
-          Stand.fetching => SizedBox.square(dimension: 24, child: CircularProgressIndicator(value: u.part, strokeWidth: 3, color: l.own, backgroundColor: l.line)),
-          _ => Container(
-              constraints: const BoxConstraints(minHeight: 36),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: l.own, borderRadius: BorderRadius.circular(18)),
-              child: Text(switch (u.step) { Stand.fetched => 'Install', Stand.stuck => 'Try again', _ => 'Update' }, style: txt(14, 20, w: 600, color: l.onOwn)),
-            ),
-        },
+        onTap: u.step == Stand.newest ? u.check : u.busy ? null : u.start,
+        end: u.looking || u.busy
+            ? SizedBox.square(dimension: 24, child: CircularProgressIndicator(value: u.step == Stand.fetching ? u.part : null, strokeWidth: 3, color: l.own, backgroundColor: l.line))
+            : Container(
+                constraints: const BoxConstraints(minHeight: 36),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: u.there ? l.own : l.ownSoft, borderRadius: BorderRadius.circular(18)),
+                child: Text(
+                  switch (u.step) { Stand.newest => 'Check', Stand.fetched => 'Install', Stand.stuck => 'Try again', _ => 'Update' },
+                  style: txt(14, 20, w: 500, color: u.there ? l.onOwn : l.ownInk),
+                ),
+              ),
       ),
-      if (u.there && u.tried && u.step != Stand.fetching)
+      if (u.there && u.tried && !u.busy)
         Option('Didn’t work?', sign: Sign.down, more: 'Get it in your browser instead', onTap: () => launchUrl(Updates.page, mode: LaunchMode.externalApplication)),
     ]);
   }

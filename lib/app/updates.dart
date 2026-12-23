@@ -3,13 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import 'phone.dart';
 import 'state.dart';
 
-enum Stand { newest, waiting, fetching, fetched, stuck }
+enum Stand { newest, waiting, asking, fetching, fetched, installing, stuck }
 
 /// New versions of the app. Android only: an iPhone gets them from the App Store.
 class Updates extends ChangeNotifier {
@@ -31,57 +30,100 @@ class Updates extends ChangeNotifier {
   /// Why it didn't work, in words for the person.
   String trouble = '';
 
+  /// The person asked for news themselves, and what came of it.
+  bool looking = false;
+  String said = '';
+
   /// After a first try there is also a way around the phone's installer.
   bool tried = false;
   bool get there => step != Stand.newest;
+  bool get busy => step == Stand.asking || step == Stand.fetching || step == Stand.installing;
   File get _file => File('${folder.path}/IPO-Flag.apk');
 
+  /// Some phones close the app when the person allows it to install apps. This remembers that an update was going on.
+  File get _mark => File('${folder.path}/going');
+
   /// Asks the website for the newest version. Quietly: without internet there is just no news.
-  Future<void> look() async {
-    if (step == Stand.fetching) return;
+  Future<bool> look() async {
+    if (busy) return true;
     try {
       final now = await phone.version();
-      final r = await web.get(Uri.parse('${site}app.json?t=${DateTime.now().millisecondsSinceEpoch ~/ 60000}')).timeout(const Duration(seconds: 20));
-      if (r.statusCode != 200) return;
+      final r = await web.get(Uri.parse('${site}app.json?t=${DateTime.now().millisecondsSinceEpoch ~/ 60000}'), headers: const {'Cache-Control': 'no-cache'}).timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return false;
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
-      final code = j['code'] as int, size = j['size'] as int;
+      final code = j['code'] as int, size = j['size'] as int, word = j['name'] as String;
+      if (busy) return true;
       if (code <= now) {
         step = Stand.newest;
-        if (await _file.exists()) await _file.delete();
+        if (await folder.exists()) await folder.delete(recursive: true);
       } else if (step == Stand.newest || code != _code) {
         step = Stand.waiting;
       }
       _code = code;
       _size = size;
-      name = j['name'] as String;
+      name = word;
       notifyListeners();
+      if (step == Stand.waiting && await _going() && await phone.mayInstall()) unawaited(start());
+      return true;
     } catch (e) {
       debugPrint('Updates: $e');
+      return false;
     }
   }
 
-  /// Fetches the new version and hands it to Android's installer.
+  /// The same for a person who wants to know now.
+  Future<void> check() async {
+    if (looking || busy) return;
+    looking = true;
+    said = '';
+    notifyListeners();
+    final ok = await look();
+    looking = false;
+    said = ok ? 'Checked just now' : 'Couldn’t check. No internet?';
+    notifyListeners();
+  }
+
+  Future<bool> _going() async {
+    if (!await _mark.exists()) return false;
+    final fresh = DateTime.now().difference(await _mark.lastModified()) < const Duration(minutes: 10);
+    await _mark.delete();
+    return fresh;
+  }
+
+  /// Gets the person's permission, fetches the new version and has it installed.
   Future<void> start() async {
-    if (step == Stand.fetching) return;
+    if (busy) return;
     tried = true;
-    if (step != Stand.fetched || !await _file.exists() || await _file.length() != _size) {
-      step = Stand.fetching;
-      part = 0;
-      notifyListeners();
-      try {
-        await _fetch();
-      } catch (e) {
-        debugPrint('Updates: $e');
-        return _stuck('Couldn’t download it. Check your internet');
-      }
-    }
     try {
-      await phone.install(_file.path);
-      step = Stand.fetched;
-      notifyListeners();
-    } on PlatformException catch (e) {
-      if (e.code == 'notOurs' && await _file.exists()) await _file.delete();
-      _stuck(e.code == 'notOurs' ? 'The download was damaged' : 'Your phone refused to install it');
+      if (!await phone.mayInstall()) {
+        _go(Stand.asking);
+        await folder.create(recursive: true);
+        await _mark.writeAsString('$_code');
+        final ok = await phone.allowInstall();
+        if (await _mark.exists()) await _mark.delete();
+        if (!ok) return _stuck('Turn on “Allow from this source” for IPO Flag');
+      }
+      if (!await _file.exists() || await _file.length() != _size) {
+        part = 0;
+        _go(Stand.fetching);
+        await _fetch();
+      }
+    } catch (e) {
+      debugPrint('Updates: $e');
+      return _stuck('Couldn’t download it. Check your internet');
+    }
+    _go(Stand.installing);
+    final word = await phone.install(_file.path).catchError((_) => 'refused');
+    switch (word) {
+      case 'handed' || 'cancelled':
+        _go(Stand.fetched);
+      case 'notOurs':
+        if (await _file.exists()) await _file.delete();
+        _stuck('The download was damaged');
+      case 'full':
+        _stuck('Not enough space on your phone');
+      default:
+        _stuck('Your phone refused to install it');
     }
   }
 
@@ -107,9 +149,13 @@ class Updates extends ChangeNotifier {
     if (got != _size) throw const FormatException('not the whole file');
   }
 
+  void _go(Stand to) {
+    step = to;
+    notifyListeners();
+  }
+
   void _stuck(String why) {
     trouble = why;
-    step = Stand.stuck;
-    notifyListeners();
+    _go(Stand.stuck);
   }
 }

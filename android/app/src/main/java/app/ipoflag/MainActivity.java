@@ -1,6 +1,7 @@
 package app.ipoflag;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -28,6 +29,10 @@ public class MainActivity extends FlutterActivity {
     private final ExecutorService slow = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private String place;
+    private static final int ALLOW = 71;
+    /** Whoever waits for the switch in the phone's settings, and for the installation. */
+    private MethodChannel.Result allowed, installed;
+    private BroadcastReceiver news;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -97,13 +102,53 @@ public class MainActivity extends FlutterActivity {
             case "lock" -> work(r, () -> List.of(Lock.close(c.argument("key"), c.argument("text"))));
             case "unlock" -> work(r, () -> Lock.open(c.argument("key"), c.argument("iv"), c.argument("data")));
             case "version" -> r.success(Installer.version(this));
-            case "install" -> {
-                String why = Installer.run(this, new File((String) c.arguments));
-                if (why == null) r.success(null);
-                else r.error(why, null, null);
+            case "mayInstall" -> r.success(Installer.may(this));
+            case "allowInstall" -> {
+                answer(false);
+                allowed = r;
+                if (!Installer.ask(this, ALLOW)) answer(false);
             }
+            case "install" -> install(new File((String) c.arguments), r);
             default -> r.notImplemented();
         }
+    }
+
+    private void install(File f, MethodChannel.Result r) {
+        if (!Installer.newer(this, f)) {
+            r.success("notOurs");
+            return;
+        }
+        told("cancelled"); // an earlier question that was never answered
+        installed = r;
+        news = Installer.listen(this, f, this::told);
+        giveUp(r, 180);
+        Reminder.store(this).edit().putBoolean("updating", true).apply();
+        slow.execute(() -> {
+            try {
+                Installer.hand(this, f);
+            } catch (Exception e) {
+                main.post(() -> told(Installer.open(this, f)));
+            }
+        });
+    }
+
+    /** A person can also leave Android's question without an answer. Then the button comes back after a while. */
+    private void giveUp(MethodChannel.Result waiting, int seconds) {
+        main.postDelayed(() -> {
+            if (waiting != null && waiting == installed) told("cancelled");
+        }, seconds * 1000L);
+    }
+
+    private void told(String word) {
+        if (news != null) unregisterReceiver(news);
+        news = null;
+        if (installed != null) installed.success(word);
+        installed = null;
+    }
+
+    private void answer(boolean may) {
+        if (allowed != null) allowed.success(may);
+        allowed = null;
     }
 
     private interface Work { Object run() throws Exception; }
@@ -133,11 +178,22 @@ public class MainActivity extends FlutterActivity {
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == Cloud.SIGN_IN) cloud.back(result, data);
+        if (request == ALLOW) answer(Installer.may(this));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (installed != null) giveUp(installed, 25);
     }
 
     @Override
     protected void onDestroy() {
         slow.shutdown();
+        main.removeCallbacksAndMessages(null);
+        if (news != null) unregisterReceiver(news);
+        news = null;
+        installed = null;
         cloud.close();
         line.setMethodCallHandler(null);
         super.onDestroy();

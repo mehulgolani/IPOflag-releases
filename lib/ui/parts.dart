@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/logos.dart';
 import '../core/ipo.dart';
+import '../core/when.dart';
 import 'icons.dart';
 import 'look.dart';
 import 'scope.dart';
@@ -62,7 +63,7 @@ class SignButton extends StatelessWidget {
               Positioned(
                 top: 9,
                 right: 8,
-                child: Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: l.own, border: Border.all(color: l.card, width: 2))),
+                child: Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: l.green ? const Color(0xFFFFC44D) : l.own, border: Border.all(color: l.top, width: 2))),
               ),
           ]),
         ),
@@ -99,7 +100,7 @@ class Pill extends StatelessWidget {
             constraints: BoxConstraints(minHeight: high),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(text, textAlign: TextAlign.center, style: txt(14, 20, w: 600, color: ink)),
+            child: Text(text, textAlign: TextAlign.center, style: txt(14, 20, w: 500, color: ink)),
           ),
         ),
       ),
@@ -121,6 +122,7 @@ class Bell extends StatelessWidget {
       HapticFeedback.selectionClick();
       app.toggleBell(ipo.id);
       if (app.bell(ipo.id)) app.phone.mayRemind();
+      say(context, app.bell(ipo.id) ? 'Reminder on, at about 10 am: ${remindDays(ipo, bids: !ipo.done)}.' : 'Reminder off.${ipo.good ? ' Must apply and Can apply IPOs still remind you by themselves.' : ''}');
     }
 
     if (wide) return Pill(on ? 'Reminder on, tap to turn off' : label, on: on, high: high, onTap: tap);
@@ -144,6 +146,36 @@ class Bell extends StatelessWidget {
   }
 }
 
+/// A few words about what a tap just did. They go away by themselves.
+void say(BuildContext context, String text) {
+  final l = Look.of(context, listen: false);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: l.dark ? (l.green ? l.ownSoft : l.track) : l.ink,
+      elevation: 3,
+      duration: const Duration(seconds: 6),
+      // Above the buttons at the bottom, so that they can be tapped again at once.
+      margin: EdgeInsets.fromLTRB(16, 0, 16, 92 + MediaQuery.viewPaddingOf(context).bottom),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      content: Text(text, style: txt(14, 20, w: 500, color: Colors.white)),
+    ));
+}
+
+/// The coming days on which the phone reminds about this IPO, like "closing 24 Dec, allotment 28 Dec". The reminder comes at
+/// 10 am, so today only counts before that.
+String remindDays(Ipo x, {required bool bids}) {
+  final f = x.facts, t = today(), from = india().hour >= 10 ? plus(t, 1) : t;
+  return [
+    if (bids) ('opening', f.open),
+    if (bids) ('closing', f.close),
+    ('allotment', f.allot),
+    ('listing', f.list),
+  ].where((d) => d.$2.compareTo(from) >= 0).map((d) => '${d.$1} ${day(d.$2)}').join(', ');
+}
+
 /// "I’ve applied", and undoing that.
 class Applied extends StatelessWidget {
   const Applied(this.ipo, {super.key, this.high = 50});
@@ -156,8 +188,17 @@ class Applied extends StatelessWidget {
         on: ipo.done ? true : null,
         high: high,
         onTap: () {
+          final app = AppScope.of(context, listen: false), days = remindDays(ipo, bids: false);
           HapticFeedback.selectionClick();
-          AppScope.of(context, listen: false).toggleApplied(ipo.id);
+          app.toggleApplied(ipo.id);
+          say(
+            context,
+            !app.applied(ipo.id)
+                ? 'No longer marked as applied.'
+                : !app.reminds
+                    ? 'Marked as applied. Turn on Daily reminder in Settings to hear about allotment and listing.'
+                    : 'Marked as applied. You’ll get a reminder at about 10 am: $days.',
+          );
         },
       );
 }
@@ -204,35 +245,26 @@ class Grid extends StatelessWidget {
   }
 }
 
-/// The rating as 1 to 4 coloured bars, all of the same size, so that it can be read without telling the colours apart.
-class Bars extends StatelessWidget {
-  const Bars(this.level, {super.key, this.width = 16});
+/// The rating as an upright bar in four parts, filled from the bottom, so that it can be read without telling the colours apart.
+class Mark extends StatelessWidget {
+  const Mark(this.level, {super.key, this.high});
   final Level level;
-  final double width;
+  final double? high;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
-    return CustomPaint(size: Size(width, width * .75), painter: _BarsPen(level.index, l.tone(level), l.track));
+    return SizedBox(
+      width: 4,
+      height: high,
+      child: Column(spacing: 2, children: [
+        for (var k = 3; k >= 0; k--) Expanded(child: DecoratedBox(decoration: BoxDecoration(color: k > level.index ? l.track : l.tone(level), borderRadius: BorderRadius.circular(1.5)), child: const SizedBox.expand())),
+      ]),
+    );
   }
 }
 
-class _BarsPen extends CustomPainter {
-  const _BarsPen(this.last, this.on, this.off);
-  final int last;
-  final Color on, off;
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 16);
-    for (var k = 0; k < 4; k++) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(k * 4.5, 0, 2.5, 12), const Radius.circular(1.25)), Paint()..color = k > last ? off : on);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BarsPen old) => old.last != last || old.on != on || old.off != off;
-}
-
-/// GMP, rating and earning at the top right of a card, in the colour of the rating.
+/// GMP and profit at the top right of a card, in the colour of the rating. Like a small table: the words start at one place,
+/// the figures at another, all in one size, behind the mark of the rating.
 class Tile extends StatelessWidget {
   const Tile(this.ipo, {super.key, this.big = false});
   final Ipo ipo;
@@ -242,22 +274,30 @@ class Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Look.of(context).tone(ipo.level), more = big ? 1.0 : 0.0;
+    final word = txt(12 + more, 20, color: c), figure = txt(14 + more, 20, w: 500, color: c);
+    final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
+    // As wide as most amounts, so that it starts at the same place on every card.
+    final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
     return MergeSemantics(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text('GMP', semanticsLabel: '${ipo.level.word}. GMP', style: txt(11, 16, w: 500, color: c)),
-          const SizedBox(width: 4),
-          Text(ipo.pct, style: txt(17 + more, 22, w: 600, color: c, track: -.02)),
-          const SizedBox(width: 7),
-          // Stands on the line of the text.
-          Text.rich(WidgetSpan(alignment: PlaceholderAlignment.aboveBaseline, baseline: TextBaseline.alphabetic, child: Bars(ipo.level)), style: txt(17, 22)),
+      child: IntrinsicHeight(
+        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level)),
+          SizedBox(width: tight ? 8 : 10),
+          Table(
+              defaultColumnWidth: const IntrinsicColumnWidth(),
+              defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                TableRow(children: [
+                  Text('GMP', semanticsLabel: '${ipo.level.word}, GMP', style: word),
+                  gap,
+                  Text(ipo.pct, style: figure),
+                ]),
+                if (ipo.gmp != null) TableRow(children: [Text('Profit', style: word), gap, ConstrainedBox(constraints: least, child: Text(rs(ipo.earn), style: figure))]),
+              ],
+            ),
         ]),
-        if (ipo.gmp != null)
-          Text.rich(
-            TextSpan(text: 'Earning ', children: [TextSpan(text: rs(ipo.earn), style: txt(12 + more, 18, w: 600, color: c))]),
-            style: txt(11 + more, 18, color: c),
-          ),
-      ]),
+      ),
     );
   }
 }
@@ -305,9 +345,9 @@ class _LogoBoxState extends State<LogoBox> {
         width: s,
         height: s,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: art == null ? l.soft : Colors.white, borderRadius: BorderRadius.circular(s < 44 ? 11 : 12), border: Border.all(color: l.line)),
+        decoration: BoxDecoration(color: art == null ? l.chip : Colors.white, borderRadius: BorderRadius.circular(s < 44 ? 11 : 12), border: Border.all(color: l.line)),
         child: art == null
-            ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(13, 20, w: 600, color: l.mid)))
+            ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(14, 20, w: 500, color: l.onChip)))
             : CustomPaint(size: Size.square(s - 8), painter: _LogoPen(art)),
       ),
     );
@@ -329,20 +369,19 @@ class _LogoPen extends CustomPainter {
 
 /// "Two sites differ", or "Only one site shows GMP". Nothing when all is well.
 class Differ extends StatelessWidget {
-  const Differ(this.ipo, {super.key, this.big = false});
+  const Differ(this.ipo, {super.key});
   final Ipo ipo;
-  final bool big;
   static bool needed(Ipo x) => x.apart != null || x.lone;
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), more = big ? 1.0 : 0.0;
+    final l = Look.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: l.soft, borderRadius: BorderRadius.circular(9)),
       child: MergeSemantics(
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Flexible(child: Text(ipo.lone ? 'Only one site shows GMP' : 'Two sites differ', style: txt(11 + more, 16, color: l.mid))),
-          if (ipo.apart case (final a, final b)) Text('GMP ${rs(a)}–${inr(b)}', style: txt(12 + more, 16, w: 600, color: l.ink)),
+          Flexible(child: Text(ipo.lone ? 'Only one site shows GMP' : 'Two sites differ', style: txt(12, 16, color: l.mid))),
+          if (ipo.apart case (final a, final b)) Text('GMP ${rs(a)}–${inr(b)}', style: txt(12, 16, w: 500, color: l.ink)),
         ]),
       ),
     );
@@ -367,7 +406,7 @@ class Choice<T> extends StatelessWidget {
           if (i > 0) const SizedBox(width: 2),
           Expanded(
             child: Material(
-              color: key == chosen ? l.card : Colors.transparent,
+              color: key == chosen ? l.chosen : Colors.transparent,
               borderRadius: BorderRadius.circular(22),
               clipBehavior: Clip.antiAlias,
               child: Semantics(
@@ -379,7 +418,7 @@ class Choice<T> extends StatelessWidget {
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
-                    child: Text(value, style: txt(13, 20, w: 500, color: key == chosen ? l.ink : l.dim)),
+                    child: Text(value, style: txt(14, 20, w: 500, color: key == chosen ? l.onChosen : l.mid)),
                   ),
                 ),
               ),
@@ -409,7 +448,7 @@ class Panel extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (title != null)
             Row(children: [
-              Expanded(child: Semantics(header: true, child: Text(title!, style: txt(15, 22, w: 600, color: l.ink, track: -.01)))),
+              Expanded(child: Semantics(header: true, child: Text(title!, style: txt(16, 22, w: 500, color: l.ink)))),
               if (side != null) Padding(padding: const EdgeInsets.only(left: 12), child: Text(side!, style: txt(12, 16, color: l.dim))),
             ]),
           ...children,
@@ -439,8 +478,8 @@ class Large extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Text.rich(
-        TextSpan(text: number, style: txt(32, 36, w: 600, color: l.ink, track: -.035), children: [
-          if (words.isNotEmpty) TextSpan(text: '  $words', style: txt(13, 20, color: l.dim)),
+        TextSpan(text: number, style: txt(32, 36, w: 500, color: l.ink), children: [
+          if (words.isNotEmpty) TextSpan(text: '  $words', style: txt(14, 20, color: l.dim)),
         ]),
       ),
     );
@@ -460,7 +499,7 @@ class Lead extends StatelessWidget {
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
-            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [Text(text, style: txt(14, 20, w: 600, color: Look.of(context).own))]),
+            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [Text(text, style: txt(14, 20, w: 500, color: Look.of(context).own))]),
           ),
         ),
       );
@@ -499,7 +538,7 @@ class Sheet extends StatelessWidget {
                 child: Text(
                   c,
                   textAlign: i == 0 ? TextAlign.start : TextAlign.end,
-                  style: txt(13 - small, 18, w: c.endsWith('x') ? 600 : i == 0 && !r.part ? 500 : 400, color: r.part ? l.dim : l.ink),
+                  style: txt(14 - small, 20, w: c.endsWith('x') ? 500 : i == 0 && !r.part ? 500 : 400, color: r.part ? l.dim : l.ink),
                 ),
               ),
           ]),
@@ -532,10 +571,13 @@ class Option extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: first ? null : BoxDecoration(border: Border(top: BorderSide(color: l.line))),
           child: Row(children: [
-            if (sign != null) ...[Draw(sign!, size: 22, color: l.mid), const SizedBox(width: 14)],
+            if (sign != null) ...[
+              Container(width: 38, height: 38, alignment: Alignment.center, decoration: BoxDecoration(color: l.chip, borderRadius: BorderRadius.circular(12)), child: Draw(sign!, size: 21, color: l.onChip)),
+              const SizedBox(width: 13),
+            ],
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: txt(15, 20, w: 500, color: color ?? l.ink)),
+                Text(name, style: txt(14, 20, color: color ?? l.ink)),
                 if (more != null) Text(more!, style: txt(12, 17, color: l.dim)),
               ]),
             ),
@@ -579,7 +621,7 @@ class Warn extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(color: l.warn, borderRadius: BorderRadius.circular(14)),
-        child: Text(text, style: txt(13, 18, color: l.ink)),
+        child: Text(text, style: txt(14, 20, color: l.ink)),
       ),
     );
   }
@@ -599,7 +641,7 @@ class Credit extends StatelessWidget {
             TextSpan(text: ' by Mehul Golani'),
           ]),
           textAlign: TextAlign.center,
-          style: txt(13, 18, color: Look.of(context).dim),
+          style: txt(14, 20, color: Look.of(context).dim),
         ),
       );
 }
@@ -639,7 +681,7 @@ class SheetHead extends StatelessWidget {
         if (lead != null) ...[lead!, const SizedBox(width: 12)],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Semantics(header: true, child: Text(title, style: txt(17, 22, w: 600, color: l.ink, track: -.015))),
+            Semantics(header: true, child: Text(title, style: txt(18, 22, w: 500, color: l.ink))),
             if (under != null) Text(under!, style: txt(12, 16, color: l.dim)),
           ]),
         ),
@@ -650,7 +692,7 @@ class SheetHead extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(left: 8),
-            child: Text(close, style: txt(14, 20, w: 600, color: l.mid)),
+            child: Text(close, style: txt(14, 20, w: 500, color: l.green ? l.own : l.mid)),
           ),
         ),
       ]),

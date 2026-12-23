@@ -69,6 +69,7 @@ class Facts {
         gmp1 = j['gmp'] as num?,
         gmp2 = j['gmp2'] as num?,
         out = j['out'] == true,
+        outAt = j['outAt'] as String?,
         check = j['check'] as String?,
         logo = j['logo'] as String?,
         subAt = j['sub']?['at'] as String?,
@@ -91,6 +92,9 @@ class Facts {
   final num? gmp1, gmp2;
   final bool out;
   final String? check, logo, subAt;
+
+  /// When the allotment was first seen at the registrar, like 2026-12-24T21:47+05:30, or only the day.
+  final String? outAt;
   final Map<String, Bids> bids;
   final Map<String, int> share;
   final List<Review> reviews;
@@ -177,6 +181,15 @@ class Ipo {
 
   /// The registrar can be asked, or is about to say.
   bool get due => facts.allot.compareTo(today()) <= 0;
+
+  /// The moment of the allotment. Results mostly come in the evening, so that is taken where only the day is known.
+  DateTime get announced {
+    final t = facts.outAt ?? facts.allot;
+    return DateTime.parse(t.length > 10 ? '${t.substring(0, 16)}:00Z' : '${t}T20:00:00Z');
+  }
+
+  /// Announced in the last 24 hours.
+  bool get fresh => india().difference(announced) < const Duration(hours: 24);
 }
 
 /// Everything the server sent.

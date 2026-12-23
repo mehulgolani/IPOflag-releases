@@ -8,12 +8,14 @@ enum Order {
   rating('Rating'),
   gmp('GMP'),
   closing('Closing date'),
-  earning('Earning'),
+  profit('Profit'),
   chance('Retail chance');
 
   const Order(this.word);
   final String word;
-  static Order named(Object? word) => values.firstWhere((o) => o.word == word, orElse: () => rating);
+
+  /// Up to 2.0 profit was called earning, and is still saved like that on phones and in backups.
+  static Order named(Object? word) => word == 'Earning' ? profit : values.firstWhere((o) => o.word == word, orElse: () => rating);
 }
 
 /// Says which of two IPOs comes first.
@@ -39,7 +41,7 @@ List<Ipo> sorted(Iterable<Ipo> all, List<By> by) {
 List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all.where((x) => x.phase == phase), switch (order) {
       Order.gmp => [_high],
       Order.closing => [(a, b) => _first(a.facts.close, b.facts.close), _high],
-      Order.earning => [(a, b) => b.earn - a.earn],
+      Order.profit => [(a, b) => b.earn - a.earn],
       Order.chance => [(a, b) => (a.retail?.times ?? 1e9).compareTo(b.retail?.times ?? 1e9)],
       Order.rating => switch (phase) {
           Phase.open => [_good, (a, b) => _first(a.facts.close, b.facts.close), _high],
@@ -76,13 +78,13 @@ List<Ipo> lanes(Iterable<Ipo> all) => sorted(all, [
 
 enum Happens { closes, opens, allotment, lists }
 
-/// From today on, what happens on which day.
-Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all) {
+/// From today on, what happens on which day. With [past] also the days before.
+Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all, {bool past = false}) {
   final t = today(), map = <String, Map<Happens, List<Ipo>>>{};
   for (final what in Happens.values) {
     for (final x in sorted(all, [_good, _high])) {
       final f = x.facts, d = switch (what) { Happens.closes => f.close, Happens.opens => f.open, Happens.allotment => f.allot, Happens.lists => f.list };
-      if (d.compareTo(t) >= 0) ((map[d] ??= {})[what] ??= []).add(x);
+      if (past || d.compareTo(t) >= 0) ((map[d] ??= {})[what] ??= []).add(x);
     }
   }
   return {for (final d in map.keys.toList()..sort()) d: map[d]!};
@@ -98,4 +100,10 @@ Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all) {
     due: sorted(closed.where((x) => x.due && !x.facts.out), [late, name]),
     coming: sorted(closed.where((x) => !x.due), [(a, b) => late(b, a), (a, b) => name(b, a)]),
   );
+}
+
+/// Announced allotments, the newest first: those of the last 24 hours, and those before.
+({List<Ipo> recent, List<Ipo> earlier}) announced(Iterable<Ipo> all) {
+  final out = sorted(allotments(all).out, [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
+  return (recent: out.where((x) => x.fresh).toList(), earlier: out.where((x) => !x.fresh).toList());
 }

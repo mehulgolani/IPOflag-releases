@@ -3,8 +3,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Handing a new version of the app to Android's installer, which always asks first -->
+    <!-- Handing a new version of the app to Android's installer. The person has to allow that once -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- No backups by Android: saved PANs stay on this phone unless the person adds them to their own Google backup -->
     <application
