@@ -282,7 +282,7 @@ class Tile extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level)),
-          SizedBox(width: big ? 8 : 6),
+          SizedBox(width: tight ? 8 : 10),
           Table(
               defaultColumnWidth: const IntrinsicColumnWidth(),
               defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
