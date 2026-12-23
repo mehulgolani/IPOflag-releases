@@ -13,10 +13,13 @@ UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
-def get(url, binary=False, tries=3):
+def get(url, binary=False, tries=3, post=None):
     for turn in range(tries):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            head = {'User-Agent': UA}
+            if post is not None:
+                head['Content-Type'] = 'application/json; charset=utf-8'
+            req = urllib.request.Request(url, headers=head, data=post)
             with urllib.request.urlopen(req, timeout=40) as r:
                 body = r.read()
             return body if binary else body.decode('utf-8', 'ignore')
@@ -143,6 +146,71 @@ def desk(d, text):
     return links[0] if links else DESK.get(whole(d.get('registrar_id')))
 
 
+def options(page):
+    """The companies in the list of a registrar's form"""
+    return [plain(x) for x in re.findall(r'(?is)<option[^>]*value="[^"]+"[^>]*>(.*?)(?=</?option|</select)', page)]
+
+
+def mufg():
+    said = json.loads(get('https://in.mpms.mufg.com/Initial_Offer/IPO.aspx/GetDetails', post=b'{}'))['d']
+    return re.findall(r'<companyname>(.*?)</companyname>', said)
+
+
+def kfin():
+    top = 'https://ipostatus.kfintech.com/'
+    code = get(top + re.search(r'src="\./(static/js/main[^"]+)"', get(top))[1])
+    return re.findall(r'"clientId":"[^"]*","name":"([^"]*)"', code)
+
+
+LISTS = {
+    'in.mpms.mufg.com': mufg,
+    'ipostatus.kfintech.com': kfin,
+    'ipo.bigshareonline.com': lambda: options(get(DESK[3])),
+    'www.skylinerta.com': lambda: options(get('https://www.skylinerta.com/ipo.php')),
+    'www.purvashare.com': lambda: options(get('https://www.purvashare.com/investor-service/ipo-query')),
+}
+
+
+def announced(hosts):
+    """A registrar adds an IPO to its list when the allotment is out, hours before the IPO websites say so.
+    Every registrar with its list, or without one when it can't be read right now."""
+    def ask(host):
+        try:
+            names = LISTS[host]()
+            if not names:
+                raise RuntimeError('an empty list')
+            return [words(n) for n in names if not re.search(r'\b(ncds?|rights?|buy ?back|bonds?)\b', n, re.I)]
+        except Exception as e:
+            print('registrar', host, e)
+    hosts = [h for h in LISTS if h in hosts]
+    with ThreadPoolExecutor(5) as pool:
+        return dict(zip(hosts, pool.map(ask, hosts)))
+
+
+def words(name):
+    """The same as in site/fill.js"""
+    name = re.sub(r'\b(limited|ltd|ipo|sme|the|private|pvt)\b', ' ', name.lower().replace('&', ' and '))
+    return re.sub(r'[^a-z0-9]+', ' ', name).strip()
+
+
+def listed(name, names):
+    want = words(name)
+    return any(w == want or w.startswith(want + ' ') or (len(w) > 5 and want.startswith(w + ' ')) for w in names)
+
+
+def settle(x, lists, before, today):
+    """Whether the allotment of this IPO is out. The registrar's own list counts most: the result can be checked from then on."""
+    names = lists.get((x['check'] or '//').split('/')[2])
+    if x['close'] >= today:
+        x['out'] = False
+    elif names is not None:
+        x['out'] = listed(x['name'], names)
+    elif before and before.get('out'):
+        x['out'] = True
+    if x['out'] and x['allot'] > today:
+        x['allot'] = today  # earlier than planned
+
+
 def one(row, seen):
     text = payload(get(IG + row['~urlrewrite_folder_name'].replace('/gmp/', '/ipo/', 1)))
     d = pick(text, 'ipoData')[0]
@@ -240,6 +308,9 @@ def main():
                     out.append(before)
     if live and failed > len(live) / 2:
         sys.exit('Most IPOs failed, keeping the earlier figures.')
+    lists = announced({x['check'].split('/')[2] for x in out if x['check'] and x['close'] < today})
+    for x in out:
+        settle(x, lists, old.get(x['id']), today)
     keep = {os.path.basename(x['logo']) for x in out if x['logo']}
     for f in os.listdir(os.path.join(ROOT, 'logos')):
         if f not in keep and not f.startswith('.'):

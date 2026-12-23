@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23T22:16+05:30",
+ "at": "2026-12-24T01:36+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -70,7 +70,23 @@
     "other": 0,
     "total": 0
    },
-   "reviews": [],
+   "reviews": [
+    {
+     "name": "Anand Rathi Share & Stock Brokers Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
+    },
+    {
+     "name": "SBICAP Securities Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_sbi-securities-ltd_ipo-note_subscribe.pdf"
+    },
+    {
+     "name": "Sushil Financial Services Pvt. Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_sushil-finance-ltd_ipo-note_subscribe.pdf"
+    }
+   ],
    "logo": "logos/1863.png",
    "gmp2": 18.0,
    "gmp2At": "2026-12-23T21:20"
@@ -254,9 +270,34 @@
    },
    "reviews": [
     {
+     "name": "Ajcon Global Services Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/ajcon-global-ltd_supreet-chemicals-ltd_subscribe.pdf"
+    },
+    {
+     "name": "Anand Rathi Share & Stock Brokers Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/supreet-chemicals-limited_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
+    },
+    {
+     "name": "BP Equities Pvt. Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/bp-equities_supreet-chemicals-ltd_subscribe.pdf"
+    },
+    {
      "name": "Capital Market",
      "view": "Neutral",
      "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=95832"
+    },
+    {
+     "name": "DRChoksey FinServ Pvt. Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/deven-choksey-finserv_supreet-chemicals-ltd_subscribe.pdf"
+    },
+    {
+     "name": "GEPL Capital Pvt. Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/gepl-ltd_supreet_chemicals_ltd_subscribe.pdf"
     },
     {
      "name": "SBICAP Securities Ltd.",
@@ -264,9 +305,19 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sbi-securities-ltd_supreet-chemicals-ltd_subscribe.pdf"
     },
     {
+     "name": "SMIFS Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/smifs-ltd_supreet-chemicals-ltd_subscribe.pdf"
+    },
+    {
      "name": "Sushil Financial Services Pvt. Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sushil-finance_supreet-chemicals-ltd_subscribe.pdf"
+    },
+    {
+     "name": "Ventura Securities Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/ventura-securities-_supreet-chemicals-ltd_subscribe.pdf"
     }
    ],
    "logo": "logos/1882.png",
@@ -490,6 +541,16 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sagardefenceltd_anand-rathi_subscribe-_iponote_181226_261218_153919.pdf"
     },
     {
+     "name": "Bajaj Financial Securities Ltd.",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/bajaj-broking-ltd_sagar-defence-engineering_non-rated.pdf"
+    },
+    {
+     "name": "BP Equities Pvt. Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/bp-equities_sagar-defence-engineering_subscribe.pdf"
+    },
+    {
      "name": "Canara Bank Securities Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sagar-defence-retail-sheet.pdf"
@@ -500,9 +561,29 @@
      "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=97893"
     },
     {
+     "name": "GEPL Capital Pvt. Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/gepl-ltd_sagar_defence_engineering_ltd_subscribe.pdf"
+    },
+    {
      "name": "Kantilal Chhaganlal Securities Pvt. Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/kc-securities-ipo-note-on-sagar-defence-engineering-ltd.pdf"
+    },
+    {
+     "name": "SBICAP Securities Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/sbi-securities-ltd_sagar-defence-engineering-ltd_subscribe.pdf"
+    },
+    {
+     "name": "SMC Global Securities Ltd.",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/smc-global_sagar-defence-engineering-ltd_neutral.pdf"
+    },
+    {
+     "name": "SMIFS Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/smifs-ltd_sagar-defence-engineering-ltd_subscribe.pdf"
     },
     {
      "name": "Sushil Financial Services Pvt. Ltd.",
@@ -513,6 +594,11 @@
      "name": "Swastika Investmart Ltd.",
      "view": "Neutral",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sagardefenceengineeringlimitediponote.pdf"
+    },
+    {
+     "name": "Ventura Securities Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/ventura-securities_sagar-defence-engineering-ltd_subscribe.pdf"
     }
    ],
    "logo": "logos/2387.png",
@@ -678,7 +764,7 @@
    "gmp": 0.0,
    "gmpAt": "2026-12-23T21:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-22T17:56",
     "rows": {
@@ -800,7 +886,7 @@
    "gmp": 271.0,
    "gmpAt": "2026-12-23T21:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-22T17:48",
     "rows": {
@@ -892,7 +978,7 @@
    "gmp": 28.0,
    "gmpAt": "2026-12-23T21:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-21T17:56",
     "rows": {
@@ -1143,7 +1229,7 @@
    "gmp": 0.0,
    "gmpAt": "2026-12-23T21:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-21T17:56",
     "rows": {
@@ -1214,7 +1300,7 @@
    "gmp": 6.5,
    "gmpAt": "2026-12-23T21:37",
    "check": "https://ipostatus.kfintech.com/",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-21T17:56",
     "rows": {
@@ -1272,250 +1358,6 @@
    ],
    "logo": "logos/2308.png",
    "gmp2": 7.0,
-   "gmp2At": "2026-12-22T19:06"
-  },
-  {
-   "id": 2374,
-   "name": "Svatantra Microfin",
-   "type": "Mainboard",
-   "open": "2026-12-16",
-   "close": "2026-12-18",
-   "allot": "2026-12-21",
-   "list": "2026-12-23",
-   "low": 104.0,
-   "price": 110.0,
-   "qty": 136,
-   "hni": 1904,
-   "big": 9112,
-   "size": 2115.0,
-   "gmp": 1.5,
-   "gmpAt": "2026-12-23T09:37",
-   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": true,
-   "sub": {
-    "at": "2026-12-18T17:55",
-    "rows": {
-     "qib": [
-      38234546,
-      204775744,
-      5.36
-     ],
-     "hni": [
-      28675909,
-      48308696,
-      1.68
-     ],
-     "big": [
-      19117273,
-      30776800,
-      1.61
-     ],
-     "small": [
-      9558636,
-      17531896,
-      1.83
-     ],
-     "retail": [
-      66910454,
-      76469264,
-      1.14
-     ],
-     "staff": [
-      1210000,
-      1620032,
-      1.34
-     ],
-     "total": [
-      135030909,
-      331173736,
-      2.45
-     ]
-    }
-   },
-   "share": {
-    "anchor": 57351817,
-    "qib": 38234545,
-    "hni": 28675909,
-    "big": 19117273,
-    "small": 9558636,
-    "retail": 66910454,
-    "staff": 1210000,
-    "holders": 0,
-    "maker": 0,
-    "other": 0,
-    "total": 192382725
-   },
-   "reviews": [
-    {
-     "name": "Anand Rathi Share & Stock Brokers Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantra-microfin-limited_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Arihant Capital Markets Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantra-microfin-limited_arihant-capital-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "BP Equities Pvt. Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantra-microfin-limited_bp-equities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Canara Bank Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantra-microfin-ltd-ipo-retail-sheet.pdf"
-    },
-    {
-     "name": "Capital Market",
-     "view": "Neutral",
-     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=73250"
-    },
-    {
-     "name": "Choice Equity Broking Pvt. Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantra-microfin-limited_choice-securities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "SMC Global Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantra-microfin-limited_smc-global-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Swastika Investmart Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantramicrofinlimitediponote.pdf"
-    },
-    {
-     "name": "Ventura Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/svatantra-microfin-limited_ventura-securities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Wiinance Financial Services Pvt Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/wiinance_svatantra_microfin_ipo_note_14122026.pdf"
-    }
-   ],
-   "logo": "logos/2374.png",
-   "gmp2": 1.0,
-   "gmp2At": "2026-12-22T19:15"
-  },
-  {
-   "id": 1814,
-   "name": "Sillverton Industries",
-   "type": "Mainboard",
-   "open": "2026-12-16",
-   "close": "2026-12-18",
-   "allot": "2026-12-21",
-   "list": "2026-12-23",
-   "low": 68.0,
-   "price": 72.0,
-   "qty": 208,
-   "hni": 2912,
-   "big": 13936,
-   "size": 425.0,
-   "gmp": 1.5,
-   "gmpAt": "2026-12-23T09:37",
-   "check": "https://ipo.bigshareonline.com/IPO_Status.html",
-   "out": true,
-   "sub": {
-    "at": "2026-12-18T17:55",
-    "rows": {
-     "qib": [
-      11805557,
-      38100400,
-      3.23
-     ],
-     "hni": [
-      8854167,
-      148312528,
-      16.75
-     ],
-     "big": [
-      5902778,
-      107232944,
-      18.17
-     ],
-     "small": [
-      2951389,
-      41079584,
-      13.92
-     ],
-     "retail": [
-      20659722,
-      130202384,
-      6.3
-     ],
-     "total": [
-      41319446,
-      316615312,
-      7.66
-     ]
-    }
-   },
-   "share": {
-    "anchor": 17708332,
-    "qib": 11805556,
-    "hni": 8854167,
-    "big": 5902777,
-    "small": 2951390,
-    "retail": 20659722,
-    "staff": 0,
-    "holders": 0,
-    "maker": 0,
-    "other": 0,
-    "total": 59027777
-   },
-   "reviews": [
-    {
-     "name": "Anand Rathi Share & Stock Brokers Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Arihant Capital Markets Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_arihant-capital-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "BP Equities Pvt. Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_bp-equities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Choice Equity Broking Pvt. Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_choice-securities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "SBICAP Securities Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_sbi-securities-ltd_ipo-note_neutral.pdf"
-    },
-    {
-     "name": "SMC Global Securities Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_smc-global-ltd_ipo-note_neutral.pdf"
-    },
-    {
-     "name": "SMIFS Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_smifs-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Ventura Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/sillverton-industries-limited_ventura-securities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Wiinance Financial Services Pvt Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/wiinance_sillverton_industries_ipo_note_14122026.pdf"
-    }
-   ],
-   "logo": "logos/1814.png",
-   "gmp2": 2.0,
    "gmp2At": "2026-12-22T19:06"
   }
  ]
