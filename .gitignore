@@ -4,3 +4,9 @@ build/
 local.properties
 *.jks
 *.keystore
+
+# Flutter
+.dart_tool/
+.flutter-plugins-dependencies
+.idea/
+*.iml

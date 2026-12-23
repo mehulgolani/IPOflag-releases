@@ -1,0 +1,208 @@
+/// The figures of an IPO and what they mean right now. site/app.js has the same rules, and a test compares the two.
+library;
+
+import 'when.dart';
+
+/// GMP in percent of the price: from here on an IPO is Must apply, Can apply or Risky. Below that it is Ignore.
+const mustAt = 50, canAt = 20, riskyAt = 2;
+
+enum Level {
+  ignore('Ignore'),
+  risky('Risky'),
+  can('Can apply'),
+  must('Must apply');
+
+  const Level(this.word);
+  final String word;
+}
+
+enum Phase {
+  open('Open'),
+  upcoming('Upcoming'),
+  closed('Closed');
+
+  const Phase(this.word);
+  final String word;
+}
+
+/// Shares on offer, shares asked for, and how many times over that is.
+typedef Bids = ({num offered, num asked, num times});
+typedef Review = ({String name, String view, String link});
+
+/// 14910 becomes 14,910 and 28169013 becomes 2,81,69,013. Paise only when there are any.
+String inr(num v) {
+  // Through paise, because 76.425 is a little less than that inside a computer and would become 76.42.
+  final s = v % 1 == 0 ? v.toStringAsFixed(0) : (double.parse((v * 100).toStringAsFixed(6)).round() / 100).toStringAsFixed(2);
+  final minus = s.startsWith('-');
+  final [whole, ...rest] = s.replaceFirst('-', '').split('.');
+  final cut = whole.length > 3 ? whole.length - 3 : 0;
+  final head = whole.substring(0, cut).replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},');
+  return '${minus ? '-' : ''}$head${cut > 0 ? ',' : ''}${whole.substring(cut)}${rest.isEmpty ? '' : '.${rest.first}'}';
+}
+
+String rs(num v) => '${v < 0 ? '−₹' : '₹'}${inr(v.abs())}';
+
+/// How often retail is subscribed gives the estimated chance of getting a lot: 2.03 times is 49%, 1 in 2.
+String odds(num times) {
+  if (times <= 1) return '100%, 1 in 1';
+  final c = 100 / times;
+  final one = times < 10 ? times.toStringAsFixed(1).replaceFirst('.0', '') : '${times.round()}';
+  return '${c < 1 ? c.toStringAsFixed(1) : c.round().clamp(0, 99)}%, 1 in $one';
+}
+
+/// One IPO as it came from the server.
+class Facts {
+  Facts.of(Map<String, dynamic> j)
+      : id = j['id'] as int,
+        name = j['name'] as String,
+        type = j['type'] as String,
+        open = _day(j['open']),
+        close = _day(j['close']),
+        allot = _day(j['allot']),
+        list = _day(j['list']),
+        low = j['low'] as num? ?? j['price'] as num,
+        price = j['price'] as num,
+        size = j['size'] as num? ?? 0,
+        qty = j['qty'] as int,
+        hni = j['hni'] as int? ?? 0,
+        big = j['big'] as int? ?? 0,
+        gmp1 = j['gmp'] as num?,
+        gmp2 = j['gmp2'] as num?,
+        out = j['out'] == true,
+        check = j['check'] as String?,
+        logo = j['logo'] as String?,
+        subAt = j['sub']?['at'] as String?,
+        bids = {
+          for (final MapEntry(:key, :value) in ((j['sub']?['rows'] ?? const <String, dynamic>{}) as Map<String, dynamic>).entries)
+            key: (offered: value[0] as num, asked: value[1] as num, times: value[2] as num),
+        },
+        share = {for (final MapEntry(:key, :value) in ((j['share'] ?? const <String, dynamic>{}) as Map<String, dynamic>).entries) key: value as int},
+        reviews = [
+          for (final v in (j['reviews'] ?? const []) as List) (name: '${v['name']}', view: '${v['view']}', link: '${v['link'] ?? ''}'),
+        ] {
+    if (price <= 0 || qty <= 0) throw const FormatException('no price');
+  }
+
+  static String _day(Object? d) => dayOf(at(d as String));
+
+  final int id, qty, hni, big;
+  final String name, type, open, close, allot, list;
+  final num low, price, size;
+  final num? gmp1, gmp2;
+  final bool out;
+  final String? check, logo, subAt;
+  final Map<String, Bids> bids;
+  final Map<String, int> share;
+  final List<Review> reviews;
+}
+
+/// An IPO as it stands right now.
+class Ipo {
+  Ipo(this.facts, {this.done = false}) {
+    final f = facts, t = today();
+    phase = f.open.compareTo(t) > 0
+        ? Phase.upcoming
+        : f.close.compareTo(t) > 0 || (f.close == t && !tooLate())
+            ? Phase.open
+            : Phase.closed;
+    last = phase == Phase.open && f.close == t;
+    // Two sites: the lower GMP counts. With only one of them, an IPO is Risky at best.
+    final sites = [?f.gmp1, ?f.gmp2]..sort();
+    final two = sites.length > 1, high = sites.isEmpty || sites.last < 0 ? 0 : sites.last / f.price * 100;
+    gmp = sites.firstOrNull;
+    raw = (gmp ?? 0) / f.price * 100;
+    level = two && raw >= mustAt
+        ? Level.must
+        : two && raw >= canAt
+            ? Level.can
+            : high >= riskyAt
+                ? Level.risky
+                : Level.ignore;
+    // Worth a warning: the sites are apart by 3% of the price or more, about ₹450 on a retail bid.
+    apart = two && high - raw >= 3 ? (sites.first, sites.last) : null;
+    lone = !two && level == Level.risky;
+  }
+
+  final Facts facts;
+
+  /// The person has applied for it.
+  final bool done;
+  late final Phase phase;
+  late final Level level;
+
+  /// Closes today, and there is still time.
+  late final bool last;
+  late final bool lone;
+  late final num? gmp;
+  late final num raw;
+  late final (num, num)? apart;
+
+  int get id => facts.id;
+  String get name => facts.name;
+  bool get sme => facts.type == 'SME';
+
+  /// Must and Can are good, and shown in the colour of the app.
+  bool get good => level.index > 1;
+
+  String get pct => gmp == null ? '–' : '${raw > 0 && raw < 1 ? '<1' : raw.floor()}%';
+  num get pay => facts.price * facts.qty;
+  int get earn => ((gmp ?? 0) * facts.qty + .5).floor();
+  Bids? get retail => facts.bids['retail'];
+  String get chance => phase == Phase.upcoming || facts.subAt == null ? 'Not open yet' : retail == null ? 'No retail part' : odds(retail!.times);
+  String get band => facts.low == facts.price ? rs(facts.price) : '${rs(facts.low)}–${inr(facts.price)}';
+  String get size => facts.size == 0 ? 'Not known' : '${rs(facts.size >= 100 ? facts.size.round() : facts.size)} Cr';
+  String get nearly => gmp == null ? 'Not known' : rs(facts.price + gmp!);
+
+  /// What happens next, without the kind of IPO.
+  String get next {
+    final f = facts, t = today();
+    return switch (phase) {
+      Phase.upcoming => 'Opens ${near(f.open)}',
+      Phase.open => last ? 'Closing today' : 'Closes ${near(f.close)}',
+      Phase.closed when f.list == t => 'Lists today',
+      Phase.closed when f.out && f.allot.compareTo(t) <= 0 => 'Allotment out',
+      Phase.closed when f.allot.compareTo(t) >= 0 => 'Allotment ${near(f.allot)}',
+      Phase.closed => 'Lists ${near(f.list)}',
+    };
+  }
+
+  /// The line under the name on a card.
+  String get when => done ? 'Applied. $next' : sme ? '$next, SME' : next;
+
+  /// The line under the name on its own page.
+  String get about {
+    final w = done ? 'Applied. $next' : next;
+    return '${facts.type}, ${w[0].toLowerCase()}${w.substring(1)}';
+  }
+
+  /// The registrar can be asked, or is about to say.
+  bool get due => facts.allot.compareTo(today()) <= 0;
+}
+
+/// Everything the server sent.
+class Figures {
+  Figures(this.at, this.all);
+
+  /// Throws a [FormatException] when it makes no sense. One odd IPO does not spoil the rest.
+  factory Figures.read(Object? j) {
+    if (j is! Map<String, dynamic> || j['at'] is! String || j['ipos'] is! List) throw const FormatException('not the figures');
+    final all = <Facts>[];
+    for (final x in j['ipos'] as List) {
+      try {
+        all.add(Facts.of(x as Map<String, dynamic>));
+      } catch (_) {/* a new kind of record, or a broken one */}
+    }
+    if (all.isEmpty && (j['ipos'] as List).isNotEmpty) throw const FormatException('no IPO makes sense');
+    hour(j['at'] as String);
+    return Figures(j['at'] as String, all);
+  }
+
+  final String at;
+  final List<Facts> all;
+
+  /// Bidding hours, yet the figures are over 90 minutes old. Or older than a day at any time.
+  bool get old {
+    final n = india(), age = n.difference(DateTime.parse('${at.substring(0, 16)}:00Z')).inSeconds / 60;
+    return age > 1500 || (n.weekday < 6 && n.hour >= 11 && n.hour < 18 && age > 90);
+  }
+}

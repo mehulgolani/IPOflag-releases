@@ -6,7 +6,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Decides which IPOs deserve a notification today. Same rating limits as site/app.js. */
+/** Decides which IPOs deserve a notification today. Same rating limits as lib/core/ipo.dart. */
 final class Rules {
     static final double MUST = 50, CAN = 20;
 

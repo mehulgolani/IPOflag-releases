@@ -1,0 +1,101 @@
+/// Which IPOs are shown where, and in what order.
+library;
+
+import 'ipo.dart';
+import 'when.dart';
+
+enum Order {
+  rating('Rating'),
+  gmp('GMP'),
+  closing('Closing date'),
+  earning('Earning'),
+  chance('Retail chance');
+
+  const Order(this.word);
+  final String word;
+  static Order named(Object? word) => values.firstWhere((o) => o.word == word, orElse: () => rating);
+}
+
+/// Says which of two IPOs comes first.
+typedef By = int Function(Ipo, Ipo);
+int _good(Ipo a, Ipo b) => b.level.index - a.level.index;
+int _high(Ipo a, Ipo b) => b.raw.compareTo(a.raw);
+int _first(String a, String b) => a.compareTo(b);
+
+/// Sorts by the first of these that tells two IPOs apart. Equal ones keep their places.
+List<Ipo> sorted(Iterable<Ipo> all, List<By> by) {
+  final list = all.indexed.toList();
+  list.sort((a, b) {
+    for (final f in by) {
+      final c = f(a.$2, b.$2);
+      if (c != 0) return c;
+    }
+    return a.$1 - b.$1;
+  });
+  return [for (final (_, x) in list) x];
+}
+
+/// One tab of the list.
+List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all.where((x) => x.phase == phase), switch (order) {
+      Order.gmp => [_high],
+      Order.closing => [(a, b) => _first(a.facts.close, b.facts.close), _high],
+      Order.earning => [(a, b) => b.earn - a.earn],
+      Order.chance => [(a, b) => (a.retail?.times ?? 1e9).compareTo(b.retail?.times ?? 1e9)],
+      Order.rating => switch (phase) {
+          Phase.open => [_good, (a, b) => _first(a.facts.close, b.facts.close), _high],
+          Phase.upcoming => [(a, b) => _first(a.facts.open, b.facts.open), _good, _high],
+          Phase.closed => [_good, (a, b) => _first(a.facts.list, b.facts.list), _high],
+        },
+    });
+
+/// The line on top of the list: a good IPO to look at now with [label] in front, or only words.
+typedef Headline = ({String label, Ipo? ipo});
+
+Headline headline(Iterable<Ipo> all, {required bool mainboard, required bool sme}) {
+  Ipo? top(Iterable<Ipo> l) => sorted(l.where((x) => x.level != Level.ignore && !x.done), [_good, _high]).firstOrNull;
+  final open = all.where((x) => x.phase == Phase.open), soon = all.where((x) => x.phase == Phase.upcoming);
+  final best = top(open);
+  if (best != null) return (label: 'Best open now', ipo: best);
+  if (open.any((x) => x.level != Level.ignore)) return (label: 'All good IPOs applied', ipo: null);
+  if (open.isNotEmpty) return (label: 'Nothing worth applying for today', ipo: null);
+  if (!mainboard && !sme) return (label: 'No IPOs shown', ipo: null);
+  final kind = mainboard == sme ? '' : sme ? 'SME ' : 'Mainboard ';
+  if (soon.isEmpty) return (label: 'No ${kind}IPO open now', ipo: null);
+  final first = soon.map((x) => x.facts.open).reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+  final next = top(soon.where((x) => x.facts.open == first));
+  return next == null ? (label: 'Next ${kind}IPO opens ${near(first)}', ipo: null) : (label: 'Opens ${near(first)}', ipo: next);
+}
+
+/// The timeline: still running first, then by closing day.
+List<Ipo> lanes(Iterable<Ipo> all) => sorted(all, [
+      (a, b) => (a.phase == Phase.closed ? 1 : 0) - (b.phase == Phase.closed ? 1 : 0),
+      (a, b) => _first(a.facts.close, b.facts.close),
+      _good,
+      _high,
+    ]);
+
+enum Happens { closes, opens, allotment, lists }
+
+/// From today on, what happens on which day.
+Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all) {
+  final t = today(), map = <String, Map<Happens, List<Ipo>>>{};
+  for (final what in Happens.values) {
+    for (final x in sorted(all, [_good, _high])) {
+      final f = x.facts, d = switch (what) { Happens.closes => f.close, Happens.opens => f.open, Happens.allotment => f.allot, Happens.lists => f.list };
+      if (d.compareTo(t) >= 0) ((map[d] ??= {})[what] ??= []).add(x);
+    }
+  }
+  return {for (final d in map.keys.toList()..sort()) d: map[d]!};
+}
+
+/// Closed IPOs whose allotment is out, due, or still to come.
+({List<Ipo> out, List<Ipo> due, List<Ipo> coming}) allotments(Iterable<Ipo> all) {
+  int name(Ipo a, Ipo b) => _first(a.name.toLowerCase(), b.name.toLowerCase());
+  int late(Ipo a, Ipo b) => _first(b.facts.allot, a.facts.allot);
+  final closed = all.where((x) => x.phase == Phase.closed);
+  return (
+    out: sorted(closed.where((x) => x.due && x.facts.out), [late, name]),
+    due: sorted(closed.where((x) => x.due && !x.facts.out), [late, name]),
+    coming: sorted(closed.where((x) => !x.due), [(a, b) => late(b, a), (a, b) => name(b, a)]),
+  );
+}

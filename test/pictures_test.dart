@@ -1,0 +1,101 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ipoflag/core/ipo.dart';
+import 'package:ipoflag/ui/parts.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'stand.dart';
+
+/// PICTURES=folder flutter test test/pictures_test.dart draws every screen into that folder.
+void main() {
+  final on = Platform.environment['PICTURES'] != null;
+  setUpAll(realFont);
+
+  void shot(String name, Future<void> Function(WidgetTester t) run) => testWidgets(name, (t) async {
+        await run(t);
+        for (var i = 0; i < 4; i++) {
+          await settle(t); // the logos come one step at a time
+        }
+        await picture(t, name);
+      }, skip: !on);
+  Future<void> tab(WidgetTester t, String name) async {
+    await t.tap(find.text(name).last);
+    await settle(t);
+  }
+
+  /// Makes the screen exactly as tall as the page that is open.
+  Future<void> whole(WidgetTester t) async {
+    final d = t.view.devicePixelRatio, wide = t.view.physicalSize.width;
+    t.view.physicalSize = Size(wide, 4000 * d);
+    await settle(t);
+    final page = t.getRect(find.byType(ListView).last), end = t.getRect(find.byType(Panel).last).bottom;
+    t.view.physicalSize = Size(wide, (4000 - page.bottom + end + 24) * d);
+    await settle(t);
+  }
+
+  shot('list', (t) => start(t));
+  shot('all', (t) async {
+    await start(t);
+    await tab(t, 'All');
+  });
+  shot('more', (t) async {
+    await start(t);
+    await t.tap(find.text('Closing today').first);
+  });
+  shot('dark', (t) => start(t, saved: {'look': {'theme': 'Dark', 'color': 'Green'}}));
+  shot('in', (t) async {
+    await start(t);
+    await t.tap(find.text('Best open now'));
+    await whole(t);
+  });
+  shot('inclosed', (t) async {
+    await start(t);
+    await tab(t, 'Allotment');
+    await t.tap(find.text('Carlsberg India'));
+    await whole(t);
+  });
+  shot('short', (t) async {
+    final all = await start(t);
+    all.phone.onGo!('#/ipo/${all.app.all.firstWhere((x) => x.phase == Phase.upcoming).id}');
+  });
+  shot('cal', (t) async {
+    await start(t);
+    await tab(t, 'Calendar');
+  });
+  shot('day', (t) async {
+    await start(t, saved: {'view': {'by': 'By day'}});
+    await tab(t, 'Calendar');
+  });
+  shot('allot', (t) async {
+    await start(t);
+    await tab(t, 'Allotment');
+  });
+  shot('set', (t) async {
+    await start(t, saved: {'pans': people});
+    await tab(t, 'Settings');
+  });
+  for (final (name, row) in [('pans', 'Saved PANs'), ('rules', 'How ratings work'), ('backup', 'Google backup')]) {
+    shot(name, (t) async {
+      await start(t, saved: {'pans': people});
+      await tab(t, 'Settings');
+      await t.tap(find.text(row));
+    });
+  }
+  shot('pick', (t) async {
+    await start(t);
+    await t.tap(find.bySemanticsLabel('Filter and sort').first);
+  });
+  shot('list360', (t) => start(t, size: const Size(360, 780)));
+  shot('list320', (t) => start(t, size: const Size(320, 640)));
+  shot('up', (t) async {
+    await start(t);
+    await t.tap(find.textContaining('Upcoming'));
+  });
+  shot('closed', (t) async {
+    await start(t);
+    await t.tap(find.textContaining('Closed'));
+  });
+  shot('big', (t) => start(t, text: 1.6));
+  shot('wide', (t) => start(t, size: const Size(800, 1100)));
+}

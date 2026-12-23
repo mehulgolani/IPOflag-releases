@@ -1,11 +1,16 @@
 <resources>
     <color name="green">#0A7A4E</color>
-    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- While the app starts, before Flutter draws. The dark one is used once the person has chosen the dark theme -->
+    <style name="Launch" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:colorAccent">@color/green</item>
-        <item name="android:statusBarColor">@android:color/white</item>
-        <item name="android:navigationBarColor">@android:color/white</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+    </style>
+    <style name="LaunchDark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1C1F22</item>
+        <item name="android:colorAccent">@color/green</item>
     </style>
 </resources>

@@ -1,0 +1,14 @@
+<resources>
+    <style name="Launch" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowSplashScreenBackground">@android:color/white</item>
+        <item name="android:colorAccent">@color/green</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="LaunchDark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1C1F22</item>
+        <item name="android:windowSplashScreenBackground">#1C1F22</item>
+        <item name="android:colorAccent">@color/green</item>
+    </style>
+</resources>

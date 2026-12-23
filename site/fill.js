@@ -6,7 +6,7 @@ function fillForm(pan, ipo) {
   const want = words(ipo), same = (s) => { const w = words(s); return w === want || w.startsWith(want + ' ') || (w.length > 5 && want.startsWith(w + ' ')); };
   const $ = (q) => document.querySelector(q), seen = (e) => e && e.getClientRects().length > 0;
   const type = (e, v) => { Object.getOwnPropertyDescriptor(e.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set.call(e, v); for (const n of ['input', 'change']) e.dispatchEvent(new Event(n, { bubbles: true })); };
-  const at = window.ipoFlag ??= { step: 0, tries: 0, picked: 0 };
+  const at = window.ipoFlag || (window.ipoFlag = { step: 0, tries: 0, picked: 0 });
   /* true = picked, false = not in the list, null = the list hasn't loaded yet */
   const pick = (e) => {
     const all = e ? [...e.options].filter((o) => o.value && o.value !== '0' && !/select|choose/i.test(o.text)) : [];
