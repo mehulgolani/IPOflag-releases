@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # The 30-minute refresh is started by clock.yml
+    # The refresh every 15 minutes is started by clock.yml
     # 7:53 am and 9:53 pm India time, every day, for GMP and new IPOs
     - cron: '23 2,16 * * *'
 permissions:
