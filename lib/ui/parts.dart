@@ -549,7 +549,7 @@ class Sheet extends StatelessWidget {
 
 /// A row in the settings: a sign, a name, a few words, and what is at its end.
 class Option extends StatelessWidget {
-  const Option(this.name, {super.key, this.sign, this.more, this.end, this.onTap, this.first = false, this.color, this.toggled});
+  const Option(this.name, {super.key, this.sign, this.more, this.end, this.onTap, this.first = false, this.color, this.toggled, this.still = false});
   final String name;
   final Sign? sign;
   final String? more;
@@ -558,6 +558,9 @@ class Option extends StatelessWidget {
   final bool first;
   final Color? color;
   final bool? toggled;
+
+  /// No grey behind the row while it is pressed: the button at its end shows the press instead. A switch does that by moving.
+  final bool still;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
@@ -566,6 +569,8 @@ class Option extends StatelessWidget {
       toggled: toggled,
       child: InkWell(
         onTap: onTap,
+        splashFactory: still || toggled != null ? NoSplash.splashFactory : null,
+        highlightColor: still || toggled != null ? Colors.transparent : null,
         child: Container(
           constraints: const BoxConstraints(minHeight: 62),
           padding: const EdgeInsets.symmetric(vertical: 10),
