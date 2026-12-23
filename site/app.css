@@ -16,18 +16,17 @@ a{color:inherit}
 svg{flex:none}
 .wait{padding:60px 20px;text-align:center;color:var(--dim)}
 .wrap{max-width:1160px;margin:0 auto;padding-left:20px;padding-right:20px}
-.top{background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 0 14px}
-.stamp{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--dim)}
-.stamp button{min-height:44px;margin:-6px 0;font-weight:500;color:var(--a)}
-.top h1{margin-top:18px;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 0 6px}
+.top h1{margin-top:8px;font-size:clamp(18px,5.6vw,22px);line-height:28px;font-weight:600;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .warn{margin-top:14px;padding:10px 14px;border-radius:14px;background:var(--ws);font-size:13px;line-height:18px}
-.tabs{display:flex;gap:4px;margin:16px 0 0 -4px}
-.tabs button{min-height:44px;padding:0 13px;border-radius:22px;font-weight:500;white-space:nowrap;color:var(--mid)}
-.tabs button[aria-pressed=true]{background:var(--a);color:var(--on)}
-.tabs span{margin-left:5px;font-size:12px;font-weight:400}
-.ticks{display:flex;gap:22px;margin:10px 0 -8px}
+.tabs{display:flex;margin-top:10px;padding:3px;border-radius:16px;background:var(--soft)}
+.tabs button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;border-radius:13px;font-weight:500;white-space:nowrap;color:var(--mid)}
+.tabs button[aria-pressed=true]{background:var(--a);color:var(--on);font-weight:600}
+.tabs span{min-width:20px;padding:0 5px;border-radius:10px;font-size:12px;line-height:20px;font-weight:600;background:var(--card);color:var(--mid)}
+.tabs button[aria-pressed=true] span{color:var(--a)}
+.ticks{display:flex;gap:18px}
 .ticks button{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:500}
-.sec{padding-top:26px}
+.sec{padding-top:12px}
 .sechead{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:6px}
 .sechead h2{font-size:16px;line-height:22px;font-weight:600;letter-spacing:-.01em}
 .sechead span{margin-left:8px;font-size:13px;font-weight:500;letter-spacing:0;color:var(--wt)}
@@ -85,16 +84,19 @@ svg{flex:none}
 .rules p{margin-top:18px;font-size:12px;line-height:18px;color:var(--dim)}
 .none{padding:40px 0;font-size:16px}
 .brand{display:flex;align-items:center;justify-content:space-between}
-.brand strong{font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.03em}.brand strong span{color:var(--a)}
-.brand nav{display:flex;margin-right:-12px}.brand a{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mid)}.brand svg{width:21px;height:21px}
-.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;border-radius:18px;background:var(--bg);overflow:hidden}
-.now>*{display:block;padding:12px 6px 12px 14px;font-size:12px;line-height:16px;text-align:left;text-decoration:none;color:var(--dim)}
-.now>*+*{border-left:1px solid var(--line)}
-.now b{display:block;margin-bottom:1px;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
-.now .hot{background:#ffb31a;color:black}.now .hot b{color:black}
+.brand strong{display:block;font-size:18px;line-height:22px;font-weight:700;letter-spacing:-.03em}.brand strong span{color:var(--a)}.brand small{display:block;font-size:12px;line-height:16px;color:var(--dim)}
+.brand nav{display:flex;margin-right:-12px}.brand nav>*{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mid)}.brand svg{width:21px;height:21px}
+.now{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.now a{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:14px;font-size:13px;line-height:28px;font-weight:500;text-decoration:none;white-space:nowrap;background:var(--as);color:var(--at)}
+.now a::after{content:"";position:absolute;inset:-8px -3px}.now a:active{opacity:.7}
+.dayrow{scroll-margin-top:12px}
+
+.now b{font-weight:700}
+.now .hot{background:#ffb31a;color:black}
 .pickrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.sort{display:flex;align-items:center;gap:6px;margin:10px 0 -8px;font-size:13px;color:var(--dim)}
-.sort select{font:500 14px/20px Inter,system-ui,sans-serif;color:var(--ink);background:none;border:0;min-height:44px;max-width:116px}
+.sort{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 13px 0 10px;border-radius:18px;border:1px solid var(--line);font-size:13px;font-weight:500;white-space:nowrap;color:var(--ink)}
+.sort svg{color:var(--dim)}.sort:focus-within{outline:2px solid var(--a);outline-offset:2px}
+.sort select{position:absolute;inset:-5px 0;width:100%;height:46px;opacity:0;cursor:pointer;font-size:16px}
 .dayrow{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 14px}
 .card.dayrow h2{font-size:13px;line-height:18px;font-weight:500;letter-spacing:0;color:var(--dim)}
 .dayrow h2 b{display:block;font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
@@ -141,7 +143,7 @@ form .bad{margin:8px 0;min-height:20px;font-size:13px;color:var(--r)}form .mark{
 .looks button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:16px;border:1px solid var(--line);font-weight:500}
 .looks button[aria-checked=true]{border:2px solid var(--a);padding:0 13px;font-weight:600}
 .looks i{width:22px;height:22px;border-radius:50%}
-@media(max-width:374px){.sort span{display:none}.sort select{max-width:92px}}
+@media(max-width:374px){.tabs button{padding:0 4px;gap:4px;font-size:13px}.now{gap:4px}.now a{font-size:12px;padding:0 6px;gap:3px;letter-spacing:-.02em}.pickrow .ticks{gap:10px}.pickrow .ticks button{gap:6px;font-size:13px}}
 /* inside screen */
 .allot a.mark{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:16px;text-decoration:none}
 .dates .dot i{right:0}
@@ -177,4 +179,6 @@ tr.part>*{color:var(--dim);font-weight:400}tr.part th{padding-left:12px}tr.part 
 .foot{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .foot>div{display:flex;gap:8px;padding:12px 20px 16px}
 .foot .mark,.foot .bell{min-height:50px}.foot .bell{width:50px;height:50px}.foot .bell.wide{width:auto}
-@media (max-width:374px){.face .nums,.more .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{grid-template-columns:repeat(3,minmax(0,1fr))}.band{padding:13px 18px}.tabs button{padding:0 9px}.in{padding-left:12px;padding-right:12px}.card{padding-left:16px;padding-right:16px}table,.in .nums .v{font-size:12px}thead th{font-size:11px}}
+@media (max-width:374px){.face .nums,.more .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{grid-template-columns:repeat(3,minmax(0,1fr))}.band{padding:13px 18px}.in{padding-left:12px;padding-right:12px}.card{padding-left:16px;padding-right:16px}table,.in .nums .v{font-size:12px}thead th{font-size:11px}}
+
+@media (prefers-reduced-motion:no-preference){.turn svg{animation:turn .8s linear infinite}}@keyframes turn{to{transform:rotate(1turn)}}
