@@ -80,12 +80,12 @@ function shape(r) {
   const done = !!applied[r.id], retail = r.sub?.rows.retail, last = phase === 'Open' && r.close === t;
   let when = phase === 'Upcoming' ? 'Opens ' + near(r.open)
     : phase === 'Open' ? (last ? 'Closing today' : 'Closes ' + near(r.close))
-    : r.out && r.allot <= t ? 'Allotment out' : r.allot === t ? 'Allotment today' : r.allot > t ? 'Allotment ' + near(r.allot) : 'Lists ' + near(r.list);
+    : r.list === t ? 'Lists today' : r.out && r.allot <= t ? 'Allotment out' : r.allot === t ? 'Allotment today' : r.allot > t ? 'Allotment ' + near(r.allot) : 'Lists ' + near(r.list);
   if (done) when = 'Applied. ' + when;
   if (r.type === 'SME' && !done) when += ', SME';
   return { ...r, gmp, ig: r.gmp, hint, phase, level, done, last, when,
     pct: gmp == null ? '–' : (raw > 0 && raw < 1 ? '<1' : Math.floor(raw)) + '%', raw,
-    pill: last && !done ? 'pill last' : done || (phase === 'Closed' && (r.allot === t || r.list === t)) ? 'pill' : '',
+    pill: last && !done ? 'pill last' : done || (phase === 'Closed' && (r.allot === t || r.list === t || (r.out && r.allot <= t))) ? 'pill' : '',
     rank: { must: 3, can: 2, risky: 1, ignore: 0 }[level], pay: r.price * r.qty, earn: Math.round((gmp || 0) * r.qty),
     chance: phase === 'Upcoming' || !r.sub ? 'Not open yet' : retail ? odds(retail[2]) : 'No retail part' };
 }
