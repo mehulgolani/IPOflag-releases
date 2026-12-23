@@ -39,6 +39,12 @@ jobs:
           git add -A site
           git diff --cached --quiet || git commit -m 'Update figures'
           git push || echo 'Not saved this time, the site still gets the new figures.'
+      # Phones may keep files for 10 minutes. A changed app gets new addresses, so nobody is left with old or mixed files
+      - name: Name this version
+        run: |
+          v=$(cat site/index.html site/*.js site/*.css | sha256sum | cut -c1-8)
+          sed -i -E "s/\"([a-z]+\.(js|css))\"/\"\1?v=$v\"/" site/index.html site/privacy.html
+          grep -q "app.js?v=$v" site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

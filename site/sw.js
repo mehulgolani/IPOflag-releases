@@ -6,7 +6,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   const key = url.origin + url.pathname;
-  e.respondWith(fetch(e.request).then(async (res) => {
+  /* The page names the version of the other files, so the phone's own copy of it is never used without asking the site */
+  const ask = e.request.mode === 'navigate' ? new Request(e.request, { cache: 'no-cache' }) : e.request;
+  e.respondWith(fetch(ask).then(async (res) => {
     if (res.ok) (await caches.open(BOX)).put(key, res.clone());
     return res;
   }).catch(async () => {

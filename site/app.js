@@ -13,8 +13,10 @@ let bells = load('bells'), order = load('order').by || 'Rating';
 /* The newest Android app. Raise both when a new APK is put on the site (versionCode and versionName) */
 const NEWEST = 6, NEWNAME = '1.5';
 const mineIs = phone ? (phone.version ? phone.version() : 1) : 0, old = mineIs > 0 && mineIs < NEWEST;
-/* Version 1.0 can't update itself, so there the file opens in the browser */
-const fetchApp = () => phone.update ? 'href="#" data-do="update" data-id="update"' : 'href="https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk"';
+/* Version 1.0 can't update itself, so there the file opens in the browser. Later versions offer that too once Update was tapped, in case the phone blocks it */
+const FILE = 'href="https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk"';
+const fetchApp = () => phone.update ? 'href="#" data-do="update" data-id="update"' : FILE;
+let updating = false;
 /* With reminders off, the phone is told there is nothing to remind about */
 let remindOn = load('remind').off !== true;
 const tell = () => phone?.sync(JSON.stringify(remindOn ? { applied, kinds, bells } : { applied: {}, kinds: { Mainboard: false, SME: false }, bells: {} }));
@@ -181,7 +183,7 @@ const settings = () => `${title('Settings')}
 <main class="in"><section class="card"><h2>Theme</h2><div class="sw" role="group" aria-label="Theme">${['Light', 'Dark'].map((k) => `<button data-do="theme" data-id="${k}" aria-pressed="${k === (look.theme || 'Light')}">${k}</button>`).join('')}</div>
 <div class="looks" role="radiogroup" aria-label="Colour">${Object.entries(COLORS).map(([k, c]) => `<button role="radio" data-do="color" data-id="${k}" aria-checked="${k === (look.color || 'Green')}"><i style="background:${c}"></i>${k}</button>`).join('')}</div></section>
 <section class="card"><ul class="opts">${phone ? `<li><button class="opt" role="switch" data-do="remind" data-id="remind" aria-checked="${remindOn}">${I.bell}<span>Daily reminder<small>About 10 am on weekdays</small></span><i class="flip"></i></button></li>` : ''}
-${old ? `<li><a class="opt" ${fetchApp()}>${I.down}<span>App update<small>Version ${NEWNAME} is ready</small></span><b class="get">Update</b></a></li>` : mineIs ? `<li><div class="opt">${I.down}<span>App update<small>Version ${NEWNAME}, you have the newest</small></span></div></li>` : ''}
+${old ? `<li><a class="opt" ${fetchApp()}>${I.down}<span>App update<small>${updating ? 'Downloading. Android will ask you to install it' : `Version ${NEWNAME} is ready`}</small></span><b class="get">Update</b></a></li>${updating ? row(I.down, 'Didn’t work?', FILE, 'Get it in your browser instead') : ''}` : mineIs ? `<li><div class="opt">${I.down}<span>App update<small>Version ${NEWNAME}, you have the newest</small></span></div></li>` : ''}
 ${row(I.id, 'Saved PANs', 'href="#/pans"', people().length ? `${people().length} saved on this phone` : 'For checking allotment')}
 ${phone?.cloud ? row(I.cloud, 'Google backup', 'href="#/backup"', found ? 'Needs your choice' : cloud.on ? SAY[cloudNote] ? 'Last backup didn’t work' : cloud.at ? `Saved ${when(cloud.at)}` : 'On' : 'Sign in to save your data') : ''}
 ${row(I.info, 'How ratings work', 'href="#/rules"')}
@@ -325,6 +327,19 @@ async function pull() {
   } catch { failed = true; }
   if (!['#/pans', '#/backup'].includes(location.hash) || !app.querySelector('form')) draw(); // keep what is being typed
 }
+/* A phone can keep an older copy of the app. The published page names the newest one (app.js?v=…, added by update.yml), so when the app
+   is opened or comes back it compares the two and loads itself again, unless something is open, being typed or being sent */
+const version = new URL(document.currentScript.src).search;
+async function renew() {
+  if (!version) return;
+  try {
+    const now = (await (await fetch('./', { cache: 'no-cache' })).text()).match(/app\.js(\?v=\w+)/)?.[1];
+    if (!now || now === version || sessionStorage.getItem('renewed') === now || busy || document.querySelector('dialog[open], #app form')) return;
+    sessionStorage.setItem('renewed', now); // once per version, so it can never go round in circles
+    location.reload();
+  } catch { /* offline */ }
+}
+const wake = () => { pull(); renew(); };
 
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-do]');
@@ -344,7 +359,7 @@ app.addEventListener('click', (e) => {
     else if (here) location.hash = to; else location.replace(to);
     return;
   }
-  if (act === 'update') { e.preventDefault(); phone.update(); return; }
+  if (act === 'update') { e.preventDefault(); phone.update(); updating = true; }
   if (act === 'tellall') { e.preventDefault(); const link = location.href.split('#')[0]; phone ? phone.share('IPO Flag', link) : navigator.share({ title: 'IPO Flag', url: link }).catch(() => {}); return; }
   if (act === 'remind') { remindOn = !remindOn; save('remind', { off: !remindOn }); }
   if (act === 'view') { view = id; save('view', { by: id }); }
@@ -356,7 +371,7 @@ app.addEventListener('click', (e) => {
   if (act === 'share') { const r = data.ipos.find((x) => x.id === Number(id)); phone ? phone.share(r.name + ' IPO', location.href) : navigator.share({ title: r.name + ' IPO', url: location.href }).catch(() => {}); return; }
   if (act === 'pick') { choices(); history.pushState({ pick: 1 }, ''); picker.showModal(); return; }
   if (act === 'reset') { kinds = { Mainboard: true, SME: true }; save('kinds', kinds); if (sorted()) { order = 'Rating'; save('order', { by: order }); } draw(); app.querySelector('.pickbtn').focus({ preventScroll: true }); return; }
-  if (act === 'reload') { b.classList.add('turn'); pull(); return; }
+  if (act === 'reload') { b.classList.add('turn'); wake(); return; }
   draw();
   app.querySelector(`[data-do="${act}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 });
@@ -402,8 +417,8 @@ let listed = location.hash.length < 3; // the IPO list is behind the current scr
 let deep = false; // true when an IPO was opened from the list
 addEventListener('scroll', () => { if (location.hash.length < 3) home = scrollY; }, { passive: true });
 addEventListener('hashchange', () => { const y = home; deep = location.hash.length > 2; if (!deep) listed = true; sure = note = ''; draw(); scrollTo(0, deep ? 0 : y); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 setInterval(() => { if (!document.hidden) pull(); }, 5 * 6e4);
 tell(); paint();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-addEventListener('DOMContentLoaded', pull); // after check.js and cloud.js
+addEventListener('DOMContentLoaded', wake); // after check.js and cloud.js
