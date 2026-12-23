@@ -116,6 +116,7 @@ class _DetailsPageState extends State<DetailsPage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(color: l.card, borderRadius: BorderRadius.circular(20)),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: l.rim)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           LogoBox(f),

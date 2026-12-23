@@ -77,7 +77,8 @@ class Updates extends ChangeNotifier {
     looking = true;
     said = '';
     notifyListeners();
-    final ok = await look();
+    // At least a moment, or the ring would only flicker
+    final (ok, _) = await (look(), Future<void>.delayed(const Duration(milliseconds: 600))).wait;
     looking = false;
     said = ok ? 'Checked just now' : 'Couldn’t check. No internet?';
     notifyListeners();

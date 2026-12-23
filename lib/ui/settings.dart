@@ -126,10 +126,12 @@ class _Update extends StatelessWidget {
   const _Update();
   @override
   Widget build(BuildContext context) {
-    final u = UpdateScope.of(context), l = Look.of(context);
+    final u = UpdateScope.of(context), l = Look.of(context), wait = u.looking || u.busy;
+    final tap = u.step == Stand.newest ? u.check : u.busy ? null : u.start;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Option(
         'App update',
+        still: true,
         sign: Sign.down,
         more: switch (u.step) {
           Stand.newest => u.said.isEmpty ? 'Version ${u.mine}, the newest' : 'Version ${u.mine}. ${u.said}',
@@ -140,19 +142,33 @@ class _Update extends StatelessWidget {
           Stand.fetched => 'Downloaded. Tap Install to finish',
           Stand.stuck => u.trouble,
         },
-        onTap: u.step == Stand.newest ? u.check : u.busy ? null : u.start,
-        end: u.looking || u.busy
-            ? SizedBox.square(dimension: 24, child: CircularProgressIndicator(value: u.step == Stand.fetching ? u.part : null, strokeWidth: 3, color: l.own, backgroundColor: l.line))
-            : Container(
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: u.there ? l.own : l.ownSoft, borderRadius: BorderRadius.circular(18)),
-                child: Text(
-                  switch (u.step) { Stand.newest => 'Check', Stand.fetched => 'Install', Stand.stuck => 'Try again', _ => 'Update' },
-                  style: txt(14, 20, w: 500, color: u.there ? l.onOwn : l.ownInk),
+        onTap: tap,
+        // The button keeps its place while the ring turns, so that nothing in the row moves.
+        end: Stack(alignment: Alignment.center, children: [
+          Visibility.maintain(
+            visible: !wait,
+            child: Material(
+              color: u.there ? l.own : l.ownSoft,
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: wait ? null : tap,
+                excludeFromSemantics: true,
+                highlightColor: l.press,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  child: Text(
+                    switch (u.step) { Stand.newest => 'Check', Stand.fetched => 'Install', Stand.stuck => 'Try again', _ => 'Update' },
+                    style: txt(14, 20, w: 500, color: u.there ? l.onOwn : l.ownInk),
+                  ),
                 ),
               ),
+            ),
+          ),
+          if (wait) SizedBox.square(dimension: 24, child: CircularProgressIndicator(value: u.step == Stand.fetching ? u.part : null, strokeWidth: 3, color: l.own, backgroundColor: l.line)),
+        ]),
       ),
       if (u.there && u.tried && !u.busy)
         Option('Didn’t work?', sign: Sign.down, more: 'Get it in your browser instead', onTap: () => launchUrl(Updates.page, mode: LaunchMode.externalApplication)),

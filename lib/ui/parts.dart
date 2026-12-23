@@ -30,7 +30,29 @@ class Tap extends StatelessWidget {
         expanded: expanded,
         excludeSemantics: label != null,
         onTap: label == null ? null : onTap,
-        child: Material(type: MaterialType.transparency, child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(radius), child: child)),
+        child: Material(type: MaterialType.transparency, child: Fading(onTap: onTap, radius: radius, child: child)),
+      );
+}
+
+/// Something without a colour of its own that fades a little while a finger is on it.
+class Fading extends StatefulWidget {
+  const Fading({super.key, required this.onTap, required this.child, this.radius = 0, this.still = false});
+  final VoidCallback? onTap;
+  final Widget child;
+  final double radius;
+  final bool still;
+  @override
+  State<Fading> createState() => _FadingState();
+}
+
+class _FadingState extends State<Fading> {
+  bool _down = false;
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: widget.onTap,
+        onHighlightChanged: widget.still ? null : (v) => mounted ? setState(() => _down = v) : null,
+        borderRadius: BorderRadius.circular(widget.radius),
+        child: AnimatedOpacity(opacity: _down ? .5 : 1, duration: const Duration(milliseconds: 90), child: widget.child),
       );
 }
 
@@ -96,6 +118,7 @@ class Pill extends StatelessWidget {
         toggled: on,
         child: InkWell(
           onTap: onTap,
+          highlightColor: l.press,
           child: Container(
             constraints: BoxConstraints(minHeight: high),
             alignment: Alignment.center,
@@ -139,7 +162,7 @@ class Bell extends StatelessWidget {
           color: on ? l.ownSoft : l.soft,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(onTap: tap, child: SizedBox.square(dimension: high, child: Center(child: Draw(Sign.bell, color: on ? l.ownInk : l.ink, fill: on)))),
+          child: InkWell(onTap: tap, highlightColor: l.press, child: SizedBox.square(dimension: high, child: Center(child: Draw(Sign.bell, color: on ? l.ownInk : l.ink, fill: on)))),
         ),
       ),
     );
@@ -257,7 +280,7 @@ class Mark extends StatelessWidget {
       width: 4,
       height: high,
       child: Column(spacing: 2, children: [
-        for (var k = 3; k >= 0; k--) Expanded(child: DecoratedBox(decoration: BoxDecoration(color: k > level.index ? l.track : l.tone(level), borderRadius: BorderRadius.circular(1.5)), child: const SizedBox.expand())),
+        for (var k = 3; k >= 0; k--) Expanded(child: DecoratedBox(decoration: BoxDecoration(color: k > level.index ? l.track : l.bar(level), borderRadius: BorderRadius.circular(1.5)), child: const SizedBox.expand())),
       ]),
     );
   }
@@ -441,7 +464,7 @@ class Panel extends StatelessWidget {
     final l = Look.of(context), narrow = MediaQuery.sizeOf(context).width < 375;
     return Material(
       color: l.card,
-      borderRadius: BorderRadius.circular(24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: l.rim)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: narrow ? padding.copyWith(left: padding.left - 8, right: padding.right - 8) : padding,
@@ -549,7 +572,7 @@ class Sheet extends StatelessWidget {
 
 /// A row in the settings: a sign, a name, a few words, and what is at its end.
 class Option extends StatelessWidget {
-  const Option(this.name, {super.key, this.sign, this.more, this.end, this.onTap, this.first = false, this.color, this.toggled});
+  const Option(this.name, {super.key, this.sign, this.more, this.end, this.onTap, this.first = false, this.color, this.toggled, this.still = false});
   final String name;
   final Sign? sign;
   final String? more;
@@ -558,14 +581,18 @@ class Option extends StatelessWidget {
   final bool first;
   final Color? color;
   final bool? toggled;
+
+  /// The row stays as it is while it is pressed: the button at its end shows the press instead. A switch does that by moving.
+  final bool still;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
     return Semantics(
       button: onTap != null && toggled == null,
       toggled: toggled,
-      child: InkWell(
+      child: Fading(
         onTap: onTap,
+        still: still || toggled != null,
         child: Container(
           constraints: const BoxConstraints(minHeight: 62),
           padding: const EdgeInsets.symmetric(vertical: 10),
