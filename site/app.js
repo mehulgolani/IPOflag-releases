@@ -91,15 +91,19 @@ function shape(r) {
 }
 
 const logo = (r) => r.logo ? `<span class="logo pic"><img src="${esc(r.logo)}" alt=""></span>` : `<span class="logo" aria-hidden="true">${esc(r.name.split(' ').slice(0, 2).map((w) => w[0]).join(''))}</span>`;
-const band = (r) => `<span class="band ${r.level}"><span>${I[r.level]}${WORD[r.level]}${r.hint ? `<small>${r.hint}</small>` : ''}</span><span class="gmp"><small>GMP</small>${r.pct}</span></span>`;
+/* The colour of this box is the rating: dark green must, light green can, amber risky, red ignore */
+const tile = (r) => `<span class="tile ${r.level}"><span class="sr">${WORD[r.level]}. </span><span class="gmp"><small>GMP</small>${r.pct}</span>${r.gmp == null ? '' : `<span class="ap">approx ${I.note}<b>${rs(r.earn)}</b></span>`}</span>`;
 const kv = (k, v) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`;
-const hue = (r) => `style="--hue:var(--${r.rank > 1 ? 'g' : 'mid'})"`;
 function steps(list) {
   const t = today();
   return list.map(([name, from, to, text], k) => {
     const next = list[k + 1];
     return `<span><span class="dot ${to < t ? 'done' : from <= t ? 'on' : ''} ${next && next[1] <= t ? 'go' : ''}" aria-hidden="true">${next ? '<i></i>' : ''}<b></b></span><span class="k">${name}</span><span class="v">${text || day(from)}</span></span>`;
   }).join('');
+}
+function upright(list) {
+  const t = today();
+  return list.map(([name, from, to, text], k) => `<span class="${to < t ? 'done' : from <= t ? 'on' : ''}${list[k + 1] && list[k + 1][1] <= t ? ' go' : ''}"><i aria-hidden="true"></i><span class="k">${name}</span><span class="v">${text || day(from)}</span></span>`).join('');
 }
 function remind(r, wide) {
   const soon = r.phase === 'Upcoming', d = (soon ? r.open : r.close).replace(/-/g, '');
@@ -112,11 +116,10 @@ const mark = (r) => `<button class="mark ${r.rank > 1 ? 'good' : ''}" data-do="m
 
 function card(r, on) {
   const s = r.sub?.rows, x = (k) => s?.[k] ? s[k][2].toFixed(s[k][2] >= 100 ? 0 : 2) + 'x' : '–';
-  return `<article class="ipo"><button class="face" data-do="flip" data-id="${r.id}" aria-expanded="${on}">${band(r)}
-<span class="who">${logo(r)}<span><span class="name">${esc(r.name)}</span><span class="when ${r.pill}">${r.last && !r.done ? I.clock : ''}${r.when}</span></span></span>
-<span class="g3 tl" ${hue(r)}>${steps([['Apply', r.open, r.close, span(r.open, r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</span>
-<span class="g3 nums">${kv('Price', r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price))}${kv('Issue size', rs(r.size) + ' Cr')}${kv('Retail chance', r.chance)}</span>
-<span class="earn ${r.earn > 0 ? '' : 'nil'}">${I.note}<span>Approx. earning</span><strong>${r.earn > 0 ? '+' : ''}${rs(r.earn)}</strong></span></button>
+  return `<article class="ipo"><button class="face" data-do="flip" data-id="${r.id}" aria-expanded="${on}">
+<span class="who">${logo(r)}<span class="id"><span class="name">${esc(r.name)}</span><span class="when ${r.pill}">${r.last && !r.done ? I.clock : ''}${r.when}</span></span>${tile(r)}</span>
+<span class="facts"><span class="vt">${upright([['Apply', r.open, r.close, span(r.open, r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</span>
+<span class="side">${[['Issue size', rs(r.size >= 100 ? Math.round(r.size) : r.size) + ' Cr'], ['Price', r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price)], ['<i>Retail </i>chance', r.chance]].map(([k, v]) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`).join('')}</span></span></button>
 ${on ? `<div class="more"><div class="line"></div>
 <div class="g3">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('May list near', r.gmp == null ? 'Not known' : rs(r.price + r.gmp))}${kv('InvestorGain', r.ig == null ? 'No GMP' : rs(r.ig) + ' GMP')}${kv('Alphave', r.gmp2 == null ? 'No GMP' : rs(r.gmp2) + ' GMP')}${kv('Type', r.type)}</div>
 <div class="line"></div>
@@ -158,7 +161,7 @@ function timeline() {
   const from = all.reduce((m, r) => r.open < m ? r.open : m, t), to = all.reduce((m, r) => r.list > m ? r.list : m, t);
   const x = (d) => days(from, d) * W, dates = Array.from({ length: Math.max(days(from, to) + 1, 12) }, (_, k) => new Date(+at(from) + k * 864e5).toISOString().slice(0, 10));
   return `<section class="card time"><div class="scroll" tabindex="0" aria-label="Timeline, scroll sideways for more days"><div class="track" style="width:${dates.length * W}px"><div class="today" style="left:${x(t)}px"></div><div class="cols" aria-hidden="true">${dates.map((d, k) => `<span class="${d === t ? 'cur' : [0, 6].includes(at(d).getUTCDay()) ? 'off' : ''}"><small>${k === 0 || d.endsWith('-01') ? fmt(d, { month: 'short' }).slice(0, 3) : fmt(d, { weekday: 'narrow' })}</small><b>${fmt(d, { day: 'numeric' })}</b></span>`).join('')}</div>
-${all.map((r) => `<a class="lane" href="#/ipo/${r.id}" aria-label="${esc(r.name)}, ${WORD[r.level]}. Bidding ${span(r.open, r.close)}, allotment ${day(r.allot)}, listing ${day(r.list)}"><span>${esc(r.name)}<small>${WORD[r.level]}</small></span><i class="rail" style="left:${x(r.close) + W / 2}px;width:${x(r.list) - x(r.close)}px"></i><i class="span ${r.level}" style="left:${x(r.open) + 4}px;width:${x(r.close) - x(r.open) + W - 8}px"></i><i class="al" style="left:${x(r.allot) + W / 2 - 6}px"></i><i class="li" style="left:${x(r.list) + W / 2 - 6}px"></i></a>`).join('')}</div></div></section>
+${all.map((r) => `<a class="lane" href="#/ipo/${r.id}" aria-label="${esc(r.name)}, ${WORD[r.level]}. Bidding ${span(r.open, r.close)}, allotment ${day(r.allot)}, listing ${day(r.list)}"><span>${esc(r.name)}<small>GMP ${r.pct}</small></span><i class="rail" style="left:${x(r.close) + W / 2}px;width:${x(r.list) - x(r.close)}px"></i><i class="span ${r.level}" style="left:${x(r.open) + 4}px;width:${x(r.close) - x(r.open) + W - 8}px"></i><i class="al" style="left:${x(r.allot) + W / 2 - 6}px"></i><i class="li" style="left:${x(r.list) + W / 2 - 6}px"></i></a>`).join('')}</div></div></section>
 <div class="legend"><span><i class="span"></i>Bidding, in rating colour</span><span><i class="al"></i>Allotment</span><span><i class="li"></i>Listing</span></div>`;
 }
 
@@ -183,7 +186,7 @@ ${row(I.info, 'How ratings work', 'href="#/rules"')}
 ${phone || navigator.share ? row(I.share, 'Share IPO Flag', 'href="#/settings" data-do="tellall" data-id="tellall"') : ''}
 ${!phone && /Android/.test(navigator.userAgent) ? row(I.down, 'Get the Android app', 'href="IPO-Flag.apk"', 'Adds a daily reminder') : ''}</ul></section>
 <div class="about"><img src="icons/192.png" alt="" width="64" height="64"><strong>IPO Flag</strong><small>Figures updated ${stamp(data.at)}</small></div></main>`;
-const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl><dt style="color:var(--g)">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:var(--gt)">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%, or only one site shows GMP</dd><dt style="color:var(--r)">Ignore</dt><dd>Under ${LOW}% on both sites</dd><dt>Approx. earning</dt><dd>Lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
+const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl>${[['must', `${MUST}% GMP or more`], ['can', `${CAN}% to under ${MUST}%`], ['risky', `${LOW}% to under ${CAN}%, or only one site shows GMP`], ['ignore', `Under ${LOW}% on both sites`]].map(([k, v]) => `<dt><i class="${k}"></i>${WORD[k]}</dt><dd>${v}</dd>`).join('')}<dt>Approx</dt><dd>What you may earn: the lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
 <p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></section></main>`;
 const sub = (t) => `<header class="bar"><div><button data-do="back" aria-label="Back">${I.back}</button><span>${t}</span><i></i></div></header>`;
 
@@ -227,9 +230,8 @@ function inside(r) {
   const tone = [['var(--g)', 'apply'], ['#9a9ea5', 'neutral or may apply'], ['var(--r)', 'avoid'], ['var(--track)', 'not rated']];
   const revs = r.reviews.map((v) => ({ ...v, t: kind(v.view) })).sort((a, b) => a.t - b.t), count = tone.map((_, k) => revs.filter((v) => v.t === k).length);
   return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>IPO details</span>${phone || navigator.share ? `<button data-do="share" data-id="${r.id}" aria-label="Share this IPO">${I.share}</button>` : '<i></i>'}</div></header>
-<main class="in"><section class="ipo">${band(r)}<div class="who" style="align-items:center">${logo(r)}<div><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div></div>
-<div class="g3 nums" style="padding:20px 24px 16px">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}</div>
-<div class="earn ${r.earn > 0 ? '' : 'nil'}">${I.note}<span>Approx. earning</span><strong>${r.earn > 0 ? '+' : ''}${rs(r.earn)}</strong></div></section>
+<main class="in"><section class="ipo"><div class="who">${logo(r)}<div class="id"><h1 class="name" style="font-size:20px;line-height:26px">${esc(r.name)}</h1><span class="when" style="margin:0">${r.type}, ${r.when.replace(/, SME$/, '').replace(/^[A-Z]/, (c) => c.toLowerCase())}</span></div>${tile(r)}</div>
+<div class="g3 nums" style="padding:18px 20px 20px">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('Retail chance', r.chance)}</div></section>
 ${allotment(r)}<section class="card"><h2>Key dates</h2><div class="g4 dates" style="margin-top:18px;--hue:var(--${r.rank > 1 ? 'g' : 'mid'})">${steps([[r.open > today() ? 'Opens' : 'Opened', r.open, r.open], [r.phase === 'Closed' ? 'Closed' : 'Closes', r.open, r.close, day(r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</div><p class="k" style="margin-top:16px">Allotment and listing dates can still change.</p></section>
 <section class="card"><div class="head"><h2>${r.phase === 'Closed' ? 'Final subscription' : 'Live subscription'}</h2>${s ? `<span class="k">Updated ${stamp(r.sub.at)}</span>` : ''}</div>
 ${s ? `<div class="big"><b>${s.total ? s.total[2].toFixed(2) + 'x' : '–'}</b>subscribed in total</div><div class="sw" role="group" aria-label="Show subscription by">${['Shares', '₹ crore'].map((c) => `<button data-do="cut" data-id="${c}" aria-pressed="${c === cut}">${c}</button>`).join('')}</div>
