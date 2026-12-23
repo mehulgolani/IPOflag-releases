@@ -55,8 +55,6 @@ svg{flex:none}
 .logo img{width:36px;height:36px;object-fit:contain}
 .name{display:block;font-size:16px;line-height:21px;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
 .when{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-size:13px;line-height:18px;color:var(--dim)}
-.when.last{margin-top:5px;padding:2px 9px;border-radius:11px;font-weight:600;background:var(--rs);color:var(--r)}
-.when svg{margin-left:-3px}
 .g3{display:grid;grid-template-columns:minmax(0,19fr) minmax(0,20fr) minmax(0,22fr);gap:14px 8px}
 .k{display:block;font-size:12px;line-height:16px;color:var(--dim)}
 .v{display:block;margin-top:3px;font-size:14px;line-height:18px;font-weight:500}
@@ -223,6 +221,7 @@ tr.part>*{color:var(--dim);font-weight:400}tr.part th{padding-left:12px}tr.part 
 .rules dt i{background:var(--tone);display:inline-block;width:14px;height:14px;margin-right:8px;border-radius:4px;vertical-align:-2px}
 .face .logo{width:40px;height:40px;border-radius:11px}.face .logo img{width:32px;height:32px}
 .face .name{font-size:14px;line-height:19px}.face .when{font-size:12px;line-height:17px;white-space:nowrap}.face .facts .k{font-size:11px}.face .facts .v{font-size:12px}.face .tile .gmp{font-size:17px}.face .tile .ap{font-size:11px}.face .tile .ap b{font-size:12px}
+.face .when.last{margin-top:4px;padding:1px 6px;border-radius:8px;font-size:10px;line-height:13px;font-weight:600;background:var(--rs);color:var(--r)}
 .facts .side .k::first-letter{text-transform:uppercase}
 @media (max-width:385px){.facts{gap:8px}.vt>span{gap:6px}.side>span{gap:6px}}
 @media (max-width:350px){.facts .k i{display:none}.who{gap:9px}}

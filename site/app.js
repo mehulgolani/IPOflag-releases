@@ -38,7 +38,6 @@ const I = {
   can: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.400"/><path d="M5.200 8.200l2 2 3.600-4"/></svg>',
   risky: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l6.400 11.500H1.600zM8 6.500v3.200M8 11.600v.1"/></svg>',
   ignore: '<svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 1.800v12.700" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/><path d="M3.500 2.300h9.700l-2.200 3.200 2.200 3.200H3.500z" fill="currentColor"/></svg>',
-  clock: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.300"/><path d="M8 4.500V8l2.300 1.500"/></svg>',
   bell: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 1.800a5 5 0 0 0-5 5v3.400L2.600 13h12.800L14 10.200V6.800a5 5 0 0 0-5-5zM7.200 15.600a2 2 0 0 0 3.600 0"/></svg>',
   next: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500L10.500 8 6 12.500"/></svg>',
   tick: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" style="fill:var(--a)"/><path d="M5.500 10.300l3 3 6-6.500" fill="none" style="stroke:var(--on)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -116,7 +115,7 @@ const mark = (r) => `<button class="mark ${r.rank > 1 ? 'good' : ''}" data-do="m
 function card(r, on) {
   const s = r.sub?.rows, x = (k) => s?.[k] ? s[k][2].toFixed(s[k][2] >= 100 ? 0 : 2) + 'x' : '–';
   return `<article class="ipo ${r.level}"><button class="face" data-do="flip" data-id="${r.id}" aria-expanded="${on}">
-<span class="who">${logo(r)}<span class="id"><span class="name">${esc(r.name)}</span><span class="when ${r.pill}">${r.last && !r.done ? I.clock : ''}${r.when}</span></span>${tile(r)}</span>
+<span class="who">${logo(r)}<span class="id"><span class="name">${esc(r.name)}</span><span class="when ${r.pill}">${r.when}</span></span>${tile(r)}</span>
 <span class="facts"><span class="vt">${upright([['Apply', r.open, r.close, span(r.open, r.close)], ['Allotment', r.allot, r.allot], ['Listing', r.list, r.list]])}</span>
 <span class="side">${[['Issue size', rs(r.size >= 100 ? Math.round(r.size) : r.size) + ' Cr'], ['Price', r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price)], ['<i>Retail </i>chance', r.chance]].map(([k, v]) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`).join('')}</span></span></button>
 ${on ? `<div class="more"><div class="line"></div>
