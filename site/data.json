@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23T16:40+05:30",
+ "at": "2026-12-23T16:46+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -98,7 +98,7 @@
     "total": 0
    },
    "reviews": [],
-   "logo": null
+   "logo": "logos/1942.jpg"
   },
   {
    "id": 1893,
@@ -131,7 +131,7 @@
     "total": 0
    },
    "reviews": [],
-   "logo": null
+   "logo": "logos/1893.jpg"
   },
   {
    "id": 2301,
@@ -164,7 +164,7 @@
     "total": 2636000
    },
    "reviews": [],
-   "logo": null
+   "logo": "logos/2301.jpg"
   },
   {
    "id": 1882,
@@ -481,7 +481,7 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sagardefenceengineeringlimitediponote.pdf"
     }
    ],
-   "logo": null
+   "logo": "logos/2387.png"
   },
   {
    "id": 1634,
@@ -729,7 +729,7 @@
     "total": 51921579
    },
    "reviews": [],
-   "logo": null
+   "logo": "logos/2390.png"
   },
   {
    "id": 2040,
