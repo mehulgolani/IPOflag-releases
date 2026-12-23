@@ -49,3 +49,36 @@ function fillForm(pan, ipo) {
   }
   return 'hand';
 }
+
+/* Reads the registrar's answer after the form was sent, or "wait". Only what the page says clearly counts:
+   yes = shares allotted (with how many), no = applied but none, none = no application with this PAN, busy = try later, odd = can't tell. */
+function readAnswer() {
+  const all = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length), said = (q) => all(q).map((e) => e.innerText.trim()).filter(Boolean).join(' ');
+  const host = location.hostname, found = [];
+  const byHead = (table) => { // a table with the headings on top
+    const rows = [...table.rows], k = rows.length ? [...rows[0].cells].findIndex((c) => /allot/i.test(c.innerText)) : -1;
+    if (k >= 0) for (const r of rows.slice(1)) if (r.cells[k]) found.push(r.cells[k].innerText);
+  };
+  let note = '';
+  if (host === 'in.mpms.mufg.com') {
+    for (const c of all('#tbl_DetSec td')) if (/^securities allotted$/i.test(c.innerText.trim())) found.push(c.nextElementSibling?.innerText ?? '');
+    note = said('.ui-dialog');
+  } else if (host === 'ipo.bigshareonline.com') {
+    all('#dMore table').forEach(byHead);
+    if (!found.length && said('#lbl1, #lbl3')) found.push(said('#lbl5'));
+    note = said('.sweet-alert, .swal-modal');
+  } else if (host === 'www.purvashare.com') {
+    all('.results-table').forEach(byHead);
+    note = said('.notification-banner');
+  } else if (host === 'ipostatus.kfintech.com') {
+    for (const c of all('.results-container td')) if (/^allotted:/i.test(c.innerText.trim())) found.push(c.querySelector('b')?.innerText ?? '');
+    note = said('[role=dialog]');
+  }
+  if (found.length) {
+    let n = 0, odd = false;
+    for (const f of found.map((x) => x.replace(/,/g, '').trim())) if (/^\d+(\.0+)?$/.test(f)) n += parseInt(f, 10); else if (!/^(non|not|nil)\b/i.test(f)) odd = true;
+    return n ? 'yes ' + n : odd ? 'odd' : 'no';
+  }
+  if (/no (record|data)|not found/i.test(note)) return 'none';
+  return note ? 'busy' : 'wait';
+}

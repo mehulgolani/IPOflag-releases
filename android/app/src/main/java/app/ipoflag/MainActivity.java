@@ -23,6 +23,7 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
+    private Registrar asking;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -83,6 +84,27 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
 
+    /** The registrar's page sits full size behind the site, because a page without a size doesn't lay itself out. */
+    private void ask(int job, Uri page, String fill, String read) {
+        hush();
+        if (isDestroyed()) return;
+        asking = new Registrar(this, page, fill, read, word -> {
+            hush();
+            String at = web.getUrl();
+            if (at != null && at.startsWith(Reminder.SITE)) web.evaluateJavascript("heard(" + job + ",'" + (word.equals("hand") ? "fail" : word) + "')", null);
+        });
+        asking.web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        asking.web.setFocusable(false);
+        root.addView(asking.web, 0);
+    }
+
+    private void hush() {
+        if (asking == null) return;
+        root.removeView(asking.web);
+        asking.close();
+        asking = null;
+    }
+
     private void offline() {
         web.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font:16px/24px sans-serif;text-align:center;padding:35vh 24px 0;color:#1c1e21'>"
                 + "No internet connection.<p><a style='color:#0a7a4e;font-weight:600' href='" + Reminder.SITE + "'>Try again</a>", "text/html", "utf-8", null);
@@ -119,6 +141,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        hush();
         web.destroy();
         super.onDestroy();
     }
@@ -142,11 +165,23 @@ public class MainActivity extends Activity {
             return Updater.version(MainActivity.this);
         }
 
+        /** Asks a registrar about one PAN behind the scenes, then gives the site the answer: heard(job, word). */
+        @JavascriptInterface
+        public void ask(int job, String url, String fill, String read) {
+            Uri u = Uri.parse(url);
+            if (Registrar.allowed(u)) runOnUiThread(() -> MainActivity.this.ask(job, u, fill, read));
+        }
+
+        @JavascriptInterface
+        public void hush() {
+            runOnUiThread(MainActivity.this::hush);
+        }
+
         /** Opens a registrar's page inside the app and fills in one PAN. */
         @JavascriptInterface
         public void check(String url, String name, String ipo, String pan, String script) {
             Uri u = Uri.parse(url);
-            if (!CheckActivity.allowed(u)) return;
+            if (!Registrar.allowed(u)) return;
             startActivity(new Intent(MainActivity.this, CheckActivity.class).setData(u)
                     .putExtra("name", name).putExtra("ipo", ipo).putExtra("pan", pan).putExtra("script", script));
         }

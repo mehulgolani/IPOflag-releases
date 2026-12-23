@@ -11,7 +11,7 @@ let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('ki
 const phone = window.IPOFlagApp;
 let bells = load('bells'), order = load('order').by || 'Rating';
 /* The newest Android app. Raise both when a new APK is put on the site (versionCode and versionName) */
-const NEWEST = 3, NEWNAME = '1.2';
+const NEWEST = 4, NEWNAME = '1.3';
 const mineIs = phone ? (phone.version ? phone.version() : 1) : 0, old = mineIs > 0 && mineIs < NEWEST;
 /* Version 1.0 can't update itself, so there the file opens in the browser */
 const fetchApp = () => phone.update ? 'href="#" data-do="update" data-id="update"' : 'href="https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk"';
@@ -239,15 +239,15 @@ ${table(['Investor', 'Offered', 'Applied', 'Times'], [28, 26, 26, 20], NAMES.fil
 ${r.phase === 'Closed' ? '' : `<div class="foot"><div>${r.phase === 'Open' ? mark(r) + remind(r) : remind(r, true)}</div></div>`}`;
 }
 
-/* From version 1.2 the Android app opens the registrar's page and fills in the PAN itself (fill.js). Elsewhere the PAN is copied. */
+/* Registrars whose form fill.js can fill in */
 const AUTO = ['in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', 'www.purvashare.com'];
 function allotment(r) {
   if (r.phase !== 'Closed') return '';
-  const t = today(), host = r.check?.split('/')[2], one = phone?.check && AUTO.includes(host);
+  const t = today();
   const [head, text] = r.allot > t ? [`Expected ${day(r.allot)}`, 'The button to check your result appears here that day.']
     : r.out ? ['Allotment is out', 'See if you got shares on the registrar’s official page.']
     : [r.allot === t ? 'Expected today' : `Was due ${day(r.allot)}`, 'It often comes late in the evening. Check the registrar’s official page.'];
-  return `<section class="card allot"><h2>Allotment</h2><div class="big"><b>${head}</b></div><p class="k note">${text}</p>${r.allot <= t && host ? `${people().length ? `<ul class="pans">${people().map((p) => `<li><span>${esc(p.name)}<small>${hide(p.pan)}</small></span><a href="${esc(r.check)}" target="_blank" rel="noopener noreferrer" data-do="check" data-id="${p.pan}" data-ipo="${r.id}">${one ? 'Check' : 'Copy PAN and check'}</a></li>`).join('')}</ul><p class="k note">${one ? `Fills in the PAN on ${esc(host)} and shows the answer there.` : `Copies the PAN and opens ${esc(host)}. Choose the IPO there and paste the PAN.`}</p>` : `<a class="mark good" href="${esc(r.check)}" target="_blank" rel="noopener noreferrer">Check allotment</a><p class="k note">Opens ${esc(host)}, where you enter your PAN.</p>`}<a class="link" href="#/pans">${people().length ? 'Add or remove PANs' : 'Save PANs for faster checking'}</a>` : ''}</section>`;
+  return `<section class="card allot"><h2>Allotment</h2><div class="big"><b>${head}</b></div><p class="k note">${text}</p>${r.allot <= t && r.check ? `<button class="mark good" data-do="look" data-id="${r.id}">Check allotment</button><a class="link" href="#/pans">${people().length ? 'Add or remove PANs' : 'Save PANs to see everyone’s result'}</a>` : ''}</section>`;
 }
 
 /* Fills itself: every IPO is listed here from the moment bidding closes until it lists */
@@ -256,7 +256,7 @@ function allots() {
   const old = (a, b) => b.allot.localeCompare(a.allot) || a.name.localeCompare(b.name);
   const GROUPS = [['Out', all.filter((r) => r.allot <= t && r.out).sort(old)], ['Due, can be out any time', all.filter((r) => r.allot <= t && !r.out).sort(old)], ['Coming up', all.filter((r) => r.allot > t).sort((a, b) => -old(a, b))]];
   return `${title('Allotment')}
-<main class="in">${ticks()}${GROUPS.filter(([, l]) => l.length).map(([name, l]) => `<section class="card"><h2>${name}</h2><ul class="pans">${l.map((r) => `<li><a class="row" href="#/ipo/${r.id}">${logo(r)}<span>${esc(r.name)}<small>${r.type}, ${day(r.allot)}</small></span>${r.allot <= t ? 'Check' : ''}</a></li>`).join('')}</ul></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No allotments right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
+<main class="in">${ticks()}${GROUPS.filter(([, l]) => l.length).map(([name, l]) => `<section class="card"><h2>${name}</h2><ul class="pans">${l.map((r) => `<li><a class="row" href="#/ipo/${r.id}">${logo(r)}<span>${esc(r.name)}<small>${r.type}, ${day(r.allot)}</small></span></a>${r.allot <= t && r.check ? `<button class="see" data-do="look" data-id="${r.id}" aria-label="Check ${esc(r.name)} allotment">Check</button>` : ''}</li>`).join('')}</ul></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No allotments right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
 <a class="link" href="#/pans">${people().length ? `Saved PANs, ${people().length}` : 'Save PANs for faster checking'}</a></main>`;
 }
 
@@ -323,13 +323,7 @@ app.addEventListener('click', (e) => {
   if (act === 'remind') { remindOn = !remindOn; save('remind', { off: !remindOn }); }
   if (act === 'view') { view = id; save('view', { by: id }); }
   if (act === 'theme' || act === 'color') { look[act] = id; save('look', look); paint(); }
-  if (act === 'check' && phone?.check) {
-    e.preventDefault();
-    const r = data.ipos.find((x) => x.id === Number(b.dataset.ipo)), p = people().find((x) => x.pan === id);
-    phone.check(r.check, p.name, r.name, p.pan, `${fillForm};fillForm(${JSON.stringify(p.pan)},${JSON.stringify(r.name)})`);
-    return;
-  }
-  if (act === 'check') { const ok = copy(id); b.textContent = ok ? 'PAN copied' : 'Couldn’t copy, type it there'; return; } // the link itself opens the page
+  if (act === 'look') { openCheck(id); return; } // check.js
   if (act === 'drop') { if (sure === id) { save('pans', people().filter((p) => p.pan !== id)); sure = ''; } else sure = id; note = ''; }
   if (act === 'back') { deep ? history.back() : location.replace('#/'); return; }
   if (act === 'share') { const r = data.ipos.find((x) => x.id === Number(id)); phone ? phone.share(r.name + ' IPO', location.href) : navigator.share({ title: r.name + ' IPO', url: location.href }).catch(() => {}); return; }
