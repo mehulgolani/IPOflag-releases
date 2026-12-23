@@ -80,7 +80,7 @@ class Look {
         warn: const Color(0xFF4A3510), warnInk: const Color(0xFFFFC75C), must: const Color(0xFF35E09A), can: const Color(0xFF9BD3B8),
         own: own, onOwn: on, ownSoft: const Color(0xFF173A2B), ownInk: const Color(0xFF8FDCB8),
         top: green ? green1 : card, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFCFD9D5) : dim,
-        topSoft: green ? const Color(0xFF2D5746) : soft, pick: green ? own : const Color(0xFF43494F), onPick: green ? on : ink,
+        topSoft: green ? const Color(0xFF2D5746) : soft, pick: green ? own : const Color(0xFF3D4349), onPick: green ? on : ink,
       );
     }
     const own = Color(0xFF0A7A4E), ink = Color(0xFF1C1E21), dim = Color(0xFF5B5F66), soft = Color(0xFF086540);
@@ -92,7 +92,7 @@ class Look {
       good: own, goodSoft: const Color(0xFFDCF3E8), goodInk: soft, bad: const Color(0xFFB8231B), badSoft: const Color(0xFFFDECEB),
       warn: const Color(0xFFFFE8BD), warnInk: const Color(0xFF8A5200), must: const Color(0xFF04432A), can: const Color(0xFF0B8052),
       own: own, onOwn: white, ownSoft: green ? const Color(0xFFD8F1E5) : const Color(0xFFDCF3E8), ownInk: soft,
-      top: green ? own : white, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFD9EAE3) : dim,
+      top: green ? own : white, onTop: green ? white : ink, onTopDim: green ? const Color(0xFFE6F2EC) : dim,
       topSoft: green ? const Color(0xFF08623E) : grey1, pick: white, onPick: green ? soft : ink,
     );
   }

@@ -121,6 +121,7 @@ public class MainActivity extends FlutterActivity {
         told("cancelled"); // an earlier question that was never answered
         installed = r;
         news = Installer.listen(this, f, this::told);
+        giveUp(r, 180);
         Reminder.store(this).edit().putBoolean("updating", true).apply();
         slow.execute(() -> {
             try {
@@ -129,6 +130,13 @@ public class MainActivity extends FlutterActivity {
                 main.post(() -> told(Installer.open(this, f)));
             }
         });
+    }
+
+    /** A person can also leave Android's question without an answer. Then the button comes back after a while. */
+    private void giveUp(MethodChannel.Result waiting, int seconds) {
+        main.postDelayed(() -> {
+            if (waiting != null && waiting == installed) told("cancelled");
+        }, seconds * 1000L);
     }
 
     private void told(String word) {
@@ -174,9 +182,18 @@ public class MainActivity extends FlutterActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (installed != null) giveUp(installed, 25);
+    }
+
+    @Override
     protected void onDestroy() {
         slow.shutdown();
+        main.removeCallbacksAndMessages(null);
         if (news != null) unregisterReceiver(news);
+        news = null;
+        installed = null;
         cloud.close();
         line.setMethodCallHandler(null);
         super.onDestroy();

@@ -25,7 +25,7 @@ class FakePhone implements Phone {
   String mine = '';
   bool dark = false;
   String? place;
-  int code = 7;
+  int code = 8;
 
   /// What the phone answers about installing.
   bool may = true, allows = true;
@@ -158,7 +158,7 @@ Future<Everything> start(
   final prefs = await SharedPreferences.getInstance(), p = phone ?? FakePhone(), desk = FakeDesk(), app = AppState(prefs, p, web: web);
   final folder = Directory.systemTemp.createTempSync('ipoflag');
   addTearDown(() => folder.deleteSync(recursive: true));
-  final updates = Updates(p, web, Directory('${folder.path}/update'))..mine = '2.0', backup = Backup(app);
+  final updates = Updates(p, web, Directory('${folder.path}/update'))..mine = '2.1', backup = Backup(app);
   await t.runAsync(() async {
     await t.pumpWidget(RepaintBoundary(child: IpoFlag(app: app, checker: Checker(app, desk), backup: backup, updates: updates, logos: Logos(web!, Directory('${folder.path}/logos')))));
     await Future<void>.delayed(const Duration(milliseconds: 30));

@@ -155,7 +155,7 @@ class _End extends StatelessWidget {
     return Tap(
       onTap: () => openRules(context),
       child: Text.rich(TextSpan(text: 'GMP is unofficial and can be wrong. Ratings are not financial advice. ', style: txt(12, 18, color: l.dim), children: [
-        TextSpan(text: 'How ratings work', style: txt(12, 18, w: 600, color: l.own)),
+        TextSpan(text: 'How it works', style: txt(12, 18, w: 600, color: l.own)),
       ])),
     );
   }
@@ -287,7 +287,10 @@ class _Tabs extends StatelessWidget {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => onTab(i),
-                        child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(words(p, i == now), maxLines: 1))),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: narrow ? 2 : 5),
+                          child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(words(p, i == now), maxLines: 1))),
+                        ),
                       ),
                     ),
                   ),

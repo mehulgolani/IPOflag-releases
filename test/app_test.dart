@@ -221,13 +221,13 @@ void main() {
     expect(Look.of(t.element(find.text('Theme')), listen: false).top, const Color(0xFF10402D));
   });
 
-  testWidgets('who had one of the four colours before keeps the white header', (t) async {
-    for (final before in ['Green', 'Blue']) {
+  for (final before in ['Green', 'Blue']) {
+    testWidgets('who had $before of the four colours before keeps the white header', (t) async {
       final all = await start(t, saved: {'look': {'theme': 'Light', 'color': before}});
       expect(all.app.green, false);
       expect(Look.of(t.element(find.text('Settings').first), listen: false).top, Colors.white);
-    }
-  });
+    });
+  }
 
   testWidgets('reminders off tells the phone nothing, and a bell turns them on again', (t) async {
     final all = await start(t);
@@ -414,16 +414,16 @@ void main() {
     http.Client site(int code, List<int> file, {bool Function()? works}) => MockClient.streaming((r, _) async {
           http.StreamedResponse say(List<int> b) => http.StreamedResponse(Stream.fromIterable([b.sublist(0, b.length ~/ 2), b.sublist(b.length ~/ 2)]), 200);
           if (r.url.path.endsWith('data.json')) return say(utf8.encode(jsonEncode(figures())));
-          if (r.url.path.endsWith('app.json')) return say(utf8.encode(jsonEncode({'code': code, 'name': '2.1', 'size': 1000})));
+          if (r.url.path.endsWith('app.json')) return say(utf8.encode(jsonEncode({'code': code, 'name': '2.2', 'size': 1000})));
           if (r.url.path.endsWith('IPO-Flag.apk') && (works?.call() ?? true)) return say(file);
           return http.StreamedResponse(const Stream.empty(), 404);
         });
 
     testWidgets('fetches the new version and has it installed', (t) async {
-      final all = await start(t, web: site(8, List.filled(1000, 1)));
+      final all = await start(t, web: site(9, List.filled(1000, 1)));
       expect(find.bySemanticsLabel('Settings, update ready'), findsOne);
       await tab(t, 'Settings');
-      expect(find.text('Version 2.1 is ready'), findsOne);
+      expect(find.text('Version 2.2 is ready'), findsOne);
       expect(find.text('Didn’t work?'), findsNothing);
       await tap(t, find.text('Update'));
       await settle(t);
@@ -435,7 +435,7 @@ void main() {
 
     testWidgets('asks for the permission first, and goes on when the person comes back', (t) async {
       final p = FakePhone()..may = false;
-      await start(t, phone: p, web: site(8, List.filled(1000, 1)));
+      await start(t, phone: p, web: site(9, List.filled(1000, 1)));
       await tab(t, 'Settings');
       await tap(t, find.text('Update'));
       await settle(t);
@@ -446,7 +446,7 @@ void main() {
       final p = FakePhone()
         ..may = false
         ..allows = false;
-      await start(t, phone: p, web: site(8, List.filled(1000, 1)));
+      await start(t, phone: p, web: site(9, List.filled(1000, 1)));
       await tab(t, 'Settings');
       await tap(t, find.text('Update'));
       await settle(t);
@@ -460,8 +460,8 @@ void main() {
       addTearDown(() => folder.deleteSync(recursive: true));
       File('${folder.path}/update/going')
         ..createSync(recursive: true)
-        ..writeAsStringSync('8');
-      final u = Updates(p, site(8, List.filled(1000, 1)), Directory('${folder.path}/update'));
+        ..writeAsStringSync('9');
+      final u = Updates(p, site(9, List.filled(1000, 1)), Directory('${folder.path}/update'));
       await t.runAsync(() async {
         await u.look();
         await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -472,7 +472,7 @@ void main() {
 
     testWidgets('half a file is not installed, and it can be tried again', (t) async {
       var works = false;
-      final all = await start(t, web: site(8, List.filled(1000, 1), works: () => works));
+      final all = await start(t, web: site(9, List.filled(1000, 1), works: () => works));
       await tab(t, 'Settings');
       await tap(t, find.text('Update'));
       await settle(t);
@@ -486,7 +486,7 @@ void main() {
 
     testWidgets('a phone that refuses is told about the browser', (t) async {
       final p = FakePhone()..installs = 'refused';
-      await start(t, phone: p, web: site(8, List.filled(1000, 1)));
+      await start(t, phone: p, web: site(9, List.filled(1000, 1)));
       await tab(t, 'Settings');
       await tap(t, find.text('Update'));
       await settle(t);
@@ -495,12 +495,12 @@ void main() {
     });
 
     testWidgets('the newest version can still be asked for news', (t) async {
-      final all = await start(t, web: site(7, const []));
+      final all = await start(t, web: site(8, const []));
       await tab(t, 'Settings');
       expect(all.updates.step, Stand.newest);
-      expect(find.text('Version 2.0, the newest'), findsOne);
+      expect(find.text('Version 2.1, the newest'), findsOne);
       await tap(t, find.text('App update'));
-      expect(find.text('Version 2.0. Checked just now'), findsOne);
+      expect(find.text('Version 2.1. Checked just now'), findsOne);
     });
   });
 

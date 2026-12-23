@@ -70,7 +70,7 @@ void main() {
     await start(t);
     await t.tap(find.text('Closing today').first);
     await settle(t);
-    await t.ensureVisible(find.text('I’ve applied'));
+    await t.drag(find.byType(PageView), const Offset(0, -170));
     await settle(t);
     await t.tap(find.text('I’ve applied'));
   });
