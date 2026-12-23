@@ -15,3 +15,5 @@ GMP comes from InvestorGain and Alphave, and the lower one counts. Other figures
 ## Android app
 
 Open https://mehulgolani.github.io/IPOflag-releases/IPO-Flag.apk on an Android phone (8.1 or newer) and install it. It shows the same site, so new features appear by themselves. A new file is needed only when the Android part in `android/` changes.
+
+To release a new Android version: raise `versionCode` and `versionName` in `android/app/build.gradle`, `BUILT` in `Updater.java`, and `NEWEST` and `NEWNAME` in `site/app.js`. Build it with the same signing key and copy it to `site/IPO-Flag.apk`. Installed apps then offer the update.

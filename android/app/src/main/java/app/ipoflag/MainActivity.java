@@ -137,6 +137,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public int version() {
+            return Updater.version(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void update() {
+            Updater.start(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public void look(boolean dark) {
             Reminder.store(MainActivity.this).edit().putBoolean("dark", dark).apply();
             runOnUiThread(() -> paint(dark));
