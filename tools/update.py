@@ -8,6 +8,7 @@ from urllib.parse import quote
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
 IG = 'https://www.investorgain.com'
 CG = 'https://www.chittorgarh.com'
+AL = 'https://www.alphave.in/ipo'
 UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -80,6 +81,35 @@ def reviews():
                 seen.append({'name': name, 'view': plain(view[1]), 'link': link[1] if link else None})
         out[ipo[1]] = seen
     return out
+
+
+def second():
+    """GMP from Alphave: a list of (open, close, top price, name, gmp, time)."""
+    text, out = payload(get(AL)), []
+    for m in re.finditer(r'\{"slug":', text):
+        try:
+            x = json.JSONDecoder().raw_decode(text, m.start())[0]
+        except ValueError:
+            continue
+        if x.get('openDate') and x.get('gmp') is not None:
+            seen = x.get('gmpAsOf')
+            seen = datetime.fromisoformat(seen).astimezone(IST).strftime('%Y-%m-%dT%H:%M') if seen else None
+            out.append((x['openDate'], x.get('closeDate'), num(x.get('priceHigh')), plain(x.get('name')), num(x['gmp']), seen))
+    if not out:
+        raise RuntimeError('no GMP found on Alphave')
+    return out
+
+
+def letters(name):
+    return re.sub(r'[^a-z0-9]', '', name.lower())
+
+
+def match(x, others):
+    """Same bidding dates and top price, and a name that starts the same way."""
+    for o, c, price, name, gmp, seen in others:
+        if (o, c, price) == (x['open'], x['close'], x['price']) and letters(name)[:4] == letters(x['name'])[:4]:
+            return gmp, seen
+    return None, None
 
 
 def logo(ipo_id, name):
@@ -166,6 +196,11 @@ def main():
     except Exception as e:
         print('reviews:', e)
         seen = None
+    try:
+        others = second()
+    except Exception as e:
+        print('second GMP:', e)
+        others = None
     out, failed = [], 0
 
     def work(r):
@@ -180,6 +215,10 @@ def main():
             if x:
                 if seen is None and before:
                     x['reviews'] = before['reviews']
+                x['gmp2'], x['gmp2At'] = match(x, others or [])
+                # Alphave can't be reached: its last figure still counts for a day
+                if others is None and before and (before.get('gmp2At') or '') > (now - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M'):
+                    x['gmp2'], x['gmp2At'] = before['gmp2'], before['gmp2At']
                 out.append(x)
             else:
                 failed += 1
@@ -193,7 +232,7 @@ def main():
             os.remove(os.path.join(ROOT, 'logos', f))
     with open(path, 'w', encoding='utf-8') as f:
         json.dump({'at': now.isoformat(timespec='minutes'), 'ipos': out}, f, ensure_ascii=False, indent=1)
-    print(len(out), 'IPOs,', failed, 'failed')
+    print(len(out), 'IPOs,', failed, 'failed,', sum(x.get('gmp2') is not None for x in out), 'with a second GMP')
 
 
 if __name__ == '__main__':

@@ -46,23 +46,26 @@ function odds(x) {
 function shape(r) {
   const t = today(), late = india().getUTCHours() >= 17;
   const phase = r.open > t ? 'Upcoming' : r.close > t || (r.close === t && !late) ? 'Open' : 'Closed';
-  const raw = r.gmp == null ? 0 : r.gmp / r.price * 100;
-  const level = raw >= MUST ? 'must' : raw >= CAN ? 'can' : raw >= LOW ? 'risky' : 'ignore';
+  /* Two sites: the lower GMP counts. With only one site, an IPO is Risky at best */
+  const sites = [r.gmp, r.gmp2].filter((v) => v != null), gmp = sites.length ? Math.min(...sites) : null;
+  const raw = (gmp || 0) / r.price * 100, high = Math.max(0, ...sites) / r.price * 100, two = sites.length > 1;
+  const level = two && raw >= MUST ? 'must' : two && raw >= CAN ? 'can' : high >= LOW ? 'risky' : 'ignore';
+  const hint = level !== 'risky' ? '' : !two ? 'One site only' : raw < LOW ? 'Sites disagree' : '';
   const done = !!applied[r.id], retail = r.sub?.rows.retail, last = phase === 'Open' && r.close === t;
   let when = phase === 'Upcoming' ? 'Opens ' + near(r.open)
     : phase === 'Open' ? (last ? 'Closing today' : 'Closes ' + near(r.close))
     : r.allot === t ? 'Allotment today' : r.allot > t ? 'Allotment ' + near(r.allot) : 'Lists ' + near(r.list);
   if (done) when = 'Applied. ' + when;
   if (r.type === 'SME' && !done) when += ', SME';
-  return { ...r, phase, level, done, last, when,
-    pct: r.gmp == null ? '–' : (raw > 0 && raw < 1 ? '<1' : Math.floor(raw)) + '%', raw,
+  return { ...r, gmp, ig: r.gmp, hint, phase, level, done, last, when,
+    pct: gmp == null ? '–' : (raw > 0 && raw < 1 ? '<1' : Math.floor(raw)) + '%', raw,
     pill: last && !done ? 'pill last' : done || (phase === 'Closed' && (r.allot === t || r.list === t)) ? 'pill' : '',
-    rank: { must: 3, can: 2, risky: 1, ignore: 0 }[level], pay: r.price * r.qty, earn: Math.round((r.gmp || 0) * r.qty),
+    rank: { must: 3, can: 2, risky: 1, ignore: 0 }[level], pay: r.price * r.qty, earn: Math.round((gmp || 0) * r.qty),
     chance: phase === 'Upcoming' || !r.sub ? 'Not open yet' : retail ? odds(retail[2]) : 'No retail part' };
 }
 
 const logo = (r) => r.logo ? `<span class="logo pic"><img src="${esc(r.logo)}" alt=""></span>` : `<span class="logo" aria-hidden="true">${esc(r.name.split(' ').slice(0, 2).map((w) => w[0]).join(''))}</span>`;
-const band = (r) => `<span class="band ${r.level}"><span>${I[r.level]}${WORD[r.level]}</span><span class="gmp"><small>GMP</small>${r.pct}</span></span>`;
+const band = (r) => `<span class="band ${r.level}"><span>${I[r.level]}${WORD[r.level]}${r.hint ? `<small>${r.hint}</small>` : ''}</span><span class="gmp"><small>GMP</small>${r.pct}</span></span>`;
 const kv = (k, v) => `<span><span class="k">${k}</span><span class="v">${esc(v)}</span></span>`;
 const hue = (r) => `style="--hue:${r.rank > 1 ? '#0a7a4e' : '#4a4e55'}"`;
 function steps(list) {
@@ -88,7 +91,7 @@ function card(r, on) {
 <span class="g3 nums">${kv('Price', r.low === r.price ? rs(r.price) : rs(r.low) + '–' + inr(r.price))}${kv('Issue size', rs(r.size) + ' Cr')}${kv('Retail chance', r.chance)}</span>
 <span class="earn ${r.earn > 0 ? '' : 'nil'}">${I.note}<span>Approx. earning</span><strong>${r.earn > 0 ? '+' : ''}${rs(r.earn)}</strong></span></button>
 ${on ? `<div class="more"><div class="line"></div>
-<div class="g3">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('GMP', r.gmp == null ? 'Not known' : rs(r.gmp))}</div>
+<div class="g3">${kv('You pay', rs(r.pay))}${kv('Minimum', inr(r.qty) + ' shares')}${kv('May list near', r.gmp == null ? 'Not known' : rs(r.price + r.gmp))}${kv('InvestorGain', r.ig == null ? 'No GMP' : rs(r.ig) + ' GMP')}${kv('Alphave', r.gmp2 == null ? 'No GMP' : rs(r.gmp2) + ' GMP')}${kv('Type', r.type)}</div>
 <div class="line"></div>
 <div><span class="k" style="margin-bottom:12px">${s ? 'Subscription at ' + stamp(r.sub.at) : 'Subscription starts when bidding opens'}</span>${s ? `<div class="g4">${kv('Total', x('total'))}${kv('QIB', x('qib'))}${kv('HNI', x('hni'))}${kv('Retail', x('retail'))}</div>` : ''}${r.phase === 'Open' && s?.total && s.total[2] < .9 ? '<span class="k note">Under 90% subscribed so far. If it closes below 90%, the IPO is usually cancelled and refunded.</span>' : ''}</div>
 <a class="full" href="#/ipo/${r.id}">Full details${I.next}</a>
@@ -117,8 +120,8 @@ ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last fi
     const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
     return `<section class="sec"><div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div><div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
   }).join('') || '<p class="none">No IPOs here right now.</p>'}
-<footer class="rules"><h2>Your rating rules</h2><dl><dt style="color:#0a7a4e">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:#086540">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%</dd><dt style="color:#b8231b">Ignore</dt><dd>Under ${LOW}%</dd><dt>Approx. earning</dt><dd>GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
-<p>GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. Figures from InvestorGain, reviews from Chittorgarh.</p></footer></main>`;
+<footer class="rules"><h2>Your rating rules</h2><dl><dt style="color:#0a7a4e">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:#086540">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%, or only one site shows GMP</dd><dt style="color:#b8231b">Ignore</dt><dd>Under ${LOW}% on both sites</dd><dt>Approx. earning</dt><dd>Lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
+<p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></footer></main>`;
 }
 
 const table = (heads, widths, rows) => `<table><thead><tr>${heads.map((h, k) => `<th scope="col" style="width:${widths[k]}%">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([name, cells, part]) => `<tr${part ? ' class="part"' : ''}><th scope="row">${name}</th>${cells.map((c) => `<td${/x$/.test(c) ? ' class="x"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;

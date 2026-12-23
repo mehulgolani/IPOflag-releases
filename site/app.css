@@ -29,7 +29,7 @@ svg{flex:none}
 .band{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 24px}
 .band>span{display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;font-weight:600;white-space:nowrap}
 .band .gmp{align-items:baseline;gap:6px;font-size:22px;letter-spacing:-.03em}
-.gmp small{font-size:12px;font-weight:400;letter-spacing:0}
+.band small{font-size:12px;font-weight:400;letter-spacing:0}
 .must{background:#0a7a4e;color:#fff}.can{background:#dcf3e8;color:#086540}.risky{background:#e3e5e8;color:#1c1e21}.ignore{background:#fdeceb;color:#b8231b}
 .who{display:flex;align-items:flex-start;gap:14px;padding:18px 24px 0}
 .logo{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #e6e7e9;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:13px;font-weight:600;color:#4a4e55;background:#f0f1f2}
