@@ -10,7 +10,9 @@ let applied = load('applied'), kinds = { Mainboard: true, SME: true, ...load('ki
 /* Present only inside the Android app: it sends the 10 am reminders, so it needs to know these */
 const phone = window.IPOFlagApp;
 let bells = load('bells'), order = load('order').by || 'Rating';
-const tell = () => phone?.sync(JSON.stringify({ applied, kinds, bells }));
+/* With reminders off, the phone is told there is nothing to remind about */
+let remindOn = load('remind').off !== true;
+const tell = () => phone?.sync(JSON.stringify(remindOn ? { applied, kinds, bells } : { applied: {}, kinds: { Mainboard: false, SME: false }, bells: {} }));
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } tell(); };
 
 /* India time, whatever the phone is set to */
@@ -42,6 +44,12 @@ const I = {
   look: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.500" aria-hidden="true"><circle cx="10" cy="10" r="7.500"/><path d="M10 2.500a7.500 7.500 0 0 1 0 15z" fill="currentColor"/></svg>',
   again: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.300 7.200A6.600 6.600 0 1 0 15.600 9.700M15.600 3.300v4h-4"/></svg>',
   sort: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13V3M2.300 5.700 5 3l2.700 2.700M11 3v10M8.300 10.300 11 13l2.700-2.700"/></svg>',
+  home: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 17.500V13M8.500 17.500V9.500M13.500 17.500V12M18.500 17.500V5.500"/></svg>',
+  gear: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.500h9M17 6.500h2M3 15.500h2M10 15.500h9"/><circle cx="14.500" cy="6.500" r="2.500"/><circle cx="7.500" cy="15.500" r="2.500"/></svg>',
+  id: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="4.500" width="17" height="13" rx="2.500"/><circle cx="7.500" cy="9.700" r="1.800"/><path d="M4.900 14.300c.6-1.500 4.600-1.500 5.200 0M13 9.200h3.500M13 12.800h3.500"/></svg>',
+  info: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.500"/><path d="M11 10v5M11 7v.1"/></svg>',
+  down: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.500v10.500M7 10.300l4 4 4-4M4 18.500h14"/></svg>',
+  next: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.500 4.500 4.500L6 12.500"/></svg>',
   cal: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.200" width="14" height="12.800" rx="2.500"/><path d="M2 7.400h14M5.700 1.500v3M12.300 1.500v3"/></svg>',
   share: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.500V2.500M6.500 5.500L10 2.500l3.500 3M4 9.500v7h12v-7"/></svg>',
   file: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="stroke:var(--mid)" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.800L9 11.200l3.500-3.400M3 15h12"/></svg>',
@@ -133,7 +141,7 @@ function calendar() {
   const EV = [['close', 'Closes'], ['open', 'Opens'], ['allot', 'Allotment'], ['list', 'Lists']];
   for (const r of items) for (const [k] of EV) if (r[k] >= t) ((map[r[k]] ??= {})[k] ??= []).push(r);
   const dates = Object.keys(map).sort();
-  return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>Calendar</span><i></i></div></header>
+  return `${title('Calendar')}
 <main class="in">${ticks()}<div class="sw" role="group" aria-label="Show as">${['Timeline', 'By day'].map((k) => `<button data-do="view" data-id="${k}" aria-pressed="${k === by}">${k}</button>`).join('')}</div>${by === 'Timeline' ? timeline() : dates.map((d) => `<section class="card dayrow" id="d${d}"><h2>${d === t ? '<em>Today</em>' : ''}<b>${fmt(d, { day: 'numeric' })}</b>${fmt(d, { month: 'short' }).slice(0, 3)}, ${fmt(d, { weekday: 'short' })}</h2><dl>${EV.filter(([k]) => map[d][k]).map(([k, name]) => `<dt${k === 'close' && d === t && !late ? ' class="hot"' : ''}>${k === 'close' && d === t && late ? 'Closed' : name}</dt><dd>${map[d][k].sort((a, b) => b.rank - a.rank || b.raw - a.raw).map((r) => `<a href="#/ipo/${r.id}"><i class="${r.level}"></i><span>${esc(r.name)}</span><small>${WORD[r.level]}</small></a>`).join('')}</dd>`).join('')}</dl></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No dates coming up.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
 <p class="k">Dates can still change.</p></main>`;
 }
@@ -157,9 +165,20 @@ function paint() {
   document.querySelector('meta[name=theme-color]').content = dark ? '#1c1f22' : '#ffffff';
   phone?.look?.(dark);
 }
-const looks = () => `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>Theme and colour</span><i></i></div></header>
-<main class="in"><section class="card"><h2>Theme</h2><div class="sw" role="group" aria-label="Theme">${['Light', 'Dark'].map((k) => `<button data-do="theme" data-id="${k}" aria-pressed="${k === (look.theme || 'Light')}">${k}</button>`).join('')}</div></section>
-<section class="card"><h2>Colour</h2><div class="looks" role="radiogroup" aria-label="Colour">${Object.entries(COLORS).map(([k, c]) => `<button role="radio" data-do="color" data-id="${k}" aria-checked="${k === (look.color || 'Green')}"><i style="background:${c}"></i>${k}</button>`).join('')}</div><p class="k note">Changes buttons and links. Must apply, Can apply, Risky and Ignore keep their own colours.</p></section></main>`;
+const title = (t) => `<header class="bar main"><div><h1>${t}</h1></div></header>`;
+const row = (icon, name, to, more = '') => `<li><a class="opt" ${to}>${icon}<span>${name}${more ? `<small>${more}</small>` : ''}</span>${I.next}</a></li>`;
+const settings = () => `${title('Settings')}
+<main class="in"><section class="card"><h2>Theme</h2><div class="sw" role="group" aria-label="Theme">${['Light', 'Dark'].map((k) => `<button data-do="theme" data-id="${k}" aria-pressed="${k === (look.theme || 'Light')}">${k}</button>`).join('')}</div>
+<div class="looks" role="radiogroup" aria-label="Colour">${Object.entries(COLORS).map(([k, c]) => `<button role="radio" data-do="color" data-id="${k}" aria-checked="${k === (look.color || 'Green')}"><i style="background:${c}"></i>${k}</button>`).join('')}</div></section>
+<section class="card"><ul class="opts">${phone ? `<li><button class="opt" role="switch" data-do="remind" data-id="remind" aria-checked="${remindOn}">${I.bell}<span>Daily reminder<small>About 10 am on weekdays</small></span><i class="flip"></i></button></li>` : ''}
+${row(I.id, 'Saved PANs', 'href="#/pans"', people().length ? `${people().length} saved on this phone` : 'For checking allotment')}
+${row(I.info, 'How ratings work', 'href="#/rules"')}
+${phone || navigator.share ? row(I.share, 'Share IPO Flag', 'href="#/settings" data-do="tellall" data-id="tellall"') : ''}
+${!phone && /Android/.test(navigator.userAgent) ? row(I.down, 'Get the Android app', 'href="IPO-Flag.apk"', 'Adds a daily reminder') : ''}</ul></section>
+<div class="about"><img src="icons/192.png" alt="" width="64" height="64"><strong>IPO Flag</strong><small>Figures updated ${stamp(data.at)}</small></div></main>`;
+const rules = () => `${sub('How ratings work')}<main class="in"><section class="card rules"><dl><dt style="color:var(--g)">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:var(--gt)">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%, or only one site shows GMP</dd><dt style="color:var(--r)">Ignore</dt><dd>Under ${LOW}% on both sites</dd><dt>Approx. earning</dt><dd>Lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
+<p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></section></main>`;
+const sub = (t) => `<header class="bar"><div><button data-do="back" aria-label="Back">${I.back}</button><span>${t}</span><i></i></div></header>`;
 
 const ticks = () => `<div class="ticks" role="group" aria-label="Show">${['Mainboard', 'SME'].map((k) => `<button role="checkbox" data-do="kind" data-id="${k}" aria-checked="${!!kinds[k]}">${kinds[k] ? I.tick : I.box}${k}</button>`).join('')}</div>`;
 
@@ -176,7 +195,7 @@ function list() {
   const end = first(live, 'close'), start = first(soon, 'open'), hot = end === t;
   const now = [end ? [live.filter((r) => r.close === end).length, 'close ' + (days(t, end) < 2 ? near(end) : day(end)), '#/day/' + end, hot] : start ? [soon.filter((r) => r.open === start).length, 'open ' + (days(t, start) < 2 ? near(start) : day(start)), '#/day/' + start] : null,
     [items.filter((r) => r.allot === t).length, 'allot today', '#/allotment'], [items.filter((r) => r.list === t).length, 'list today', '#/day/' + t]].filter((x) => x?.[0]);
-  return `<header class="top"><div class="wrap"><div class="brand"><div><strong>IPO <span>Flag</span></strong><small>Updated ${stamp(data.at)}</small></div><nav><button data-do="reload" aria-label="Refresh" title="Refresh">${I.again}</button><a href="#/calendar" aria-label="Calendar" title="Calendar">${I.cal}</a><a href="#/allotment" aria-label="Allotment" title="Allotment">${I.done}</a><a href="#/look" aria-label="Theme and colour" title="Theme and colour">${I.look}</a></nav></div>
+  return `<header class="top"><div class="wrap"><div class="brand"><img src="icons/192.png" alt="" width="40" height="40"><div><strong>IPO <span>Flag</span></strong><small>Updated ${stamp(data.at)}</small></div><nav><button data-do="reload" aria-label="Refresh" title="Refresh">${I.again}</button></nav></div>
 <h1>${say}</h1>
 ${failed ? '<p class="warn">Couldn’t reach the internet. These are the last figures saved on your phone.</p>' : stale() ? '<p class="warn">These figures are older than usual. Check your broker app before you apply.</p>' : ''}
 ${now.length ? `<div class="now">${now.map(([n, label, to, warn]) => `<a href="${to}"${warn ? ' class="hot"' : ''}><b>${n}</b>${label}</a>`).join('')}</div>` : ''}
@@ -186,8 +205,7 @@ ${now.length ? `<div class="now">${now.map(([n, label, to, warn]) => `<a href="$
     const isOn = (r) => open[r.id] ?? !!all[x.g], every = x.items.every(isOn), ends = x.items.filter((r) => r.last).length;
     return `<section class="sec"><div class="sechead"><h2>${x.g}${ends ? `<span>${ends} closing today</span>` : ''}</h2><button data-do="all" data-id="${x.g}" data-to="${every ? '' : 1}">${every ? 'Hide details' : 'Show details'}</button></div><div class="grid">${x.items.map((r) => card(r, isOn(r))).join('')}</div></section>`;
   }).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No ' + (!kinds.SME ? 'Mainboard ' : !kinds.Mainboard ? 'SME ' : '') + 'IPOs here right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
-<footer class="rules"><h2>Your rating rules</h2><dl><dt style="color:var(--g)">Must apply</dt><dd>${MUST}% GMP or more</dd><dt style="color:var(--gt)">Can apply</dt><dd>${CAN}% to under ${MUST}%</dd><dt>Risky</dt><dd>${LOW}% to under ${CAN}%, or only one site shows GMP</dd><dt style="color:var(--r)">Ignore</dt><dd>Under ${LOW}% on both sites</dd><dt>Approx. earning</dt><dd>Lower GMP on the smallest bid, if you get the shares</dd><dt>Retail chance</dt><dd>Estimated from retail subscription. Changes until bidding closes</dd></dl>
-<p>When the two sites differ, the lower GMP counts. GMP is unofficial and can change or be wrong. Ratings follow GMP only, not the quality of the company, and are not financial advice. GMP from InvestorGain and Alphave, other figures from InvestorGain, reviews from Chittorgarh.</p></footer></main>`;
+<p class="k end">GMP is unofficial and can be wrong. Ratings are not financial advice. <a href="#/rules">How ratings work</a></p></main>`;
 }
 
 const table = (heads, widths, rows) => `<table><thead><tr>${heads.map((h, k) => `<th scope="col" style="width:${widths[k]}%">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([name, cells, part]) => `<tr${part ? ' class="part"' : ''}><th scope="row">${name}</th>${cells.map((c) => `<td${/x$/.test(c) ? ' class="x"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -231,7 +249,7 @@ function allots() {
   const t = today(), all = data.ipos.filter((r) => kinds[r.type]).map(shape).filter((r) => r.phase === 'Closed');
   const old = (a, b) => b.allot.localeCompare(a.allot) || a.name.localeCompare(b.name);
   const GROUPS = [['Out', all.filter((r) => r.allot <= t && r.out).sort(old)], ['Due, can be out any time', all.filter((r) => r.allot <= t && !r.out).sort(old)], ['Coming up', all.filter((r) => r.allot > t).sort((a, b) => -old(a, b))]];
-  return `<header class="bar"><div><button data-do="back" aria-label="Back to all IPOs">${I.back}</button><span>Allotment</span><i></i></div></header>
+  return `${title('Allotment')}
 <main class="in">${ticks()}${GROUPS.filter(([, l]) => l.length).map(([name, l]) => `<section class="card"><h2>${name}</h2><ul class="pans">${l.map((r) => `<li><a class="row" href="#/ipo/${r.id}">${logo(r)}<span>${esc(r.name)}<small>${r.type}, ${day(r.allot)}</small></span>${r.allot <= t ? 'Check' : ''}</a></li>`).join('')}</ul></section>`).join('') || `<p class="none">${kinds.Mainboard || kinds.SME ? 'No allotments right now.' : 'Tick Mainboard or SME to see IPOs.'}</p>`}
 <a class="link" href="#/pans">${people().length ? `Saved PANs, ${people().length}` : 'Save PANs for faster checking'}</a></main>`;
 }
@@ -242,7 +260,7 @@ const hide = (pan) => '••••••' + pan.slice(-4);
 let sure = '', note = '';
 function pans() {
   const all = people();
-  return `<header class="bar"><div><button data-do="back" aria-label="Back">${I.back}</button><span>Saved PANs</span><i></i></div></header>
+  return `${sub('Saved PANs')}
 <main class="in"><section class="card"><h2>Add a PAN</h2><form id="add" autocomplete="off" novalidate><label>Name<input name="name" maxlength="40" autocapitalize="words" autocomplete="off"></label><label>PAN<input name="pan" maxlength="10" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCDE1234F"></label><p class="bad" role="alert">${note}</p><button class="mark good">Save on this phone</button></form></section>
 ${all.length ? `<section class="card"><h2>${all.length} saved</h2><ul class="pans">${all.map((p) => `<li><span>${esc(p.name)}<small>${hide(p.pan)}</small></span><button data-do="drop" data-id="${p.pan}">${sure === p.pan ? 'Tap again to remove' : 'Remove'}</button></li>`).join('')}</ul></section>` : ''}
 <p class="k">Used only to check allotment. PANs stay in this app on this phone. Anyone who can unlock your phone can open them, and they are lost if you clear the app’s data.</p></main>`;
@@ -259,7 +277,9 @@ function draw() {
   if (!data) { app.innerHTML = '<p class="wait">Couldn’t load the IPOs. Check your internet, then open the app again.</p>'; return; }
   const id = location.hash.match(/^#\/ipo\/(\d+)$/)?.[1], r = id && data.ipos.find((x) => x.id === Number(id));
   const side = app.querySelector('.scroll')?.scrollLeft;
-  app.innerHTML = r ? inside(shape(r)) : /^#\/(calendar$|day\/)/.test(location.hash) ? calendar() : location.hash === '#/allotment' ? allots() : location.hash === '#/look' ? looks() : location.hash === '#/pans' ? pans() : list();
+  const h = location.hash, at = /^#\/(calendar$|day\/)/.test(h) ? 1 : h === '#/allotment' ? 2 : h === '#/settings' ? 3 : 0;
+  const alone = r ? inside(shape(r)) : h === '#/pans' ? pans() : h === '#/rules' ? rules() : '';
+  app.innerHTML = alone || [list, calendar, allots, settings][at]() + `<nav class="dock" aria-label="Main"><div>${[['IPOs', '#/', I.home], ['Calendar', '#/calendar', I.cal], ['Allotment', '#/allotment', I.done], ['Settings', '#/settings', I.gear]].map(([n, to, icon], k) => `<a href="${to}" data-do="go"${k === at ? ' aria-current="page"' : ''}>${icon}${n}</a>`).join('')}</div></nav>`;
   const wide = app.querySelector('.scroll'); // start one day before today, then stay where the person left it
   if (wide) wide.scrollLeft = side ?? wide.querySelector('.today').offsetLeft - 34;
 }
@@ -283,7 +303,17 @@ app.addEventListener('click', (e) => {
   if (act === 'cut') cut = id;
   if (act === 'mark') { applied[id] ? delete applied[id] : applied[id] = today(); save('applied', applied); }
   if (act === 'kind') { kinds[id] = !kinds[id]; save('kinds', kinds); }
-  if (act === 'bell') { bells[id] ? delete bells[id] : bells[id] = 1; save('bells', bells); }
+  if (act === 'bell') { bells[id] ? delete bells[id] : bells[id] = 1; if (bells[id] && !remindOn) { remindOn = true; save('remind', { off: false }); } save('bells', bells); }
+  if (act === 'go') { // the four main screens replace each other, so Back always leads to the IPO list
+    e.preventDefault();
+    const to = b.getAttribute('href'), here = location.hash.length < 3;
+    if (b.ariaCurrent === 'page' && to !== '#/calendar') scrollTo({ top: 0, behavior: 'smooth' });
+    else if (to === '#/' && listed) history.back();
+    else if (here) location.hash = to; else location.replace(to);
+    return;
+  }
+  if (act === 'tellall') { e.preventDefault(); const link = location.href.split('#')[0]; phone ? phone.share('IPO Flag', link) : navigator.share({ title: 'IPO Flag', url: link }).catch(() => {}); return; }
+  if (act === 'remind') { remindOn = !remindOn; save('remind', { off: !remindOn }); }
   if (act === 'view') { view = id; save('view', { by: id }); if (location.hash !== '#/calendar') { location.replace('#/calendar'); return; } }
   if (act === 'theme' || act === 'color') { look[act] = id; save('look', look); paint(); }
   if (act === 'check') { const ok = copy(id); b.textContent = ok ? 'PAN copied' : 'Couldn’t copy, type it there'; return; } // the link itself opens the page
@@ -332,9 +362,10 @@ app.addEventListener('submit', (e) => {
 app.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') { order = e.target.value; save('order', { by: order }); draw(); app.querySelector('select').focus({ preventScroll: true }); } });
 app.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') symbol(e.target); }, true);
 app.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+let listed = location.hash.length < 3; // the IPO list is behind the current screen
 let deep = false; // true when an IPO was opened from the list
 addEventListener('scroll', () => { if (location.hash.length < 3) home = scrollY; }, { passive: true });
-addEventListener('hashchange', () => { const y = home; deep = location.hash.length > 2; sure = note = ''; draw(); scrollTo(0, deep ? 0 : y); document.getElementById('d' + location.hash.slice(6))?.scrollIntoView(); });
+addEventListener('hashchange', () => { const y = home; deep = location.hash.length > 2; if (!deep) listed = true; sure = note = ''; draw(); scrollTo(0, deep ? 0 : y); document.getElementById('d' + location.hash.slice(6))?.scrollIntoView(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
 setInterval(() => { if (!document.hidden) pull(); }, 5 * 6e4);
 tell(); paint();
