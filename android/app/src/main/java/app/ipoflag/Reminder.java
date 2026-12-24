@@ -106,6 +106,7 @@ public class Reminder extends BroadcastReceiver {
         JSONObject data = fetch(), mine = new JSONObject(store(c).getString("mine", "{}"));
         ZonedDateTime time = ZonedDateTime.now(INDIA);
         String today = time.toLocalDate().toString();
+        Announced.mark(c, data.getJSONArray("ipos"), false); // it has only seconds, so nobody is asked now
         for (Rules.Note n : Rules.today(data.getJSONArray("ipos"), mine, today, time.getHour() >= 10)) Card.show(c, n, Card.DAYS, n.id + 10);
         news(c, data);
     }

@@ -32,7 +32,7 @@ def get(url, binary=False, tries=3, post=None):
                 body = r.read()
             return body if binary else body.decode('utf-8', 'ignore')
         except Exception as e:
-            if turn == tries - 1:
+            if turn == tries - 1 or getattr(e, 'code', 0) in (401, 403, 404, 410):  # asking again won't change these
                 raise RuntimeError(f'{url}: {e}')
             time.sleep(3 * (turn + 1))
 
@@ -167,7 +167,10 @@ def mufg():
 def kfin():
     top = 'https://ipostatus.kfintech.com/'
     code = get(top + re.search(r'src="\./(static/js/main[^"]+)"', get(top))[1])
-    return re.findall(r'"clientId":"[^"]*","name":"([^"]*)"', code)
+    names = re.findall(r'"clientId":"[^"]*","name":"([^"]*)"', code)
+    if not names:
+        raise RuntimeError(f'no names in {len(code)} letters, {code.count("clientId")} times clientId, starts with {code[:80]!r}')
+    return names
 
 
 LISTS = {
@@ -179,6 +182,10 @@ LISTS = {
 }
 
 
+# The page of Bigshare also has a list of languages
+TONGUES = {'english', 'hindi', 'marathi', 'gujrati', 'gujarati', 'telugu', 'bengali', 'tamil', 'kannada', 'malayalam', 'punjabi'}
+
+
 def announced(hosts):
     """A registrar adds an IPO to its list when the allotment is out, hours before the IPO websites say so.
     Every registrar with its list, or without one when it can't be read right now."""
@@ -187,7 +194,7 @@ def announced(hosts):
             names = LISTS[host]()
             if not names:
                 raise RuntimeError('an empty list')
-            return [words(n) for n in names if not re.search(r'\b(ncds?|rights?|buy ?back|bonds?)\b', n, re.I)]
+            return [words(n) for n in names if words(n) not in TONGUES and not re.search(r'\b(ncds?|rights?|buy ?back|bonds?)\b', n, re.I)]
         except Exception as e:
             print('registrar', host, e)
     hosts = [h for h in LISTS if h in hosts]
@@ -234,6 +241,8 @@ def settle(x, lists, before, now):
         x['outAt'] = now.isoformat(timespec='minutes')
     else:
         x['outAt'] = x['allot']  # out before anybody noted the time, so only the day is known
+    if x['out']:
+        x['allot'] = min(x['allot'], x['outAt'][:10])  # the day stays, also tomorrow
 
 
 def first(row):

@@ -166,7 +166,7 @@ class _DetailsPageState extends State<DetailsPage> {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(v != null ? rs(v) : guess ? 'No GMP' : x.debut ? 'After close' : 'Not known', softWrap: false, style: txt(18, 24, w: 500, color: v == null ? l.dim : l.ink)),
+              child: Text(v != null ? rs(v) : guess ? 'No GMP' : x.blank, softWrap: false, style: txt(18, 24, w: 500, color: v == null ? l.dim : l.ink)),
             ),
             if (v != null) Text(percent(x.gain(v)), style: txt(14, 20, w: 500, color: guess ? l.mid : l.change(x.gain(v)))),
           ]),
@@ -193,8 +193,8 @@ class _DetailsPageState extends State<DetailsPage> {
       Small(
         f.now != null
             ? 'The current price can be about 15 minutes old. Not for trading.'
-            : x.debut
-                ? 'The current price comes from the next trading day on.'
+            : x.awaited
+                ? 'The first current price comes in the evening of the listing day, or on the next trading day.'
                 : 'There is no current price for this share right now.',
         top: x.gmp == null ? 0 : 6,
       ),

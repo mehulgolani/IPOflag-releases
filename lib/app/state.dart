@@ -28,7 +28,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
     } catch (_) {/* it will be fetched again */}
     try {
-      if (_latest != null) figures = Figures.read(_latest, _past.all);
+      if (_latest != null) figures = Figures.read(_known(_latest), _past.all);
     } catch (_) {/* the same */}
   }
 
@@ -218,7 +218,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (r.statusCode != 200) throw http.ClientException('${r.statusCode}');
       final text = utf8.decode(r.bodyBytes);
       final j = jsonDecode(text) as Object?;
-      figures = Figures.read(j, _past.all);
+      figures = Figures.read(_known(j), _past.all);
       _latest = j;
       failed = r.headers['x-saved'] == '1'; // without internet, the website's sw.js hands out the last ones
       saved.setString('figures', text);
@@ -229,6 +229,45 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     busy = false;
     notifyListeners();
+    if (!failed) unawaited(_ask());
+  }
+
+  /// Some registrars don't answer the server that collects the figures. They do answer a phone, so allotments that are due are
+  /// looked up from here as well, and stay out even while the figures don't know it yet. No PAN is needed for that.
+  Future<void> _ask() async {
+    if (phone.browser || _latest is! Map) return;
+    final ipos = (_latest! as Map)['ipos'] as List, own = load('own'), now = today();
+    final due = {
+      for (final x in ipos)
+        if (x case {'id': final int id, 'close': final String close, 'check': final String _} when x['out'] != true && !own.containsKey('$id') && close.compareTo(now) < 0) id,
+    };
+    if (due.isEmpty) return;
+    try {
+      final said = jsonDecode(await phone.announced(jsonEncode(ipos)) ?? '[]') as List;
+      final found = {for (final x in said) if (x case {'id': final int id, 'out': true, 'outAt': final String at} when due.contains(id)) '$id': at};
+      if (found.isEmpty) return;
+      final here = {for (final x in ipos) if (x is Map) '${x['id']}'};
+      _read['own'] = {for (final e in own.entries) if (here.contains(e.key)) e.key: e.value, ...found};
+      saved.setString('own', jsonEncode(_read['own']));
+      figures = Figures.read(_known(_latest), _past.all);
+      notifyListeners();
+    } catch (_) {/* the figures say it later */}
+  }
+
+  /// The figures with what this phone has found out by itself.
+  Object? _known(Object? j) {
+    final own = load('own');
+    if (own.isEmpty || j is! Map<String, dynamic> || j['ipos'] is! List) return j;
+    return {
+      ...j,
+      'ipos': [
+        for (final x in j['ipos'] as List)
+          if ((x, x is Map ? own['${x['id']}'] : null) case (final Map<String, dynamic> x, final String at))
+            {...x, 'out': true, 'outAt': at, if ('${x['allot']}'.compareTo(at.substring(0, 10)) > 0) 'allot': at.substring(0, 10)}
+          else
+            x,
+      ],
+    };
   }
 
   /// The IPOs of the last six months are fetched only when that list has changed, about once a day.
@@ -238,7 +277,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final r = await web.get(Uri.parse('${site}listed.json?v=$v')).timeout(const Duration(seconds: 30));
       if (r.statusCode != 200) return;
       final all = jsonDecode(utf8.decode(r.bodyBytes)) as List<Object?>;
-      figures = Figures.read(_latest, all);
+      figures = Figures.read(_known(_latest), all);
       _past = (v: v, all: all);
       saved.setString('past', jsonEncode({'v': v, 'all': all}));
     } catch (_) {/* the next time */}

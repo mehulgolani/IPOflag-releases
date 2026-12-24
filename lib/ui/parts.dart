@@ -514,7 +514,7 @@ class Prices extends StatelessWidget {
                 Text(name, style: txt(12, 16, color: l.mid)),
                 const SizedBox(height: 2),
                 if (price == null)
-                  Text(ipo.debut ? 'After close' : 'Not known', style: txt(14, 18, w: 500, color: l.dim))
+                  Text(ipo.blank, style: txt(14, 18, w: 500, color: l.dim))
                 else
                   Text.rich(TextSpan(text: rs(price), style: txt(14, 18, w: 500, color: l.ink), children: [
                     const TextSpan(text: '  '),

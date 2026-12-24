@@ -181,6 +181,14 @@ class Ipo {
   /// It was listed today.
   bool get debut => phase == Phase.listed && facts.list == today();
 
+  /// What stands in place of the current price while there is none. The first one is that of the end of the first day. It comes some
+  /// hours later, or on the next trading day, which can be days away.
+  bool get awaited => phase == Phase.listed && facts.now == null && days(facts.list, today()) < 7;
+  String get blank {
+    final n = india();
+    return !awaited ? 'Not known' : debut && (n.hour < 15 || n.hour == 15 && n.minute < 30) ? 'After close' : 'Not in yet';
+  }
+
   /// How many % the listing was away from the last GMP, rounded like the numbers people see.
   double get off => ((gain(facts.listed!) - raw) * 10).round() / 10;
 

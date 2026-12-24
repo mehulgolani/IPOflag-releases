@@ -31,6 +31,10 @@ class Phone {
   /// So that the start of the app has the right colour too.
   Future<void> look({required bool dark}) => _line.invokeMethod('look', dark);
 
+  /// Asks the registrars which of these IPOs, all those in data.json, have their allotment out by now, and marks them. A website
+  /// may not read another one's page, so only the app can do this.
+  Future<String?> announced(String ipos) => _line.invokeMethod('announced', ipos);
+
   /// Copies a PAN so that Android neither shows it nor keeps it in the history of its keyboard.
   Future<void> copy(String pan) => _line.invokeMethod('copy', pan);
 
@@ -79,6 +83,8 @@ class Browser extends Phone {
   Future<void> mayRemind() async {}
   @override
   Future<void> look({required bool dark}) async {}
+  @override
+  Future<String?> announced(String ipos) async => null;
   @override
   Future<void> copy(String pan) => Clipboard.setData(ClipboardData(text: pan));
 }

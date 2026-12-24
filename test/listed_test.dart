@@ -34,6 +34,19 @@ void main() {
   Finder on(String name, String text) => find.descendant(of: find.ancestor(of: find.text(name), matching: find.byType(IpoCard)), matching: find.text(text));
   Ipo named(Everything all, String name) => all.app.all.firstWhere((x) => x.name == name);
 
+  test('the words for a price that is not there yet', () {
+    final f = half().data['ipos'].firstWhere((x) => x['name'] == 'Carlsberg India') as Map<String, dynamic>;
+    String at(String t) {
+      clock = () => DateTime.parse('${t}Z').subtract(const Duration(minutes: 330));
+      return Ipo(Facts.of({...f, 'now': null, 'nowAt': null})).blank;
+    }
+
+    expect(at('2026-12-24T15:29:00'), 'After close');
+    expect(at('2026-12-24T19:00:00'), 'Not in yet');
+    expect(at('2026-12-27T12:00:00'), 'Not in yet');
+    expect(at('2027-01-05T12:00:00'), 'Not known');
+  });
+
   group('a listed IPO', () {
     testWidgets('shows its price, the profit of a lot, and stands out on its first day', (t) async {
       final all = await begin(t);
