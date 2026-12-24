@@ -33,6 +33,7 @@ class RulesPage extends StatelessWidget {
       row(bold('You pay'), 'The smallest bid you can place, at the top price'),
       row(bold('Profit'), 'The lower GMP on that bid, if you get the shares'),
       row(bold('QIB'), 'How many times over big investors like mutual funds and banks asked for their part. Most of them bid on the last day'),
+      row(const Align(alignment: Alignment.centerLeft, child: Fire()), 'In the corner of a card: QIB is more than 50 times subscribed'),
       row(bold('Retail chance'), 'Estimated from retail subscription. Changes until bidding closes'),
     ];
     return CardPage(top: const TopBar('How it works'), children: [
@@ -48,10 +49,10 @@ class RulesPage extends StatelessWidget {
       Panel(title: 'After the listing', children: [
         const SizedBox(height: 14),
         for (final (i, r) in [
-          row(bold('Listed'), 'IPOs of the last six months. Older ones leave by themselves'),
-          row(bold('Listing'), 'The price of the first trade, with its change from the IPO price'),
-          row(bold('Now'), 'The last trade, from the trading day after the listing. It can be 15 minutes old, so don’t trade by it'),
-          row(bold('GMP right'), 'The listing was within 5% of what the lower GMP said'),
+          row(bold('Listed'), 'The IPOs of the last six months stay under Closed. Older ones leave by themselves'),
+          row(bold('Listing price'), 'The price of the first trade, with its change from the IPO price'),
+          row(bold('Current price'), 'The last trade, from the trading day after the listing. It can be 15 minutes old, so don’t trade by it'),
+          row(bold('GMP was right'), 'The listing was within 5% of what the lower GMP said'),
         ].indexed) ...[if (i > 0) const SizedBox(height: 10), r],
         const Small('Listing prices from InvestorGain, current prices from Alphave.', top: 18, line: 18),
       ]),

@@ -30,6 +30,7 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const ['Schibsted Grotesk'], await rootBundle.loadString('assets/fonts/SchibstedGrotesk-OFL.txt'));
     yield LicenseEntryWithLineBreaks(const ['Inter'], await rootBundle.loadString('assets/fonts/Inter-OFL.txt'));
+    yield LicenseEntryWithLineBreaks(const ['Noto Color Emoji'], await rootBundle.loadString('assets/fonts/NotoEmoji-OFL.txt'));
   });
   final saved = await SharedPreferences.getInstance(), cache = kIsWeb ? null : await getApplicationCacheDirectory();
   final web = http.Client(), phone = kIsWeb ? Browser() : Phone(), app = AppState(saved, phone, web: web);

@@ -103,7 +103,7 @@ class _DetailsPageState extends State<DetailsPage> {
       foot: x.over ? null : x.phase == Phase.open ? Row(children: [Expanded(child: Applied(x)), const SizedBox(width: 8), Bell(x)]) : Row(children: [Expanded(child: Bell(x, wide: true))]),
       children: [
         _top(x),
-        if (f.listed != null) ...[_price(x), _profit(x), if (x.gmp != null) _guess(x)],
+        if (f.listed != null) _market(x),
         if (x.over) _allotment(x),
         _dates(x),
         _subscription(x),
@@ -116,11 +116,11 @@ class _DetailsPageState extends State<DetailsPage> {
 
   Widget _top(Ipo x) {
     final l = Look.of(context), f = x.facts;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: BoxDecoration(color: l.card, borderRadius: BorderRadius.circular(20)),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: l.rim)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Material(
+      color: l.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: l.rim)),
+      clipBehavior: Clip.antiAlias,
+      child: Fire.on(x, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           LogoBox(f),
           const SizedBox(width: 12),
@@ -131,8 +131,8 @@ class _DetailsPageState extends State<DetailsPage> {
               if (x.debut) Status(x) else Text(x.about, style: txt(12, 18, color: l.dim)),
             ]),
           ),
-          const SizedBox(width: 12),
-          Tile(x, big: true),
+          // After the listing the GMP stands next to the real prices below
+          if (x.phase != Phase.listed) ...[const SizedBox(width: 12), Tile(x, big: true)] else if (x.hot) SizedBox(width: Fire.into(16)),
         ]),
         const SizedBox(height: 18),
         Grid([
@@ -141,83 +141,55 @@ class _DetailsPageState extends State<DetailsPage> {
           Kv('Retail chance', x.chance),
           Kv('Price', x.band),
           Kv('Issue size', x.size),
-          Kv(x.phase == Phase.listed ? 'GMP said' : 'May list near', x.nearly),
+          x.phase == Phase.listed ? Kv('Type', f.type) : Kv('May list near', x.nearly),
         ]),
         if (x.phase != Phase.listed && Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
-      ]),
+      ]))),
     );
   }
 
-  /// From the price of the IPO to the one now.
-  Widget _price(Ipo x) {
-    final l = Look.of(context), f = x.facts, first = f.listed!, now = f.now, last = now ?? first;
-    Widget step(String name, num? v, {bool start = false}) => Expanded(
-          child: MergeSemantics(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: txt(12, 16, color: l.dim)),
-              const SizedBox(height: 3),
-              Text(v == null ? 'Not yet' : rs(v), style: txt(14, 18, w: 500, color: l.ink)),
-              if (v != null && !start) Text(percent(x.gain(v)), style: txt(12, 18, w: 500, color: l.change(x.gain(v)))),
-            ]),
-          ),
+  /// What the GMP said, what the listing brought and what a share costs now, next to each other.
+  Widget _market(Ipo x) {
+    final l = Look.of(context), f = x.facts, off = x.off.abs();
+    Widget price(String name, num? v, {bool guess = false}) => MergeSemantics(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: txt(12, 16, color: l.dim)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(v != null ? rs(v) : guess ? 'No GMP' : x.debut ? 'Not yet' : 'Not known', softWrap: false, style: txt(18, 24, w: 500, color: v == null ? l.dim : l.ink)),
+            ),
+            if (v != null) Text(percent(x.gain(v)), style: txt(14, 20, w: 500, color: guess ? l.mid : l.change(x.gain(v)))),
+          ]),
         );
-    return Panel(title: now == null ? 'Listing price' : 'Price now', side: now == null ? null : 'At ${stamp(f.nowAt!)}', children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Text.rich(TextSpan(text: rs(last), style: txt(32, 36, w: 500, color: l.ink), children: [
-          TextSpan(text: '  ${percent(x.gain(last))}', style: txt(16, 22, w: 500, color: l.change(x.gain(last)))),
-        ])),
-      ),
-      const SizedBox(height: 20),
-      CustomPaint(
-        size: const Size(double.infinity, 11),
-        painter: _Steps([(done: true, on: false, go: true), (done: true, on: false, go: now != null), (done: false, on: now != null, go: false)], l.mark, l.track),
-      ),
-      const SizedBox(height: 8),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [step('IPO price', f.price, start: true), step('Listing', first), step('Now', now)]),
+    return Panel(title: 'GMP, listing and current', side: f.now == null ? null : stamp(f.nowAt!), children: [
+      const SizedBox(height: 16),
+      Grid(flex: const [1, 1, 1], [
+        price('GMP said', x.gmp == null ? null : f.price + x.gmp!, guess: true),
+        price('Listing', f.listed),
+        price('Current', f.now),
+      ]),
+      const SizedBox(height: 16),
+      Container(height: 1, color: l.line),
+      const SizedBox(height: 14),
+      Profits(x),
+      const SizedBox(height: 16),
+      Container(height: 1, color: l.line),
+      const SizedBox(height: 14),
+      if (x.gmp != null)
+        Text(
+          off <= 5 ? 'GMP was right, within 5% of the listing.' : 'GMP was ${off.toStringAsFixed(0)}% too ${x.off > 0 ? 'low' : 'high'}.',
+          style: txt(14, 20, w: 500, color: l.ink),
+        ),
       Small(
-        now != null
-            ? 'The last trade, at most about 15 minutes old while the market is open. Not for trading.'
+        f.now != null
+            ? 'The current price can be about 15 minutes old. Not for trading.'
             : x.debut
                 ? 'The current price comes from the next trading day on.'
                 : 'There is no current price for this share right now.',
-        top: 16,
+        top: x.gmp == null ? 0 : 6,
       ),
-    ]);
-  }
-
-  Widget _row(String name, String value, {Color? color, bool first = false}) {
-    final l = Look.of(context);
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
-      decoration: first ? null : BoxDecoration(border: Border(top: BorderSide(color: l.line))),
-      child: MergeSemantics(
-        child: Row(children: [
-          Expanded(child: Text(name, style: txt(14, 20, color: l.mid))),
-          const SizedBox(width: 12),
-          Text(value, style: txt(14, 20, w: 500, color: color ?? l.ink)),
-        ]),
-      ),
-    );
-  }
-
-  Widget _profit(Ipo x) {
-    final l = Look.of(context), f = x.facts, first = x.made(f.listed!), now = f.now == null ? null : x.made(f.now!);
-    return Panel(title: x.sme ? 'If you got the shares' : 'If you got 1 lot', side: '${inr(f.qty)} shares, ${rs(x.pay)}', padding: const EdgeInsets.fromLTRB(24, 20, 24, 10), children: [
-      const SizedBox(height: 8),
-      _row(first < 0 ? 'Loss at listing' : 'Profit at listing', rs(first.abs()), color: l.change(first), first: true),
-      if (now != null) _row(now < 0 ? 'Loss now' : 'Profit now', rs(now.abs()), color: l.change(now)),
-    ]);
-  }
-
-  /// How far the last GMP was from the real listing.
-  Widget _guess(Ipo x) {
-    final l = Look.of(context), real = x.gain(x.facts.listed!), off = x.off;
-    return Panel(title: 'Was the GMP right?', padding: const EdgeInsets.fromLTRB(24, 20, 24, 20), children: [
-      const SizedBox(height: 8),
-      _row('Last GMP', percent(x.raw), first: true),
-      _row('Real listing', percent(real), color: l.change(real)),
-      Small(off.abs() <= 5 ? 'Yes, within 5%.' : 'No, it listed ${off.abs().toStringAsFixed(0)}% ${off > 0 ? 'higher' : 'lower'} than the GMP said.', top: 6),
     ]);
   }
 

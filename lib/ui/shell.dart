@@ -14,7 +14,7 @@ import 'settings.dart';
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
-  /// Empty space at the end of each screen, so that its last line can be scrolled out from under the credit.
+  /// Empty space at the end of each screen but the first, so that its last line can be scrolled out from under the credit.
   static const room = 64.0;
   @override
   State<Shell> createState() => ShellState();
@@ -63,7 +63,7 @@ class ShellState extends State<Shell> {
                   for (var i = 0; i < 4; i++)
                     if (!_seen.contains(i)) const SizedBox() else [ListTab(_scroll[0]), CalendarTab(_scroll[1]), AllotmentTab(_scroll[2]), SettingsTab(_scroll[3])][i],
                 ]),
-                const Positioned(left: 0, right: 0, bottom: 0, child: _Faded()),
+                if (_at > 0) const Positioned(left: 0, right: 0, bottom: 0, child: _Faded()),
               ]),
             ),
           ),
@@ -74,7 +74,7 @@ class ShellState extends State<Shell> {
   }
 }
 
-/// The credit, on a background that fades in, so that it never runs into what scrolls behind it.
+/// The credit on all but the first screen, on a background that fades in, so that it never runs into what scrolls behind it.
 class _Faded extends StatelessWidget {
   const _Faded();
   @override

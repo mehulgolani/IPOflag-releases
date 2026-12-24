@@ -28,9 +28,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon.png
+    # From Noto Color Emoji, because the website can't fetch the emoji of a phone
+    - assets/fire.png
     - assets/fill.js
     - assets/fonts/SchibstedGrotesk-OFL.txt
     - assets/fonts/Inter-OFL.txt
+    - assets/fonts/NotoEmoji-OFL.txt
   fonts:
     - family: Schibsted Grotesk
       fonts:

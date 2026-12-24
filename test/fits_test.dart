@@ -53,7 +53,8 @@ void main() {
           await t.tap(find.text(name).last);
           await settle(t);
           inView(t, find.text(name).last, bars);
-          expect(t.getRect(find.bySemanticsLabel('Created with love by Mehul Golani')).bottom, lessThan(t.getRect(find.text(name).last).top));
+          final credit = find.bySemanticsLabel('Created with love by Mehul Golani');
+          name == 'IPOs' ? expect(credit, findsNothing) : expect(t.getRect(credit).bottom, lessThan(t.getRect(find.text(name).last).top));
           await roll(t);
         }
         await t.tap(find.text('Calendar').last);
@@ -73,7 +74,7 @@ void main() {
       testWidgets('listed IPOs, the search and the clock fit $phone', (t) async {
         final h = half(), gone = (h.data['past']['gone'] as List).first as int;
         final all = await start(t, size: size, bars: bars, text: text, at: '2026-12-24T05:45:00Z', data: h.data, listed: h.listed, saved: {'pans': people, 'results': {'$gone': {'ABCDE1234F': 1135, 'FGHIJ5678K': 0}}});
-        await t.tap(find.textContaining('Listed ').first);
+        await t.tap(find.text('Closed').first);
         await settle(t);
         await t.tap(find.text('Carlsberg India').last);
         await settle(t);

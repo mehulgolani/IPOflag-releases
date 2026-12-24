@@ -211,6 +211,9 @@ class Ipo {
     return n == null ? null : '${n.toStringAsFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2)}x';
   }
 
+  /// Big investors want far more than there is for them.
+  bool get hot => (facts.bids['qib']?.times ?? 0) > 50;
+
   /// The line under the name on a card.
   String get when => done ? 'Applied. $next' : sme ? '$next, SME' : next;
 

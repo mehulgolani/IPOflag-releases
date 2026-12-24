@@ -21,7 +21,7 @@ class IpoCard extends StatelessWidget {
       color: l.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: l.rim)),
       clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Fire.on(x, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
           button: true,
           expanded: open,
@@ -43,15 +43,18 @@ class IpoCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Tile(x),
                 ]),
-                SizedBox(height: x.phase != Phase.listed && x.times('qib') != null ? 9 : 14),
-                x.phase == Phase.listed ? _Prices(x) : _Facts(x),
-                if (x.phase != Phase.listed && Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 10), child: Differ(x)),
+                const SizedBox(height: 14),
+                _Facts(x),
+                if (x.phase == Phase.listed)
+                  Padding(padding: const EdgeInsets.only(top: 12), child: Prices(x))
+                else if (Differ.needed(x))
+                  Padding(padding: const EdgeInsets.only(top: 10), child: Differ(x)),
               ]),
             ),
           ),
         ),
         Unfold(open: open, builder: (_) => _More(x)),
-      ]),
+      ])),
     );
   }
 }
@@ -121,7 +124,7 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
 }
 
 /// A name and its value, at both ends of one line.
-Widget _line(BuildContext context, String name, String value, double gap, {Color? color}) {
+Widget _line(BuildContext context, String name, String value, double gap) {
   final l = Look.of(context);
   return SizedBox(
     height: MediaQuery.textScalerOf(context).scale(18) + 6,
@@ -130,73 +133,37 @@ Widget _line(BuildContext context, String name, String value, double gap, {Color
         Text(name, style: txt(12, 18, color: l.dim), softWrap: false),
         SizedBox(width: gap),
         const Spacer(),
-        Text(value, style: txt(12, 18, w: 500, color: color ?? l.ink), softWrap: false),
+        Text(value, style: txt(12, 18, w: 500, color: l.ink), softWrap: false),
       ]),
     ),
   );
 }
 
-/// Three steps as dots on a line at the left, and three figures at the right. Below each other when the phone's text is very large.
-class _Pair extends StatelessWidget {
-  const _Pair(this.steps, this.left, this.right);
-  final List<Stage> steps;
-  final List<(String, String)> left;
-  final List<(String, String, Color?)> right;
-  @override
-  Widget build(BuildContext context) {
-    final l = Look.of(context), wide = MediaQuery.sizeOf(context).width, high = MediaQuery.textScalerOf(context).scale(18) + 6, gap = wide <= 385 ? 6.0 : 8.0;
-    return Wrap(alignment: WrapAlignment.spaceBetween, spacing: wide <= 385 ? 8 : 12, runSpacing: 6, children: [
-      IntrinsicWidth(
-        child: Row(children: [
-          CustomPaint(size: Size(9, high * 3), painter: _Dots(steps, l.mark, l.track)),
-          SizedBox(width: gap),
-          Expanded(child: Column(children: [for (final (k, v) in left) _line(context, k, v, gap)])),
-        ]),
-      ),
-      IntrinsicWidth(child: Column(children: [for (final (k, v, c) in right) _line(context, k, v, wide <= 385 ? 6 : 10, color: c)])),
-    ]);
-  }
-}
-
-/// From the price of the IPO to that of its listing and the one now, and what the smallest bid made of it.
-class _Prices extends StatelessWidget {
-  const _Prices(this.ipo);
-  final Ipo ipo;
-  @override
-  Widget build(BuildContext context) {
-    final l = Look.of(context), x = ipo, f = x.facts, now = f.now;
-    return _Pair([
-      (done: true, on: false, go: true),
-      (done: true, on: false, go: now != null),
-      (done: false, on: now != null, go: false),
-    ], [
-      ('IPO price', rs(f.price)),
-      ('Listing', rs(f.listed!)),
-      ('Now', now != null ? rs(now) : x.debut ? 'Not yet' : '–'),
-    ], [
-      (x.sme ? 'Minimum' : '1 lot', '${inr(f.qty)} shares', null),
-      ('Profit at listing', rs(x.made(f.listed!)), l.change(x.made(f.listed!))),
-      ('Profit now', now == null ? '–' : rs(x.made(now)), now == null ? null : l.change(x.made(now))),
-    ]);
-  }
-}
-
-/// The days on the left as a line with three dots, and what it costs on the right.
+/// The days on the left as a line with three dots, and what it costs on the right. Below each other when the phone's text is very large.
 class _Facts extends StatelessWidget {
   const _Facts(this.ipo);
   final Ipo ipo;
 
   @override
   Widget build(BuildContext context) {
-    final f = ipo.facts, wide = MediaQuery.sizeOf(context).width;
-    return _Pair(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), [
-      ('Apply', span(f.open, f.close)),
-      ('Allotment', day(f.allot)),
-      ('Listing', day(f.list)),
-    ], [
-      ('You pay', rs(ipo.pay), null),
-      ('Price', ipo.band, null),
-      (wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance, null),
+    final l = Look.of(context), f = ipo.facts, wide = MediaQuery.sizeOf(context).width, high = MediaQuery.textScalerOf(context).scale(18) + 6, gap = wide <= 385 ? 6.0 : 8.0;
+    return Wrap(alignment: WrapAlignment.spaceBetween, spacing: wide <= 385 ? 8 : 12, runSpacing: 6, children: [
+      IntrinsicWidth(
+        child: Row(children: [
+          CustomPaint(size: Size(9, high * 3), painter: _Dots(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), l.mark, l.track)),
+          SizedBox(width: gap),
+          Expanded(
+            child: Column(children: [
+              for (final (k, v) in [('Apply', span(f.open, f.close)), ('Allotment', day(f.allot)), ('Listing', day(f.list))]) _line(context, k, v, gap),
+            ]),
+          ),
+        ]),
+      ),
+      IntrinsicWidth(
+        child: Column(children: [
+          for (final (k, v) in [('You pay', rs(ipo.pay)), ('Price', ipo.band), (wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance)]) _line(context, k, v, wide <= 385 ? 6 : 10),
+        ]),
+      ),
     ]);
   }
 }
@@ -256,14 +223,21 @@ class _More extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         line,
         gap,
-        Grid(flex: MediaQuery.sizeOf(context).width < 375 ? const [1, 1] : const [19, 20, 22], [
-          Kv('Issue size', x.size),
-          Kv('Minimum', '${inr(f.qty)} shares'),
-          Kv(x.phase == Phase.listed ? 'GMP said' : 'May list near', x.nearly),
-          Kv('InvestorGain', f.gmp1 == null ? 'No GMP' : '${rs(f.gmp1!)} GMP'),
-          Kv('Alphave', f.gmp2 == null ? 'No GMP' : '${rs(f.gmp2!)} GMP'),
-          Kv('Type', f.type),
-        ]),
+        if (x.phase == Phase.listed) ...[
+          Profits(x),
+          gap,
+          line,
+          gap,
+          Grid(flex: const [1, 1, 1], [Kv('Issue size', x.size), Kv('Minimum', '${inr(f.qty)} shares'), Kv('Type', f.type)]),
+        ] else
+          Grid(flex: MediaQuery.sizeOf(context).width < 375 ? const [1, 1] : const [19, 20, 22], [
+            Kv('Issue size', x.size),
+            Kv('Minimum', '${inr(f.qty)} shares'),
+            Kv('May list near', x.nearly),
+            Kv('InvestorGain', f.gmp1 == null ? 'No GMP' : '${rs(f.gmp1!)} GMP'),
+            Kv('Alphave', f.gmp2 == null ? 'No GMP' : '${rs(f.gmp2!)} GMP'),
+            Kv('Type', f.type),
+          ]),
         gap,
         line,
         gap,

@@ -37,10 +37,17 @@ void main() {
   group('a listed IPO', () {
     testWidgets('shows its price, the profit of a lot, and stands out on its first day', (t) async {
       final all = await begin(t);
-      await t.tap(find.textContaining('Listed ').first);
+      await t.tap(find.text('Closed').first);
       await settle(t);
       // 425 a share, first trade at 509, 35 shares in a lot
-      for (final s in ['Listed today', '₹425', '₹509', 'Not yet', '35 shares', '₹2,940', '+19.8%']) {
+      Finder price(String s) => find.descendant(of: find.ancestor(of: find.text('Carlsberg India'), matching: find.byType(IpoCard)), matching: find.textContaining(s, findRichText: true));
+      expect(on('Carlsberg India', 'Listed today'), findsOne);
+      for (final s in ['Listing price', '₹509  +19.8%', 'Current price', 'Not yet']) {
+        expect(price(s), findsOne, reason: s);
+      }
+      expect(on('Carlsberg India', 'GMP'), findsOne);
+      await tap(t, find.text('Carlsberg India').last);
+      for (final s in ['By GMP', 'At listing', '₹2,940', 'Now']) {
         expect(on('Carlsberg India', s), findsOne, reason: s);
       }
       final x = named(all, 'Atomberg Technologies'), f = x.facts;
@@ -55,43 +62,53 @@ void main() {
       final all = await begin(t);
       all.phone.onGo!('#/ipo/${named(all, 'Atomberg Technologies').id}');
       await settle(t);
-      expect(find.text('Price now'), findsOne);
-      await t.scrollUntilVisible(find.text('Was the GMP right?'), 200, scrollable: find.byType(Scrollable).last);
-      expect(find.text('+38.6%'), findsOne); // the lower one of 49 and 49.50
-      expect(find.text('No, it listed 8% lower than the GMP said.'), findsOne);
+      expect(find.text('GMP, listing and current'), findsOne);
+      for (final s in ['GMP said', '₹176', '+38.6%', '₹5,782', 'Listing', '₹166', '+30.7%', '₹4,602', 'Current']) {
+        expect(find.text(s), findsWidgets, reason: s); // the GMP is the lower one of 49 and 49.50
+      }
+      expect(find.text('GMP was 8% too high.'), findsOne);
       expect(find.byType(Bell), findsNothing);
     });
 
-    test('months and how they went', () {
+    test('stands under Closed: those of today, those that wait, then the older ones by month', () {
       final h = half();
       clock = () => DateTime.parse('2026-12-24T05:45:00Z');
-      final all = [for (final f in Figures.read(h.data, h.listed).all) Ipo(f)].where((x) => x.phase == Phase.listed).toList();
-      expect(months(all), ['2026-12', '2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06']);
-      final n = went(all);
-      expect(n.all, all.length);
-      expect(n.up, all.where((x) => x.facts.listed! > x.facts.price).length);
-      expect(n.right, lessThan(n.said));
+      final all = [for (final f in Figures.read(h.data, h.listed).all) Ipo(f)];
+      for (final order in Order.values) {
+        final closed = part(all, Phase.closed, order), at = [for (final x in closed) x.debut ? 0 : x.phase == Phase.closed ? 1 : 2];
+        expect(closed.toSet(), all.where((x) => x.over).toSet());
+        expect(at, [...at]..sort(), reason: '$order');
+        expect(at.toSet(), {0, 1, 2});
+      }
+      final closed = part(all, Phase.closed, Order.rating), old = closed.where((x) => x.phase == Phase.listed && !x.debut).toList();
+      expect(closed.first.name, 'Carlsberg India');
+      for (var i = 1; i < old.length; i++) {
+        expect(old[i].facts.list.compareTo(old[i - 1].facts.list), lessThanOrEqualTo(0));
+      }
+      final names = months(closed, Order.rating);
+      expect(names.values, ['November 2026', 'October 2026', 'September 2026', 'August 2026', 'July 2026', 'June 2026']);
+      expect(closed.firstWhere((x) => names.containsKey(x.id)).facts.list, startsWith('2026-11'));
+      expect(months(closed, Order.profit), isEmpty);
       expect([percent(0), percent(.04), percent(5), percent(-7.216)], ['0%', '0%', '+5%', '−7.2%']);
       // 5% below a GMP of 0 is still within 5%
       expect(Ipo(Facts.of({'id': 1, 'name': 'A', 'type': 'SME', 'price': 120, 'qty': 2400, 'gmp': 0, 'listed': 114, 'open': '2026-12-17', 'close': '2026-12-21', 'allot': '2026-12-22', 'list': '2026-12-24'})).off, -5);
-      final order = part(all, Phase.listed, Order.rating);
-      expect(order.first.name, 'Carlsberg India');
-      for (var i = 1; i < order.length; i++) {
-        expect(order[i].facts.list.compareTo(order[i - 1].facts.list), lessThanOrEqualTo(0));
-      }
     });
 
-    testWidgets('a month can be picked, and the count is of all months', (t) async {
-      final all = await begin(t);
-      final n = all.app.ipos.where((x) => x.phase == Phase.listed).length;
-      await t.tap(find.textContaining('Listed $n').first);
+    testWidgets('can be reached by scrolling, down to the oldest', (t) async {
+      final all = await begin(t), last = part(all.app.ipos, Phase.closed, Order.rating).last;
+      await t.tap(find.text('Closed').first);
       await settle(t);
       expect(find.text('Carlsberg India').hitTestable(), findsOne);
-      await tap(t, find.text('Sep'));
-      expect(find.text('Carlsberg India').hitTestable(), findsNothing);
-      for (final c in t.widgetList<IpoCard>(find.byType(IpoCard).hitTestable())) {
-        expect(c.ipo.facts.list, startsWith('2026-09'));
+      final seen = <String>{};
+      for (var i = 0; i < 60 && find.text(last.name).hitTestable().evaluate().isEmpty; i++) {
+        await t.drag(find.byType(PageView), const Offset(0, -500));
+        await t.pump(const Duration(milliseconds: 50));
+        for (final m in ['November', 'October', 'September', 'August', 'July', 'June']) {
+          if (find.text('$m 2026').evaluate().isNotEmpty) seen.add(m);
+        }
       }
+      expect(find.text(last.name).hitTestable(), findsOne);
+      expect(seen, ['November', 'October', 'September', 'August', 'July', 'June']);
     });
 
     testWidgets('is fetched once and stays without internet', (t) async {
@@ -170,12 +187,57 @@ void main() {
     expect(all.app.all.where((x) => x.next == 'Closed today').length, n);
   });
 
-  testWidgets('QIB is a highlight where there is such a part', (t) async {
+  testWidgets('the first screen has no numbers in its sections, no QIB on closed cards and no credit', (t) async {
     final all = await begin(t);
-    final x = all.app.all.firstWhere((x) => x.phase == Phase.open && x.facts.bids['qib'] != null), n = x.times('qib')!;
-    expect(find.descendant(of: find.descendant(of: find.ancestor(of: find.text(x.name).last, matching: find.byType(IpoCard)), matching: find.byType(Tile)), matching: find.text(n)), findsOne);
-    expect(all.app.all.where((x) => x.phase == Phase.upcoming).every((x) => x.times('qib') == null), true);
+    for (final s in ['All', 'Open', 'Upcoming', 'Closed']) {
+      expect(find.text(s), findsWidgets, reason: s);
+    }
+    expect(find.text('Listed'), findsNothing);
+    expect(find.text('QIB'), findsNothing);
+    expect(find.byType(Credit), findsNothing);
+    // It is still there once a card is open
+    await tap(t, find.text(all.app.all.firstWhere((x) => x.phase == Phase.open && x.facts.bids['qib'] != null).name).last);
+    expect(find.text('QIB'), findsOne);
+    await t.tap(find.text('Settings').last);
+    await settle(t);
+    expect(find.byType(Credit), findsOne);
   });
+
+  test('a fire needs more than 50 times QIB', () {
+    expect([for (final n in [null, 49.99, 50, 50.01]) Ipo(Facts.of({'id': 1, 'name': 'A', 'type': 'SME', 'price': 1, 'qty': 1, 'open': '2026-12-22', 'close': '2026-12-24', 'allot': '2026-12-28', 'list': '2026-12-30',
+      if (n != null) 'sub': {'at': '2026-12-24T10:00', 'rows': {'qib': [100, n * 100, n]}}})).hot], [false, false, false, true]);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('a fire is on the right cards and on no text, ${width.round()} wide', (t) async {
+      final h = half(), all = await start(t, size: Size(width, 844), at: '2026-12-24T05:45:00Z', data: h.data, listed: h.listed);
+      await t.tap(find.text('Closed').first);
+      await settle(t);
+      var fires = 0;
+      for (var i = 0; i < 12; i++) {
+        for (final e in find.byType(IpoCard).evaluate()) {
+          final x = (e.widget as IpoCard).ipo, card = find.byWidget(e.widget), fire = find.descendant(of: card, matching: find.byType(Fire));
+          expect(fire, x.hot ? findsOne : findsNothing, reason: x.name);
+          if (!x.hot) continue;
+          fires++;
+          final at = t.getRect(fire);
+          expect([at.top, at.right], [t.getRect(card).top, t.getRect(card).right]);
+          for (final w in find.descendant(of: card, matching: find.byType(RichText)).evaluate()) {
+            expect(t.getRect(find.byElementPredicate((o) => o == w)).overlaps(at), false, reason: '${x.name}: ${(w.widget as RichText).text.toPlainText()}');
+          }
+        }
+        await t.drag(find.byType(PageView), const Offset(0, -500));
+        await settle(t);
+      }
+      expect(fires, greaterThan(3));
+      all.phone.onGo!('#/ipo/${named(all, 'Carlsberg India').id}');
+      await settle(t);
+      expect(find.byType(Fire).hitTestable(), findsNothing); // a tap goes through it
+      expect(find.byType(Fire), findsWidgets);
+      await t.binding.handlePopRoute();
+      await settle(t);
+    });
+  }
 
   testWidgets('a card unfolds and folds again', (t) async {
     await begin(t);

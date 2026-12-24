@@ -83,7 +83,7 @@ void main() {
   for (final color in ['White', 'Green']) {
     shot('soon-$color', (t) async {
       await start(t, saved: {'look': {'theme': 'Light', 'paint': color}});
-      await t.tap(find.textContaining('Upcoming ').first);
+      await t.tap(find.text('Upcoming').first);
       await t.pumpAndSettle();
     });
   }
@@ -96,7 +96,7 @@ void main() {
     }
 
     Future<void> to(WidgetTester t, String part) async {
-      await t.tap(find.textContaining('$part ').first);
+      await t.tap(find.text(part).first);
       await settle(t);
     }
 
@@ -115,16 +115,20 @@ void main() {
     });
     shot('n-listed$s', (t) async {
       await now(t);
-      await to(t, 'Listed');
+      await to(t, 'Closed');
     });
     shot('n-older$s', (t) async {
       await now(t);
-      await to(t, 'Listed');
-      await t.drag(find.byType(PageView), const Offset(0, -1280));
+      await to(t, 'Closed');
+      for (var i = 0; i < 40 && find.text('Sillverton Industries').hitTestable().evaluate().isEmpty; i++) {
+        await t.drag(find.byType(PageView), const Offset(0, -200));
+        await settle(t);
+      }
+      await Scrollable.ensureVisible(t.element(find.text('Sillverton Industries')), alignment: .16);
     });
     shot('n-unfold$s', (t) async {
       await now(t);
-      await to(t, 'Listed');
+      await to(t, 'Closed');
       await t.tap(find.text('Carlsberg India').last);
     });
     shot('n-film$s', (t) async {
@@ -176,6 +180,18 @@ void main() {
       await now(t, saved: {'remind': {'at': '08:30'}});
       await tab(t, 'Settings');
       await t.tap(find.text('Reminder time'));
+    });
+    shot('n-rules$s', (t) async {
+      await now(t);
+      await tab(t, 'Settings');
+      await t.tap(find.text('How it works'));
+      await settle(t);
+    });
+    shot('n-out$s', (t) => page(t, 'Anjali Labtech'));
+    shot('n-small$s', (t) async {
+      final h = half();
+      await start(t, size: const Size(320, 640), at: '2026-12-24T05:45:00Z', data: h.data, listed: h.listed, saved: look);
+      await to(t, 'Closed');
     });
   }
   shot('said', (t) async {

@@ -86,15 +86,11 @@ void main() {
       expect(card('Conceptia Technologies'), findsOne);
       await swipe(-300);
       expect(card('Carlsberg India'), findsOne);
-      await swipe(-300);
-      expect(find.text('No IPOs here right now.').hitTestable(), findsOne); // none listed yet in these figures
       await swipe(-300); // the last one
-      expect(find.text('No IPOs here right now.').hitTestable(), findsOne);
-      await swipe(300);
       expect(card('Carlsberg India'), findsOne);
       await swipe(300);
       expect(card('Conceptia Technologies'), findsOne);
-      await tap(t, find.textContaining('Open ').first);
+      await tap(t, find.text('Open').first);
       expect(card('Supreet Chemicals'), findsOne);
     });
 
@@ -134,7 +130,7 @@ void main() {
       await hand.moveBy(const Offset(-100, 0));
       await hand.up();
       await settle(t);
-      final next = t.getRect(find.textContaining('Upcoming ').first);
+      final next = t.getRect(find.text('Upcoming').first);
       expect(line().left, closeTo(next.left, 4));
       expect(line().right, closeTo(next.right, 4));
     });

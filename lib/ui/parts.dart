@@ -258,10 +258,11 @@ class Applied extends StatelessWidget {
 
 /// A small name over its value.
 class Kv extends StatelessWidget {
-  const Kv(this.k, this.v, {super.key, this.size = 14, this.w = 500});
+  const Kv(this.k, this.v, {super.key, this.size = 14, this.w = 500, this.color});
   final String k, v;
   final double size;
   final int w;
+  final Color? color;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
@@ -269,7 +270,7 @@ class Kv extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(k, style: txt(12, 16, color: l.dim)),
         const SizedBox(height: 3),
-        Text(v, style: txt(size, 18, w: w, color: l.ink)),
+        Text(v, style: txt(size, 18, w: w, color: color ?? l.ink)),
       ]),
     );
   }
@@ -296,6 +297,31 @@ class Grid extends StatelessWidget {
       ],
     ]);
   }
+}
+
+/// The sign of an IPO that big investors want, in the top right corner of its card. Two of its corners are round: the one it
+/// shares with the card and the one across.
+class Fire extends StatelessWidget {
+  const Fire({super.key});
+  static const size = 30.0;
+
+  /// The part of it that reaches further in than the [edge] of what is on the card, so that no text runs under it.
+  static double into(double edge) => size - edge + 4;
+
+  /// Puts it onto a card.
+  static Widget on(Ipo x, {required Widget child}) => !x.hot ? child : Stack(children: [child, const Positioned(top: 0, right: 0, child: IgnorePointer(child: Fire()))]);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'QIB more than 50 times',
+        child: Container(
+          width: size,
+          height: size,
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(color: Look.of(context).soft, borderRadius: const BorderRadius.only(topRight: Radius.circular(20), bottomLeft: Radius.circular(12))),
+          child: Image.asset('assets/fire.png', excludeFromSemantics: true, filterQuality: FilterQuality.medium),
+        ),
+      );
 }
 
 /// The rating as an upright bar in four parts, filled from the bottom, so that it can be read without telling the colours apart.
@@ -326,14 +352,14 @@ class Tile extends StatelessWidget {
   final bool big;
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), more = big ? 1.0 : 0.0, f = ipo.facts;
+    final l = Look.of(context), more = big ? 1.0 : 0.0;
     final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
     // As wide as most amounts, so that it starts at the same place on every card.
     final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
-    TableRow row(String name, String value, Color word, Color figure, {String? says}) => TableRow(children: [
+    TableRow row(String name, String value, Color word, Color figure, {String? says, double end = 0}) => TableRow(children: [
           Text(name, semanticsLabel: says, style: txt(12 + more, 20, color: word)),
           gap,
-          ConstrainedBox(constraints: least, child: Text(value, style: txt(14 + more, 20, w: 500, color: figure))),
+          Container(constraints: least, padding: EdgeInsets.only(right: end), child: Text(value, softWrap: false, style: txt(14 + more, 20, w: 500, color: figure))),
         ]);
     Widget table(List<TableRow> rows) => Table(
           defaultColumnWidth: const IntrinsicColumnWidth(),
@@ -341,25 +367,14 @@ class Tile extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: rows,
         );
-    if (f.listed case final first?) {
-      final now = f.now;
-      return MergeSemantics(
-        child: table([
-          row('Listing', percent(ipo.gain(first)), l.dim, l.change(ipo.gain(first))),
-          row('Now', now == null ? '–' : percent(ipo.gain(now)), l.dim, now == null ? l.dim : l.change(ipo.gain(now))),
-        ]),
-      );
-    }
-    final c = l.tone(ipo.level), high = MediaQuery.textScalerOf(context).scale(20), qib = ipo.times('qib');
+    final c = l.tone(ipo.level), high = MediaQuery.textScalerOf(context).scale(20);
     return MergeSemantics(
       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // The bar belongs to the GMP, so it ends above the QIB.
         Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level, high: high * (ipo.gmp == null ? 1 : 2) - 6)),
         SizedBox(width: tight ? 8 : 10),
         table([
-          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP'),
+          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP', end: ipo.hot ? Fire.into(16) : 0),
           if (ipo.gmp != null) row('Profit', rs(ipo.earn), c, c),
-          if (qib != null) row('QIB', qib, l.dim, l.ink, says: 'QIB subscription'),
         ]),
       ]),
     );
@@ -452,16 +467,67 @@ class Differ extends StatelessWidget {
   }
 }
 
+/// What a share cost on its first trade and what it costs now, side by side, each with its change from the price of the IPO.
+class Prices extends StatelessWidget {
+  const Prices(this.ipo, {super.key});
+  final Ipo ipo;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), f = ipo.facts;
+    Widget box(String name, num? price) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 7, 8, 8),
+            decoration: BoxDecoration(color: l.soft, borderRadius: BorderRadius.circular(10)),
+            child: MergeSemantics(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: txt(12, 16, color: l.mid)),
+                const SizedBox(height: 2),
+                if (price == null)
+                  Text(ipo.debut ? 'Not yet' : 'Not known', style: txt(14, 18, w: 500, color: l.dim))
+                else
+                  Text.rich(TextSpan(text: rs(price), style: txt(14, 18, w: 500, color: l.ink), children: [
+                    const TextSpan(text: '  '),
+                    TextSpan(text: percent(ipo.gain(price)), style: txt(12, 18, w: 500, color: l.change(ipo.gain(price)))),
+                  ])),
+              ]),
+            ),
+          ),
+        );
+    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [box('Listing price', f.listed), const SizedBox(width: 8), box('Current price', f.now)]));
+  }
+}
+
+/// What the smallest bid makes: by the GMP, at the listing and now.
+class Profits extends StatelessWidget {
+  const Profits(this.ipo, {super.key});
+  final Ipo ipo;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), f = ipo.facts;
+    Widget one(String name, num? price, {bool guess = false}) {
+      final v = price == null ? null : ipo.made(price);
+      return Kv(name, v == null ? '–' : rs(v), color: v == null ? l.dim : guess ? l.mid : l.change(v));
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Small('Profit on ${ipo.sme ? '' : '1 lot, '}${inr(f.qty)} shares'),
+      const SizedBox(height: 12),
+      Grid(flex: const [1, 1, 1], [
+        one('By GMP', ipo.gmp == null ? null : f.price + ipo.gmp!, guess: true),
+        one('At listing', f.listed),
+        one('Now', f.now),
+      ]),
+    ]);
+  }
+}
+
 /// Two or more choices side by side, one of them chosen.
 class Choice<T> extends StatelessWidget {
-  const Choice(this.all, this.chosen, this.onChoose, {super.key, this.back, this.says});
+  const Choice(this.all, this.chosen, this.onChoose, {super.key, this.back});
   final Map<T, String> all;
   final T chosen;
   final ValueChanged<T> onChoose;
   final Color? back;
-
-  /// The whole word for people who listen to the screen, where only a part of it fits.
-  final String Function(T)? says;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
@@ -485,7 +551,7 @@ class Choice<T> extends StatelessWidget {
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
-                    child: Text(value, maxLines: 1, softWrap: false, semanticsLabel: says?.call(key), style: txt(14, 20, w: 500, color: key == chosen ? l.onChosen : l.mid)),
+                    child: Text(value, style: txt(14, 20, w: 500, color: key == chosen ? l.onChosen : l.mid)),
                   ),
                 ),
               ),

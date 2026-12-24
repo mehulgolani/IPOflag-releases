@@ -18,21 +18,6 @@ enum Order {
   static Order named(Object? word) => word == 'Earning' ? profit : values.firstWhere((o) => o.word == word, orElse: () => rating);
 }
 
-/// The months with listings, like 2026-12, the newest first.
-List<String> months(Iterable<Ipo> listed) => ({for (final x in listed) x.facts.list.substring(0, 7)}.toList()..sort((a, b) => b.compareTo(a)));
-
-/// How the listings went: how many there were, how many above the price of the IPO, how many had a GMP, and for how many of
-/// those the listing was within 5% of the price that the GMP said.
-({int all, int up, int said, int right}) went(Iterable<Ipo> listed) {
-  final said = listed.where((x) => x.gmp != null);
-  return (
-    all: listed.length,
-    up: listed.where((x) => x.facts.listed! > x.facts.price).length,
-    said: said.length,
-    right: said.where((x) => x.off.abs() <= 5).length,
-  );
-}
-
 /// Says which of two IPOs comes first.
 typedef By = int Function(Ipo, Ipo);
 int _good(Ipo a, Ipo b) => b.level.index - a.level.index;
@@ -58,8 +43,15 @@ int _late(Ipo a, Ipo b) => _first(b.facts.list, a.facts.list);
 /// What a listed IPO makes of the smallest bid now, or made on its first day.
 int _made(Ipo x) => x.made(x.facts.now ?? x.facts.listed!);
 
-/// One tab of the list.
-List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all.where((x) => x.phase == phase), switch (order) {
+/// One tab of the list: open, upcoming or closed. The closed ones begin with those listed today, then come those that wait for
+/// their allotment or listing, and then the ones listed in the last six months.
+List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => [
+      if (phase == Phase.closed) ..._part(all.where((x) => x.debut), Phase.listed, order),
+      ..._part(all.where((x) => x.phase == phase), phase, order),
+      if (phase == Phase.closed) ..._part(all.where((x) => x.phase == Phase.listed && !x.debut), Phase.listed, order),
+    ];
+
+List<Ipo> _part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all, switch (order) {
       Order.closing when phase == Phase.listed => [_late, (a, b) => _first(b.facts.close, a.facts.close)],
       Order.profit when phase == Phase.listed => [(a, b) => _made(b) - _made(a)],
       Order.gmp => [_high],
@@ -73,6 +65,20 @@ List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all.where(
           Phase.listed => [_late, (a, b) => b.gain(b.facts.listed!).compareTo(a.gain(a.facts.listed!))],
         },
     });
+
+/// Where a new month of listings begins in the closed ones, while they are sorted by date: the first IPO of it, and its name.
+Map<int, String> months(List<Ipo> closed, Order order) {
+  final names = <int, String>{};
+  if (order != Order.rating && order != Order.closing) return names;
+  var last = today().substring(0, 7);
+  for (final x in closed) {
+    if (x.phase != Phase.listed || x.debut) continue;
+    final m = x.facts.list.substring(0, 7);
+    if (m != last) names[x.id] = monthOf(x.facts.list);
+    last = m;
+  }
+  return names;
+}
 
 /// The line on top of the list: a good IPO to look at now with [label] in front, or only words.
 typedef Headline = ({String label, Ipo? ipo});
