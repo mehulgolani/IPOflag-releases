@@ -155,7 +155,8 @@ def desk(d, text):
 
 
 def options(page):
-    """The companies in the list of a registrar's form"""
+    """The companies in the list of a registrar's form. Bigshare hides old ones in a comment: nobody can choose those."""
+    page = re.sub(r'(?s)<!--.*?-->', '', page)
     return [plain(x) for x in re.findall(r'(?is)<option[^>]*value="[^"]+"[^>]*>(.*?)(?=</?option|</select)', page)]
 
 
@@ -228,7 +229,7 @@ def settle(x, lists, before, now):
     if x['close'] >= today:
         x['out'] = False
     elif names is not None:
-        x['out'] = listed(x['name'], names)
+        x['out'] = listed(x['name'], names) or bool(x['list'] and x['list'] <= today)  # some are taken off again after the listing
     elif before and before.get('out'):
         x['out'] = True
     if x['out'] and x['allot'] > today:

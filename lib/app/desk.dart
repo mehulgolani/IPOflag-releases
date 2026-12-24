@@ -16,6 +16,10 @@ const readable = {'in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonl
 
 bool allowed(Uri u) => u.scheme == 'https' && registrars.contains(u.host) && u.userInfo.isEmpty && !u.hasPort;
 
+/// The page under an address that is new each time. Bigshare tells phones to keep its page for 7 days, and in an old copy a
+/// new IPO is missing.
+Uri fresh(Uri page) => page.replace(queryParameters: {...page.queryParameters, 't': '${DateTime.now().millisecondsSinceEpoch}'});
+
 /// The answer about one PAN: yes with the number of shares, no (applied, got none), none (no application), missing (this IPO
 /// isn't on the page yet), busy (try later), odd (can't tell), hand (the person has to fill it in) or fail.
 typedef Answer = ({String word, int shares});
@@ -36,7 +40,7 @@ class WebDesk implements Desk {
   int _job = 0;
 
   static const _every = Duration(milliseconds: 600);
-  static const _fill = 70, _read = 120;
+  static const _fill = 70, _read = 120, _frozen = Duration(seconds: 6);
 
   @override
   Future<Answer> ask(Uri page, String ipo, String pan, {bool fill = false}) async {
@@ -47,7 +51,7 @@ class WebDesk implements Desk {
     final web = await _open(onError: () => broken = true);
     if (job != _job) return fail;
     onPage?.call(web);
-    await web.loadRequest(page);
+    await web.loadRequest(fresh(page));
     var script = '$how;fillForm(${jsonEncode(pan)},${jsonEncode(ipo)})', left = _fill, reading = false;
     var said = 'hand';
     // Again and again, until the page says something other than "wait".
@@ -58,7 +62,11 @@ class WebDesk implements Desk {
         said = 'fail';
         break;
       }
-      final word = await _run(web, page.host, script);
+      final word = await _run(web, page.host, script).timeout(_frozen, onTimeout: () {
+        left -= _frozen.inMilliseconds ~/ _every.inMilliseconds; // a page that doesn't react doesn't get longer than others
+        return 'wait';
+      });
+      if (job != _job) return fail;
       if (word == 'done' && !fill && !reading) {
         script = '$how;readAnswer()';
         left = _read;
@@ -70,7 +78,7 @@ class WebDesk implements Desk {
       }
     }
     if (!fill) {
-      unawaited(web.loadHtmlString('')); // no page with a PAN on it stays open
+      unawaited(web.loadHtmlString('<html></html>')); // no page with a PAN on it stays open
       stop();
     }
     final [word, ...n] = said.split(' ');
@@ -95,7 +103,7 @@ class WebDesk implements Desk {
     _job++;
     final web = await _open(onError: () {});
     onPage?.call(web);
-    await web.loadRequest(page);
+    await web.loadRequest(fresh(page));
   }
 
   static Future<WebViewController> _open({required void Function() onError}) async {

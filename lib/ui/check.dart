@@ -34,7 +34,7 @@ class _Result extends StatelessWidget {
       if (app.phone.browser) {
         // The registrar's page opens in a new tab. The PAN is ready to paste there.
         if (p != null) app.phone.copy(p.pan);
-        launchUrl(page, webOnlyWindowName: '_blank');
+        launchUrl(fresh(page), webOnlyWindowName: '_blank');
         return;
       }
       Navigator.push(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => RegistrarPage(ipo, p)));
@@ -73,12 +73,14 @@ class _Result extends StatelessWidget {
     } else if ((c.missing || ipo.facts.gone) && c.got.isEmpty) {
       final past = ipo.phase == Phase.listed;
       body = [
-        Text(past ? 'No longer on the registrar’s page' : 'Result not out yet', style: txt(16, 24, w: 500, color: l.ink)),
+        Text(past ? 'No longer on the registrar’s page' : ipo.facts.out ? 'Not on the registrar’s page' : 'Result not out yet', style: txt(16, 24, w: 500, color: l.ink)),
         const SizedBox(height: 2),
         Text(
           past
               ? 'Registrars take a result down some time after the listing. Results you check while they are there stay in this app.'
-              : '${ipo.name} isn’t on the registrar’s page. Try again later.',
+              : ipo.facts.out
+                  ? '$host doesn’t show ${ipo.name} right now. Try again in a few minutes.'
+                  : '${ipo.name} isn’t on the registrar’s page. Try again later.',
           style: txt(14, 20, color: l.mid),
         ),
         if (!past) ...[const SizedBox(height: 16), Pill('Check again', color: l.card, onTap: c.again)],
@@ -257,7 +259,7 @@ class _RegistrarPageState extends State<RegistrarPage> {
     if (a.word == 'hand') unawaited(phone.copy(p.pan));
     setState(() => _said = switch (a.word) {
           'done' => 'PAN filled in. The registrar’s answer shows below.',
-          'missing' => '${widget.ipo.name} isn’t on this page yet, so the result is probably not out.',
+          'missing' => widget.ipo.facts.out ? '${widget.ipo.name} isn’t in the list on this page right now.' : '${widget.ipo.name} isn’t on this page yet, so the result is probably not out.',
           'fail' => 'Couldn’t open the page. Check your internet, or try again later.',
           _ => 'PAN copied. Choose the IPO below and paste it.',
         });
