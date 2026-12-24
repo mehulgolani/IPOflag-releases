@@ -6,6 +6,7 @@ import '../core/lists.dart';
 import '../core/when.dart';
 import 'card.dart';
 import 'details.dart';
+import 'empty.dart';
 import 'filter.dart';
 import 'icons.dart';
 import 'look.dart';
@@ -96,7 +97,7 @@ class _ListTabState extends State<ListTab> {
           ),
         ],
       ],
-      if (tab == null ? ipos.isEmpty : parts[tab]!.isEmpty) Padding(padding: EdgeInsets.fromLTRB(side, 24, side, 40), child: Text(_none(app), style: txt(16, 22, color: l.ink))),
+      if (tab == null ? ipos.isEmpty : parts[tab]!.isEmpty) Padding(padding: EdgeInsets.symmetric(horizontal: side), child: _empty(tab, app, parts[Phase.upcoming]!)),
       Padding(padding: EdgeInsets.fromLTRB(side, 28, side, 0), child: const _End()),
       const SizedBox(height: 28),
     ];
@@ -127,11 +128,24 @@ class _ListTabState extends State<ListTab> {
     return rows;
   }
 
-  static String _none(AppState app) => switch (only(app)) {
-        'Nothing chosen' => nothing,
-        '' => 'No IPOs here right now.',
-        final o => 'No ${o.replaceFirst(' only', '')} IPOs here right now.',
-      };
+  /// Nothing in this section. When bidding opens again is what people want to know then.
+  Widget _empty(Phase? tab, AppState app, List<Ipo> soon) {
+    if (only(app) == 'Nothing chosen') return Empty('Nothing chosen', text: nothing, sign: Sign.filter, action: 'Open filter', onTap: () => openFilter(context, sort: true));
+    final kind = only(app).replaceFirst(' only', ' ');
+    if (tab != Phase.open || soon.isEmpty) {
+      return Empty(
+        switch (tab) { null => 'No ${kind}IPO right now', Phase.open => 'No ${kind}IPO open right now', Phase.upcoming => 'No ${kind}IPO coming up yet', _ => 'No closed ${kind}IPO right now' },
+        text: tab == Phase.closed ? 'An IPO moves here when its bidding closes.' : 'New IPOs show up here by themselves.',
+      );
+    }
+    final day = soon.map((x) => x.facts.open).reduce((a, b) => a.compareTo(b) < 0 ? a : b), first = soon.where((x) => x.facts.open == day).toList();
+    return Empty(
+      'No ${kind}IPO open right now',
+      text: first.length == 1 ? '${first[0].name} opens ${near(day)}' : '${first.length} IPOs open ${near(day)}',
+      action: 'See upcoming IPOs',
+      onTap: () => _go(tabs.indexOf(Phase.upcoming)),
+    );
+  }
 
   Widget _heading(Phase phase, List<Ipo> list) {
     final l = Look.of(context), ends = list.where((x) => x.last).length, every = list.every(_on);
@@ -215,7 +229,7 @@ class _Top extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         if (ipo == null)
-          SizedBox(height: 44, child: Align(alignment: Alignment.centerLeft, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(size, 44, w: 500, color: l.onTop))))
+          Container(constraints: const BoxConstraints(minHeight: 44), alignment: Alignment.centerLeft, child: Text(label, style: txt(size, 24, w: 500, color: l.onTop)))
         else
           Tap(
             radius: 8,

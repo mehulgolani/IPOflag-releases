@@ -8,6 +8,7 @@ import '../core/when.dart';
 import 'allotment.dart';
 import 'check.dart';
 import 'details.dart';
+import 'empty.dart';
 import 'icons.dart';
 import 'look.dart';
 import 'parts.dart';
@@ -52,10 +53,7 @@ class _NewsPageState extends State<NewsPage> {
     final app = AppScope.of(context), l = Look.of(context), all = app.notes;
     return CardPage(top: const TopBar('Notifications'), children: [
       if (all.isEmpty)
-        Panel(title: 'Nothing new', children: [
-          const SizedBox(height: 6),
-          Text('New IPOs and allotments show up here by themselves.', style: txt(14, 20, color: l.dim)),
-        ]),
+        const Empty('Nothing new', text: 'New IPOs and allotments show up here by themselves.', sign: Sign.bell),
       for (final (i, n) in all.indexed)
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (i == 0 || all[i - 1].day != n.day)

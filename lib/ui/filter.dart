@@ -20,6 +20,8 @@ String only(AppState app) => switch ((app.kinds['Mainboard']!, app.kinds['SME']!
 String _sorted(AppState app) => app.order == Order.rating ? '' : 'sorted by ${app.order == Order.gmp ? 'GMP' : app.order.word.toLowerCase()}';
 
 /// The button in the header. Only the list of IPOs can be [sort]ed.
+void openFilter(BuildContext context, {bool sort = false}) => showSheet(context, (_) => _Choices(sort));
+
 class Funnel extends StatelessWidget {
   const Funnel({super.key, this.sort = false});
   final bool sort;
@@ -32,7 +34,7 @@ class Funnel extends StatelessWidget {
       size: 21,
       color: Look.of(context).onTop,
       dot: only(app).isNotEmpty || sort && _sorted(app).isNotEmpty,
-      onTap: () => showSheet(context, (_) => _Choices(sort)),
+      onTap: () => openFilter(context, sort: sort),
     );
   }
 }

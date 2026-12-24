@@ -2,7 +2,7 @@ name: ipoflag
 description: Which IPOs to apply for, and never miss a closing day.
 publish_to: none
 # The number after + must go up with every update. site/app.json tells phones that there is one.
-version: 2.3.2+12
+version: 2.3.3+13
 
 environment:
   sdk: ^3.14.4
