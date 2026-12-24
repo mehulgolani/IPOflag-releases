@@ -275,6 +275,34 @@ def tracked(since):
                    'Name': 'L@' + plain(re.sub(r'\(.*', '', r['Listing Price']))}
 
 
+BIDS = (('qib', 'qib_offered', 'qib_shares_bid_for', 'qib'),
+        ('hni', 'nii_offered', 'nii_shares_bid_for', 'nii'),
+        ('big', 'nii_offered_big', 'nii_shares_bid_for_big', 'nii_big'),
+        ('small', 'nii_offered_small', 'nii_shares_bid_for_small', 'nii_small'),
+        ('retail', 'rii_offered', 'rii_shares_bid_for', 'rii'),
+        ('staff', 'emp_offered', 'emp_shares_bid_for', 'emp'),
+        ('holders', 'shareholder_offered', 'shareholder_shares_bid', 'shareholder'),
+        ('total', 'total_offered', 'total_shares_bid_for', 'total'))
+
+
+def bids(b):
+    return {key: [whole(b.get(off)), whole(b.get(bid)), round(num(b.get(x)) or 0, 2)] for key, off, bid, x in BIDS if whole(b.get(off))}
+
+
+def parts(x, other):
+    """InvestorGain takes the figures of each category down about ten days after bidding. Chittorgarh, where this IPO has the number
+    [other], shows them for about a month. Its total counts the anchor investors too, so ours stays."""
+    if not x['sub'] or 'retail' in x['sub']['rows'] or not x['share'].get('retail') or not other:
+        return
+    try:
+        found = pick(payload(get(f'https://www.chittorgarh.com/ipo_subscription/x/{other}/', tries=2)), 'ipoBiddingDetails')
+    except Exception as e:
+        return print('bids:', x['name'], e)
+    b = found[0] if found else {}
+    if str(b.get('ipo_id')) == str(other) and whole(b.get('total_shares_bid_for')) == x['sub']['rows'].get('total', [0, 0])[1]:
+        x['sub']['rows'] = {**bids(b), 'total': x['sub']['rows']['total']}
+
+
 def one(row, seen):
     text = payload(get(IG + row['~urlrewrite_folder_name'].replace('/gmp/', '/ipo/', 1)))
     d = pick(text, 'ipoData')[0]
@@ -296,23 +324,12 @@ def one(row, seen):
         # A few days after bidding the last day shows only its total, and has no bid_date
         when = lambda x: iso(x.get('bid_date')) or str(x.get('cor_date_added') or '')[:16]
         b = max(days, key=when)
-        sub = {'at': when(b), 'rows': {}}
-        for key, off, bid, x in (
-                ('qib', 'qib_offered', 'qib_shares_bid_for', 'qib'),
-                ('hni', 'nii_offered', 'nii_shares_bid_for', 'nii'),
-                ('big', 'nii_offered_big', 'nii_shares_bid_for_big', 'nii_big'),
-                ('small', 'nii_offered_small', 'nii_shares_bid_for_small', 'nii_small'),
-                ('retail', 'rii_offered', 'rii_shares_bid_for', 'rii'),
-                ('staff', 'emp_offered', 'emp_shares_bid_for', 'emp'),
-                ('holders', 'shareholder_offered', 'shareholder_shares_bid', 'shareholder'),
-                ('total', 'total_offered', 'total_shares_bid_for', 'total')):
-            if whole(b.get(off)):
-                sub['rows'][key] = [whole(b.get(off)), whole(b.get(bid)), num(b.get(x)) or 0]
+        sub = {'at': when(b), 'rows': bids(b)}
     share = {k: whole(d.get('shares_offered_' + f)) for k, f in (
         ('anchor', 'anchor_investor'), ('qib', 'qib_ex_anchor'), ('hni', 'nii'), ('big', 'big_nii'),
         ('small', 'small_nii'), ('retail', 'rii'), ('staff', 'emp'), ('holders', 'shareholders'),
         ('maker', 'market_maker'), ('other', 'others'), ('total', 'total'))}
-    return {
+    x = {
         'id': int(row['~id']), 'name': plain(row['~ipo_name']),
         'type': 'SME' if row['~IPO_Category'] == 'SME' else 'Mainboard',
         'open': day('~Srt_Open', 'issue_open_date'), 'close': day('~Srt_Close', 'issue_close_date'),
@@ -326,6 +343,9 @@ def one(row, seen):
         'logo': logo(int(row['~id']), d.get('logo_url')),
         'symbol': plain(d.get('nse_script_symbol') or d.get('nse_symbol')) or None, 'listed': first(row), 'now': None, 'nowAt': None,
     }
+    if x['close'] < datetime.now(IST).date().isoformat():
+        parts(x, d.get('cor_id'))
+    return x
 
 
 def files():

@@ -356,9 +356,10 @@ class Tile extends StatelessWidget {
     final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
     // As wide as most amounts, so that it starts at the same place on every card.
     final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
-    // Room for the fire in the corner. The card itself keeps 17 free at its edge.
+    // Room for the fire in the corner beside GMP. Profit stands below it, so the figures start at the same place on every card.
+    // The card itself keeps 17 free at its edge.
     final end = ipo.hot && !big ? Fire.size + Fire.gap - 17 : 0.0;
-    TableRow row(String name, String value, Color word, Color figure, {String? says}) => TableRow(children: [
+    TableRow row(String name, String value, Color word, Color figure, {String? says, double end = 0}) => TableRow(children: [
           Text(name, semanticsLabel: says, style: txt(12 + more, 20, color: word)),
           gap,
           Container(constraints: least, padding: EdgeInsets.only(right: end), child: Text(value, softWrap: false, style: txt(14 + more, 20, w: 500, color: figure))),
@@ -375,7 +376,7 @@ class Tile extends StatelessWidget {
         Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level, high: high * (ipo.gmp == null ? 1 : 2) - 6)),
         SizedBox(width: tight ? 8 : 10),
         table([
-          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP'),
+          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP', end: end),
           if (ipo.gmp != null) row('Profit', rs(ipo.earn), c, c),
         ]),
       ]),
@@ -473,6 +474,9 @@ class Differ extends StatelessWidget {
 class Prices extends StatelessWidget {
   const Prices(this.ipo, {super.key});
   final Ipo ipo;
+
+  /// The space between the two boxes.
+  static const gap = 8.0;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), f = ipo.facts;
@@ -495,7 +499,7 @@ class Prices extends StatelessWidget {
             ),
           ),
         );
-    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [box('Listing price', f.listed), const SizedBox(width: 8), box('Current price', f.now)]));
+    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [box('Listing price', f.listed), const SizedBox(width: gap), box('Current price', f.now)]));
   }
 }
 
@@ -830,7 +834,10 @@ class Warn extends StatelessWidget {
 
 /// Who made this, the same line as in Tosslo.
 class Credit extends StatelessWidget {
-  const Credit({super.key});
+  const Credit({super.key, this.clear = false});
+
+  /// In the colour of the main text, to be read at a glance.
+  final bool clear;
   @override
   Widget build(BuildContext context) => Semantics(
         label: 'Created with love by Mehul Golani',
@@ -842,7 +849,7 @@ class Credit extends StatelessWidget {
             TextSpan(text: ' by Mehul Golani'),
           ]),
           textAlign: TextAlign.center,
-          style: txt(14, 20, color: Look.of(context).dim),
+          style: txt(14, 20, w: clear ? 500 : 400, color: clear ? Look.of(context).ink : Look.of(context).dim),
         ),
       );
 }

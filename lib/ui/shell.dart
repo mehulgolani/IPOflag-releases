@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/updates.dart';
@@ -17,6 +18,9 @@ class Shell extends StatefulWidget {
 
   /// Empty space at the end of each screen but the first, so that its last line can be scrolled out from under the credit.
   static const room = 64.0;
+
+  /// The website names its maker on the first screen too, on a line of its own above the menu. The app does not.
+  static bool website = kIsWeb;
   @override
   State<Shell> createState() => ShellState();
 }
@@ -69,6 +73,13 @@ class ShellState extends State<Shell> {
                 ]),
               ),
             ),
+            if (Shell.website && _at == 0)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 16),
+                decoration: BoxDecoration(color: l.card, border: Border(top: BorderSide(color: l.line))),
+                child: const Credit(clear: true),
+              ),
             _Dock(at: _at, onGo: go, dot: UpdateScope.of(context).step != Stand.newest),
           ]),
           const Positioned(top: 0, left: 0, right: 0, child: NewsBanner()),
