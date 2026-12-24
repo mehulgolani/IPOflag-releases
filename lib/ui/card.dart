@@ -35,7 +35,7 @@ class IpoCard extends StatelessWidget {
               padding: const EdgeInsets.all(17),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  LogoBox(x.facts, size: 40),
+                  LogoBox(x.facts, size: 38, kind: true),
                   SizedBox(width: wide <= 350 ? 9 : 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -242,7 +242,7 @@ class _Facts extends StatelessWidget {
           constraints: BoxConstraints(minWidth: (room.maxWidth - Prices.gap) / 2),
           child: IntrinsicWidth(
             child: Column(children: [
-              for (final (k, v) in [('You pay', rs(ipo.pay)), ('Price', ipo.band), (wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance)]) _line(context, k, v, wide <= 385 ? 6 : 8),
+              for (final (k, v) in [('Issue size', ipo.size), ('Price', ipo.band), (wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance)]) _line(context, k, v, wide <= 385 ? 6 : 8),
             ]),
           ),
         ),
@@ -311,11 +311,11 @@ class _More extends StatelessWidget {
           gap,
           line,
           gap,
-          Grid(flex: const [1, 1, 1], [Kv('Issue size', x.size), Kv('Minimum', '${inr(f.qty)} shares'), Kv('Type', f.type)]),
+          Grid(flex: MediaQuery.sizeOf(context).width < 350 ? const [1, 1] : const [20, 19, 16], [Kv('Minimum amount', rs(x.pay)), Kv('Minimum shares', inr(f.qty)), Kv('Type', f.type)]),
         ] else
-          Grid(flex: MediaQuery.sizeOf(context).width < 375 ? const [1, 1] : const [19, 20, 22], [
-            Kv('Issue size', x.size),
-            Kv('Minimum', '${inr(f.qty)} shares'),
+          Grid(flex: MediaQuery.sizeOf(context).width < 375 ? const [1, 1] : const [21, 20, 20], [
+            Kv('Minimum amount', rs(x.pay)),
+            Kv('Minimum shares', inr(f.qty)),
             Kv('May list near', x.nearly),
             Kv('InvestorGain', f.gmp1 == null ? 'No GMP' : '${rs(f.gmp1!)} GMP'),
             Kv('Alphave', f.gmp2 == null ? 'No GMP' : '${rs(f.gmp2!)} GMP'),

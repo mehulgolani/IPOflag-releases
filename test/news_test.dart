@@ -211,11 +211,15 @@ void main() {
     });
   }
 
-  testWidgets('the app has no credit on its first screen, and no SME beside the timer', (t) async {
+  testWidgets('the app has no credit on its first screen, and no SME under a name', (t) async {
     await begin(t, quiet: true);
     expect(find.byType(Credit), findsNothing);
     expect(find.text('left'), findsWidgets);
-    expect(find.textContaining('left, SME'), findsNothing);
+    for (final tab in ['Open', 'Upcoming', 'Closed']) {
+      await t.tap(find.text(tab).first);
+      await settle(t);
+      expect(find.textContaining(', SME'), findsNothing, reason: tab);
+    }
   });
 
   group('the time left to bid', () {
@@ -281,6 +285,29 @@ void main() {
       await t.tap(bell('Notifications, 4 new'));
       await settle(t);
       await picture(t, 'news-page-$name');
+    });
+  }
+
+  for (final wide in [360.0, 393.0, 412.0]) {
+    testWidgets('Main or SME stands along the lower edge of the logo, ${wide.round()} wide', (t) async {
+      final h = half();
+      await start(t, size: Size(wide, 900), data: h.data, listed: h.listed);
+      await settle(t);
+      for (final tab in ['Open', 'Upcoming', 'Closed']) {
+        await t.tap(find.text(tab).first);
+        await settle(t);
+        final cards = find.byType(IpoCard).hitTestable();
+        expect(cards, findsWidgets, reason: tab);
+        for (final card in t.widgetList<IpoCard>(cards).toList()) {
+          final box = find.descendant(of: find.byWidget(card), matching: find.byType(LogoBox));
+          final word = find.descendant(of: box, matching: find.text(card.ipo.sme ? 'SME' : 'Main'));
+          final logo = t.getRect(box), text = t.getRect(word);
+          expect(logo.size, const Size(38, 44), reason: card.ipo.name); // as high as the name and the timer beside it
+          expect(text.center.dx, closeTo(logo.center.dx, .1), reason: card.ipo.name);
+          expect(logo.bottom - text.bottom, closeTo(1.5, .6), reason: card.ipo.name);
+          expect(t.getSemantics(box).label, contains(card.ipo.facts.type));
+        }
+      }
     });
   }
 }

@@ -6,10 +6,13 @@ import 'package:ipoflag/core/ipo.dart';
 import 'package:ipoflag/core/lists.dart';
 import 'package:ipoflag/core/when.dart';
 
-/// Since 2.3 the app says "Listing today" and, in the evening of the last day, "Closed today". The website of 1.x keeps its words.
-String old(Ipo x) => x.phase != Phase.closed
+/// Since 2.3 the app says "Listing today" and, in the evening of the last day, "Closed today". The website of 1.x keeps its words,
+/// and SME under the name, which the app no longer has.
+String old(Ipo x) =>
+    (x.phase != Phase.closed
     ? x.when
-    : x.when.replaceFirst('Listing today', 'Lists today').replaceFirst('Closed today', x.facts.out && x.due ? 'Allotment out' : 'Allotment ${near(x.facts.allot)}');
+    : x.when.replaceFirst('Listing today', 'Lists today').replaceFirst('Closed today', x.facts.out && x.due ? 'Allotment out' : 'Allotment ${near(x.facts.allot)}'))
+    + (x.sme && !x.done ? ', SME' : '');
 
 /// Every rating, date, chance and order must be the same as in site/app.js. test/same.json holds what that said.
 void main() {

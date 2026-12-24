@@ -386,9 +386,12 @@ class Tile extends StatelessWidget {
 
 /// The company's own logo, or the first letters of its name until there is one.
 class LogoBox extends StatefulWidget {
-  const LogoBox(this.facts, {super.key, this.size = 44});
+  const LogoBox(this.facts, {super.key, this.size = 44, this.kind = false});
   final Facts facts;
   final double size;
+
+  /// With Main or SME along the lower edge, a little higher for that.
+  final bool kind;
   @override
   State<LogoBox> createState() => _LogoBoxState();
 }
@@ -422,15 +425,37 @@ class _LogoBoxState extends State<LogoBox> {
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), art = _art, s = widget.size;
-    return ExcludeSemantics(
+    final kind = widget.kind, sme = widget.facts.type == 'SME', shape = BorderRadius.circular(s < 44 ? 11 : 12);
+    final logo = art == null
+        ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(14, 20, w: 500, color: l.onChip)))
+        : CustomPaint(size: Size(s - 8, kind ? s - 14 : s - 8), painter: _LogoPen(art));
+    // The logo stands on white in the dark looks too, and so do these
+    final strip = Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 14,
+      child: ColoredBox(
+        color: sme ? Color(l.dark ? 0xFF3C4147 : 0xFF26282B) : const Color(0xFF666D75),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 1),
+          child: Center(child: MediaQuery.withNoTextScaling(child: Text(sme ? 'SME' : 'Main', softWrap: false, style: txt(10, 12, w: 500, color: Colors.white)))),
+        ),
+      ),
+    );
+    return Semantics(
+      label: kind ? widget.facts.type : null,
+      excludeSemantics: true,
       child: Container(
         width: s,
-        height: s,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: art == null ? l.chip : Colors.white, borderRadius: BorderRadius.circular(s < 44 ? 11 : 12), border: Border.all(color: l.line)),
-        child: art == null
-            ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(14, 20, w: 500, color: l.onChip)))
-            : CustomPaint(size: Size.square(s - 8), painter: _LogoPen(art)),
+        height: kind ? s + 6 : s,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: art == null ? l.chip : Colors.white, borderRadius: shape),
+        child: Stack(alignment: Alignment.center, children: [
+          Positioned.fill(bottom: kind ? 14 : 0, child: Center(child: logo)),
+          Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: shape, border: Border.all(color: l.line)))),
+          if (kind) strip, // over the outline
+        ]),
       ),
     );
   }
@@ -489,7 +514,7 @@ class Prices extends StatelessWidget {
                 Text(name, style: txt(12, 16, color: l.mid)),
                 const SizedBox(height: 2),
                 if (price == null)
-                  Text(ipo.debut ? 'Not yet' : 'Not known', style: txt(14, 18, w: 500, color: l.dim))
+                  Text(ipo.debut ? 'After close' : 'Not known', style: txt(14, 18, w: 500, color: l.dim))
                 else
                   Text.rich(TextSpan(text: rs(price), style: txt(14, 18, w: 500, color: l.ink), children: [
                     const TextSpan(text: '  '),
