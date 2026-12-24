@@ -150,7 +150,7 @@ class _End extends StatelessWidget {
     final l = Look.of(context);
     return Tap(
       onTap: () => openRules(context),
-      child: Text.rich(TextSpan(text: 'GMP is unofficial and can be wrong. Ratings are not financial advice. ', style: txt(12, 18, color: l.dim), children: [
+      child: Text.rich(TextSpan(text: 'GMP is unofficial and can be wrong. Not financial advice.\n', style: txt(12, 18, color: l.dim), children: [
         TextSpan(text: 'How it works', style: txt(12, 18, w: 500, color: l.own)),
       ])),
     );
