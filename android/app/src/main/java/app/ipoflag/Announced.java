@@ -107,7 +107,20 @@ final class Announced {
         Long last = asked.get(host);
         if (last != null && now >= last && now - last < PAUSE) return null;
         asked.put(host, now);
-        String page = PAGES.get(host), said = get(page, host.startsWith("in.mpms"), browser);
+        String page = PAGES.get(host);
+        if (host.equals("ipo.bigshareonline.com")) {
+            // Its other two servers have the same list
+            for (String server : new String[] {"ipo1", "ipo2"}) {
+                try {
+                    List<String> names = names(host, get(page, false, browser));
+                    if (!names.isEmpty()) return names;
+                } catch (IOException e) {
+                    // The next one, then
+                }
+                page = PAGES.get(host).replace("//ipo.", "//" + server + ".");
+            }
+        }
+        String said = get(page, host.startsWith("in.mpms"), browser);
         if (host.startsWith("ipostatus")) {
             Matcher m = Pattern.compile("src=\"\\./(static/js/main[^\"]+)\"").matcher(said);
             if (!m.find()) return null;

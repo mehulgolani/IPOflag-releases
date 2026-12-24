@@ -174,10 +174,21 @@ def kfin():
     return names
 
 
+def bigshare():
+    """Its other two servers have the same list."""
+    for n in ('', '1', '2'):
+        try:
+            names = options(get(DESK[3].replace('//ipo.', f'//ipo{n}.')))
+            if names:
+                return names
+        except Exception as e:
+            print('bigshare', n or 'first', e)
+
+
 LISTS = {
     'in.mpms.mufg.com': mufg,
     'ipostatus.kfintech.com': kfin,
-    'ipo.bigshareonline.com': lambda: options(get(DESK[3])),
+    'ipo.bigshareonline.com': bigshare,
     'www.skylinerta.com': lambda: options(get('https://www.skylinerta.com/ipo.php')),
     'www.purvashare.com': lambda: options(get('https://www.purvashare.com/investor-service/ipo-query')),
 }

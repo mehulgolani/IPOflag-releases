@@ -130,9 +130,9 @@ void main() {
       await hand.moveBy(const Offset(-100, 0));
       await hand.up();
       await settle(t);
-      final next = t.getRect(find.text('Upcoming').first);
-      expect(line().left, closeTo(next.left, 4));
-      expect(line().right, closeTo(next.right, 4));
+      // It is as wide as the word with its number
+      expect(line().left, closeTo(t.getRect(find.text('Upcoming').first).left, 4));
+      expect(line().right, closeTo(t.getRect(find.byKey(const Key('count-Upcoming'))).right, 4));
     });
 
     testWidgets('pulling down fetches fresh figures', (t) async {
@@ -167,7 +167,7 @@ void main() {
     testWidgets('Back leads to the list before it leaves the app', (t) async {
       await start(t);
       await tab(t, 'Allotment');
-      expect(find.text('Earlier'), findsOne);
+      expect(find.text('Recent'), findsOne);
       await t.binding.handlePopRoute();
       await settle(t);
       expect(find.text('Best open now').hitTestable(), findsOne);
@@ -253,7 +253,7 @@ void main() {
     await start(t, data: data);
     await tab(t, 'Allotment');
     double y(Object name) => t.getTopLeft(find.text('$name')).dy;
-    final split = y('Earlier');
+    final split = y('December 2026');
     expect(find.text('Last 24 hours'), findsOne);
     expect([for (final x in all.take(4)) y(x['name']) < split], [true, true, false, true]);
     expect(y(all[0]['name']), lessThan(y(all[3]['name'])));
@@ -621,9 +621,11 @@ void main() {
     ]) {
       expect(allowed(Uri.parse(u)), ok, reason: u);
     }
-    // The same list as the one that decides which links reach the app at all.
+    // The same list as the one that decides which links reach the app at all, and the other servers of the same registrar.
+    final spare = {for (final h in registrars) for (final u in servers(Uri.https(h)).skip(1)) u.host};
     final py = RegExp(r"REGISTRARS\s*=\s*[\{\[\(]([^\}\]\)]*)").firstMatch(File('tools/update.py').readAsStringSync())![1]!;
-    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars);
+    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars.difference(spare));
+    expect(spare, {'ipo1.bigshareonline.com', 'ipo2.bigshareonline.com'});
     expect(File('assets/fill.js').readAsStringSync(), File('site/fill.js').readAsStringSync());
   });
 
@@ -656,6 +658,8 @@ void main() {
         expect(find.text('Get the Android app'), findsOneWidget);
         expect(find.text('3 saved in this browser'), findsOneWidget);
         await t.tap(find.text('Allotment').last);
+        await settle(t);
+        if (text > 1) await t.drag(find.byType(ListView).last, const Offset(0, -250)); // large letters fill the first screen
         await settle(t);
         await t.tap(find.text('Check').first);
         await settle(t);

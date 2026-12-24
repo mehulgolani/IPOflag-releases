@@ -66,16 +66,21 @@ List<Ipo> _part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all, swit
         },
     });
 
-/// Where a new month of listings begins in the closed ones, while they are sorted by date: the first IPO of it, and its name.
-Map<int, String> months(List<Ipo> closed, Order order) {
-  final names = <int, String>{};
-  if (order != Order.rating && order != Order.closing) return names;
-  var last = today().substring(0, 7);
+/// The headings among the closed ones: the first IPO under each, and its words. What waits for its allotment or listing stands by
+/// itself, since that is what the number at the section counts. The listed ones are told apart by month while they are sorted by date.
+Map<int, String> headings(List<Ipo> closed, Order order) {
+  final names = <int, String>{}, dated = order == Order.rating || order == Order.closing;
+  var last = '';
   for (final x in closed) {
-    if (x.phase != Phase.listed || x.debut) continue;
-    final m = x.facts.list.substring(0, 7);
-    if (m != last) names[x.id] = monthOf(x.facts.list);
-    last = m;
+    final name = x.phase == Phase.closed
+        ? 'Waiting to list'
+        : x.debut
+            ? 'Listed today'
+            : dated
+                ? monthOf(x.facts.list)
+                : 'Already listed';
+    if (name != last) names[x.id] = name;
+    last = name;
   }
   return names;
 }
@@ -145,8 +150,13 @@ List<Ipo> search(Iterable<Ipo> all, String words) {
   ]);
 }
 
-/// Announced allotments, the newest first: those of the last 24 hours, and those before.
-({List<Ipo> recent, List<Ipo> earlier}) announced(Iterable<Ipo> all) {
-  final out = sorted(allotments(all).out, [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
-  return (recent: out.where((x) => x.fresh).toList(), earlier: out.where((x) => !x.fresh).toList());
+/// Announced allotments of the last six months, the newest first: those of the last 24 hours, and those before by month, also
+/// where the registrar has taken the result down.
+({List<Ipo> recent, Map<String, List<Ipo>> earlier}) announced(Iterable<Ipo> all) {
+  final out = sorted(all.where((x) => x.over && x.due && x.facts.out), [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
+  final earlier = <String, List<Ipo>>{};
+  for (final x in out.where((x) => !x.fresh)) {
+    (earlier[monthOf(dayOf(x.announced))] ??= []).add(x);
+  }
+  return (recent: out.where((x) => x.fresh).toList(), earlier: earlier);
 }

@@ -14,7 +14,7 @@ import 'parts.dart';
 import 'scope.dart';
 import 'shell.dart';
 
-/// Fills itself: an IPO is here from the moment its registrar has published the result until it lists.
+/// Fills itself: an IPO is here from the moment its registrar has published the result, and stays for six months.
 class AllotmentTab extends StatelessWidget {
   const AllotmentTab(this.scroll, {super.key});
   final ScrollController scroll;
@@ -32,17 +32,17 @@ class AllotmentTab extends StatelessWidget {
           only(app) == 'Nothing chosen'
               ? Empty('Nothing chosen', text: nothing, sign: Sign.filter, action: 'Open filter', onTap: () => openFilter(context))
               : const Empty('No allotment out right now', text: _late, sign: Sign.tick)
-        else ...[
+        else
           _group(context, 'Recent', 'Last 24 hours', recent),
-          if (earlier.isNotEmpty) _group(context, 'Earlier', '${earlier.length} IPO${earlier.length == 1 ? '' : 's'}', earlier),
-        ],
-        if (recent.isNotEmpty || earlier.isNotEmpty) const Small(_late),
+        // Above the months, because nobody rolls to the end of those
         Lead(people == 0 ? 'Save PANs for faster checking' : 'Saved PANs, $people', onTap: () => openPans(context)),
+        for (final MapEntry(key: month, value: all) in earlier.entries) _group(context, month, '${all.length} IPO${all.length == 1 ? '' : 's'}', all),
+        if (recent.isNotEmpty || earlier.isNotEmpty) const Small(_late),
       ],
     );
   }
 
-  static const _late = 'An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening.';
+  static const _late = 'An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening. Registrars take old results down.';
 
   Widget _group(BuildContext context, String title, String side, List<Ipo> all) => Panel(title: title, side: side, children: [
         const SizedBox(height: 12),

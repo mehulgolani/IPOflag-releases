@@ -6,7 +6,7 @@ function fillForm(pan, ipo) {
   const want = words(ipo), same = (s) => { const w = words(s); return w === want || w.startsWith(want + ' ') || (w.length > 5 && want.startsWith(w + ' ')); };
   const $ = (q) => document.querySelector(q), seen = (e) => e && e.getClientRects().length > 0;
   const type = (e, v) => { Object.getOwnPropertyDescriptor(e.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set.call(e, v); for (const n of ['input', 'change']) e.dispatchEvent(new Event(n, { bubbles: true })); };
-  const at = window.ipoFlag || (window.ipoFlag = { step: 0, tries: 0, picked: 0 });
+  const at = window.ipoFlag || (window.ipoFlag = { step: 0, since: Date.now(), picked: 0 });
   /* true = picked, false = not in the list, null = the list hasn't loaded yet */
   const pick = (e) => {
     const all = e ? [...e.options].filter((o) => o.value && o.value !== '0' && !/select|choose/i.test(o.text)) : [];
@@ -16,8 +16,8 @@ function fillForm(pan, ipo) {
     if (e.value !== o.value) type(e, o.value);
     return true;
   };
-  const slow = ++at.tries > 25, host = location.hostname;
-  if (document.readyState !== 'complete' && at.tries < 12) return 'wait'; // the page's own buttons may not work yet
+  const past = Date.now() - at.since, slow = past > 15000, host = location.hostname;
+  if (document.readyState !== 'complete' && past < 7000) return 'wait'; // the page's own buttons may not work yet
   const plain = (list, before, box, button) => {
     const ok = pick($(list));
     if (ok === null) return slow ? 'hand' : 'wait';
@@ -29,7 +29,7 @@ function fillForm(pan, ipo) {
     return 'done';
   };
   if (host === 'in.mpms.mufg.com') return plain('#ddlCompany', () => { if (!at.step) $('input[name=gender][value=PAN]').click(); }, '#txtStat', '#btnsearc');
-  if (host === 'ipo.bigshareonline.com') return plain('#ddlCompany', () => { if ($('#SelectionType').value !== 'PN') type($('#SelectionType'), 'PN'); }, '#txtpan', '#btn_Search');
+  if (/^ipo[12]?\.bigshareonline\.com$/.test(host)) return plain('#ddlCompany', () => { if ($('#SelectionType').value !== 'PN') type($('#SelectionType'), 'PN'); }, '#txtpan', '#btn_Search');
   if (host === 'www.purvashare.com') return plain('#company_id', null, 'input[name=panNumber]', '#ipo-query button[type=submit]');
   if (host === 'ipostatus.kfintech.com') {
     const menu = [...document.querySelectorAll('[role=option]')], box = $('[role=combobox]');
@@ -50,8 +50,29 @@ function fillForm(pan, ipo) {
   return 'hand';
 }
 
+/* Makes the open page ready for the next person, so that it need not be loaded again. The answer of the person before has to be
+   gone completely, or it could be read as that of the next one: "ready" only then, "wait" before, and "again" for a fresh page. */
+function nextPerson() {
+  const gone = (q) => document.querySelectorAll(q).forEach((e) => { e.replaceChildren(); e.style.display = 'none'; });
+  const host = location.hostname, seen = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length);
+  if (host === 'in.mpms.mufg.com') {
+    gone('#tbl_DetSec');
+    const box = window.jQuery('#dialog');
+    if (box.hasClass('ui-dialog-content')) box.dialog('option', 'hide', null).dialog('close');
+  } else if (/^ipo[12]?\.bigshareonline\.com$/.test(host)) {
+    gone('#dMore');
+    document.querySelectorAll('#lbl1, #lbl2, #lbl3, #lbl4, #lbl5').forEach((e) => { e.textContent = ''; });
+    document.querySelector('#dPrint').style.display = 'none';
+    document.querySelectorAll('.sweet-alert h2, .sweet-alert p').forEach((e) => { e.textContent = ''; });
+    if (seen('.sweet-alert')) window.swal.close();
+  } else return 'again';
+  delete window.ipoFlag;
+  return readAnswer() === 'wait' ? 'ready' : 'wait';
+}
+
 /* Reads the registrar's answer after the form was sent, or "wait". Only what the page says clearly counts:
-   yes = shares allotted (with how many), no = applied but none, none = no application with this PAN, busy = try later, odd = can't tell. */
+   yes = shares allotted (with how many), no = applied but none, none = no application with this PAN, busy = try later, slow = asked too often,
+   odd = can't tell. */
 function readAnswer() {
   const all = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length), said = (q) => all(q).map((e) => e.innerText.trim()).filter(Boolean).join(' ');
   const host = location.hostname, found = [];
@@ -63,7 +84,7 @@ function readAnswer() {
   if (host === 'in.mpms.mufg.com') {
     for (const c of all('#tbl_DetSec td')) if (/^securities allotted$/i.test(c.innerText.trim())) found.push(c.nextElementSibling?.innerText ?? '');
     note = said('.ui-dialog');
-  } else if (host === 'ipo.bigshareonline.com') {
+  } else if (/^ipo[12]?\.bigshareonline\.com$/.test(host)) {
     all('#dMore table').forEach(byHead);
     if (!found.length && said('#lbl1, #lbl3')) found.push(said('#lbl5'));
     note = said('.sweet-alert, .swal-modal');
@@ -80,5 +101,5 @@ function readAnswer() {
     return n ? 'yes ' + n : odd ? 'odd' : 'no';
   }
   if (/no (record|data)|not found/i.test(note)) return 'none';
-  return note ? 'busy' : 'wait';
+  return /please wait/i.test(note) && !/service is busy/i.test(note) ? 'slow' : note ? 'busy' : 'wait';
 }

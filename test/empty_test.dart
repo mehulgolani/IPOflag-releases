@@ -66,7 +66,7 @@ void main() {
           await picture(t, 'empty-${word.toLowerCase()}-${size.width.round()}-$text${dark ? '-dark' : ''}');
         }
 
-        for (final tab in ['Open', 'Upcoming', 'Closed', 'All']) {
+        for (final tab in ['Open', 'Upcoming', 'Closed']) {
           await t.tap(find.text(tab).first);
           await look(tab);
         }
