@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T17:03+05:30",
+ "at": "2026-12-24T17:17+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -16,7 +16,7 @@
    "big": 4800,
    "size": 20.01,
    "gmp": 50.0,
-   "gmpAt": "2026-12-24T16:37",
+   "gmpAt": "2026-12-24T17:02",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": null,
@@ -59,7 +59,7 @@
    "big": 3808,
    "size": 429.07,
    "gmp": 14.0,
-   "gmpAt": "2026-12-24T16:37",
+   "gmpAt": "2026-12-24T17:02",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": null,
@@ -118,7 +118,7 @@
    "big": 9447,
    "size": 435.0,
    "gmp": 0.0,
-   "gmpAt": "2026-12-24T16:31",
+   "gmpAt": "2026-12-24T16:56",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": null,
@@ -136,11 +136,6 @@
     "total": 0
    },
    "reviews": [
-    {
-     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
-    },
     {
      "name": "Swastika Investmart Ltd.",
      "view": "Neutral",
@@ -172,7 +167,7 @@
    "big": 17680,
    "size": 150.43,
    "gmp": 0.0,
-   "gmpAt": "2026-12-24T16:33",
+   "gmpAt": "2026-12-24T17:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": null,
@@ -215,7 +210,7 @@
    "big": 6000,
    "size": 16.61,
    "gmp": 0.0,
-   "gmpAt": "2026-12-24T16:31",
+   "gmpAt": "2026-12-24T16:58",
    "check": null,
    "out": false,
    "sub": null,
@@ -386,26 +381,26 @@
    "big": 4800,
    "size": 42.9,
    "gmp": 0.0,
-   "gmpAt": "2026-12-24T16:32",
+   "gmpAt": "2026-12-24T16:58",
    "check": "https://www.purvashare.com/investor-service/ipo-query",
    "out": false,
    "sub": {
-    "at": "2026-12-24T16:41",
+    "at": "2026-12-24T17:11",
     "rows": {
      "hni": [
       2547200,
-      2014400,
-      0.79
+      2038400,
+      0.8
      ],
      "retail": [
       2560000,
-      4665600,
-      1.82
+      4678400,
+      1.83
      ],
      "total": [
       5107200,
-      6680000,
-      1.31
+      6716800,
+      1.32
      ]
     }
    },
@@ -454,11 +449,11 @@
    "big": 7370,
    "size": 134.64,
    "gmp": 2.0,
-   "gmpAt": "2026-12-24T16:37",
+   "gmpAt": "2026-12-24T17:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
-    "at": "2026-12-24T16:41",
+    "at": "2026-12-24T17:11",
     "rows": {
      "qib": [
       1980000,
@@ -467,8 +462,8 @@
      ],
      "hni": [
       1485000,
-      14799840,
-      9.97
+      14896860,
+      10.03
      ],
      "big": [
       990000,
@@ -477,18 +472,18 @@
      ],
      "small": [
       495000,
-      6934070,
-      14.01
+      7031090,
+      14.2
      ],
      "retail": [
       3465000,
-      25272060,
-      7.29
+      26499330,
+      7.65
      ],
      "total": [
       6930000,
-      43842700,
-      6.33
+      45166990,
+      6.52
      ]
     }
    },
@@ -685,7 +680,7 @@
    "big": 3600,
    "size": 61.57,
    "gmp": 12.0,
-   "gmpAt": "2026-12-24T16:37",
+   "gmpAt": "2026-12-24T17:02",
    "check": "https://www.skylinerta.com/ipo.php",
    "out": false,
    "sub": {
@@ -762,7 +757,7 @@
    "big": 4800,
    "size": 30.53,
    "gmp": 0.0,
-   "gmpAt": "2026-12-24T16:36",
+   "gmpAt": "2026-12-24T16:53",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": {
@@ -839,7 +834,7 @@
    "big": 4800,
    "size": 17.86,
    "gmp": 0.0,
-   "gmpAt": "2026-12-24T16:37",
+   "gmpAt": "2026-12-24T17:02",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": true,
    "sub": {
@@ -916,7 +911,7 @@
    "big": 6901,
    "size": 750.0,
    "gmp": 0.0,
-   "gmpAt": "2026-12-24T16:31",
+   "gmpAt": "2026-12-24T16:58",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
