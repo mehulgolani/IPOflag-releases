@@ -157,31 +157,32 @@ void main() {
       again.dispose();
     });
 
-    testWidgets('leaves the calendar the day after, and the allotments a week later', (t) async {
+    testWidgets('leaves the calendar the day after, but stays with the allotments', (t) async {
       final all = await begin(t);
       expect([for (final x in current(all.app.all)) if (x.phase == Phase.listed) x.name], hasLength(5));
-      expect(announced(all.app.all).earlier.followedBy(announced(all.app.all).recent).map((x) => x.name), contains('Carlsberg India'));
       clock = () => DateTime.parse('2026-12-25T05:45:00Z');
       expect(current(all.app.all).where((x) => x.phase == Phase.listed), isEmpty);
-      List<String> names({bool Function(Ipo)? known}) => [for (final x in announced(all.app.all, known: known).earlier) x.name];
-      expect(names(), containsAll(['Carlsberg India', 'Hotel Polo Towers', 'Svatantra Microfin']));
-      // What the registrar has taken down is only there when its result is known
-      final gone = named(all, 'Paptech Corp');
-      expect([gone.facts.gone, gone.facts.list], [true, '2026-12-22']);
-      expect(names(), isNot(contains('Paptech Corp')));
-      expect(names(known: (x) => x.id == gone.id), contains('Paptech Corp'));
-      clock = () => DateTime.parse('2026-12-31T05:45:00Z');
-      expect(names(), contains('Carlsberg India'));
-      clock = () => DateTime.parse('2026-12-31T18:45:00Z');
-      expect(names(), isNot(contains('Carlsberg India')));
+      final (:recent, :earlier) = announced(all.app.all);
+      expect(earlier.keys, ['December 2026', 'November 2026', 'October 2026', 'September 2026', 'August 2026', 'July 2026', 'June 2026']);
+      expect(earlier.values.first.map((x) => x.name), containsAll(['Carlsberg India', 'Hotel Polo Towers', 'Paptech Corp']));
+      // Everything the search knows is on the page too
+      expect({...recent, ...earlier.values.expand((x) => x)}.map((x) => x.name).toSet(), search(all.app.all, '').map((x) => x.name).toSet());
     });
 
-    testWidgets('stands with the earlier allotments on the page', (t) async {
-      await begin(t, at: '2026-12-24T18:45:00Z');
+    testWidgets('stands on the allotment page by month, down to the oldest', (t) async {
+      final all = await begin(t, at: '2026-12-24T18:45:00Z', saved: {'pans': people}), last = announced(all.app.ipos).earlier.values.last.last;
       await t.tap(find.text('Allotment').last);
       await settle(t);
-      expect(find.text('Earlier'), findsOne);
+      expect(find.text('Saved PANs, 3').hitTestable(), findsOne); // not below six months of names
+      expect(find.text('December 2026'), findsOne);
       expect(find.bySemanticsLabel('Check Carlsberg India allotment'), findsOne);
+      expect(find.text('Taken down'), findsWidgets);
+      for (var i = 0; i < 80 && find.text(last.name).hitTestable().evaluate().isEmpty; i++) {
+        await t.drag(find.byType(ListView).last, const Offset(0, -700));
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text(last.name).hitTestable(), findsOne);
+      expect(find.text('June 2026'), findsOne);
     });
 
     test('version 2.2 of the app and older ones see the same IPOs as before', () {

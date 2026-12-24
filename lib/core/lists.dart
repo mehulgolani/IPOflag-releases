@@ -150,11 +150,13 @@ List<Ipo> search(Iterable<Ipo> all, String words) {
   ]);
 }
 
-/// Announced allotments, the newest first: those of the last 24 hours, and those before. They stay for a week after the listing,
-/// unless the registrar has taken the result down and it is not [known] here.
-({List<Ipo> recent, List<Ipo> earlier}) announced(Iterable<Ipo> all, {bool Function(Ipo)? known}) {
-  final since = plus(today(), -7);
-  final here = all.where((x) => x.over && x.due && x.facts.out && x.facts.list.compareTo(since) >= 0 && (!x.facts.gone || (known?.call(x) ?? false)));
-  final out = sorted(here, [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
-  return (recent: out.where((x) => x.fresh).toList(), earlier: out.where((x) => !x.fresh).toList());
+/// Announced allotments of the last six months, the newest first: those of the last 24 hours, and those before by month, also
+/// where the registrar has taken the result down.
+({List<Ipo> recent, Map<String, List<Ipo>> earlier}) announced(Iterable<Ipo> all) {
+  final out = sorted(all.where((x) => x.over && x.due && x.facts.out), [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
+  final earlier = <String, List<Ipo>>{};
+  for (final x in out.where((x) => !x.fresh)) {
+    (earlier[monthOf(dayOf(x.announced))] ??= []).add(x);
+  }
+  return (recent: out.where((x) => x.fresh).toList(), earlier: earlier);
 }

@@ -167,7 +167,7 @@ void main() {
     testWidgets('Back leads to the list before it leaves the app', (t) async {
       await start(t);
       await tab(t, 'Allotment');
-      expect(find.text('Earlier'), findsOne);
+      expect(find.text('Recent'), findsOne);
       await t.binding.handlePopRoute();
       await settle(t);
       expect(find.text('Best open now').hitTestable(), findsOne);
@@ -253,7 +253,7 @@ void main() {
     await start(t, data: data);
     await tab(t, 'Allotment');
     double y(Object name) => t.getTopLeft(find.text('$name')).dy;
-    final split = y('Earlier');
+    final split = y('December 2026');
     expect(find.text('Last 24 hours'), findsOne);
     expect([for (final x in all.take(4)) y(x['name']) < split], [true, true, false, true]);
     expect(y(all[0]['name']), lessThan(y(all[3]['name'])));
@@ -656,6 +656,8 @@ void main() {
         expect(find.text('Get the Android app'), findsOneWidget);
         expect(find.text('3 saved in this browser'), findsOneWidget);
         await t.tap(find.text('Allotment').last);
+        await settle(t);
+        if (text > 1) await t.drag(find.byType(ListView).last, const Offset(0, -250)); // large letters fill the first screen
         await settle(t);
         await t.tap(find.text('Check').first);
         await settle(t);
