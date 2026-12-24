@@ -50,6 +50,16 @@ class FakePhone implements Phone {
   Future<void> mayRemind() async => asked.add('mayRemind');
   @override
   Future<void> look({required bool dark}) async => this.dark = dark;
+
+  /// What the registrars say: id and time.
+  Map<int, String> out = {};
+  @override
+  Future<String?> announced(String ipos) async {
+    final all = jsonDecode(ipos) as List;
+    asked.add('announced ${[for (final x in all) x['id']].join(' ')}');
+    return jsonEncode([for (final x in all) {...x as Map, if (out[x['id']] case final at?) ...{'out': true, 'outAt': at}}]);
+  }
+
   @override
   Future<void> copy(String pan) async => asked.add('copy $pan');
   @override

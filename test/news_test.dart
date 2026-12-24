@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipoflag/app/state.dart';
+import 'package:ipoflag/core/ipo.dart';
 import 'package:ipoflag/core/notes.dart';
 import 'package:ipoflag/core/when.dart';
 import 'package:ipoflag/ui/card.dart';
@@ -54,6 +57,38 @@ void main() {
     // A week later they are gone
     clock = () => DateTime.parse('2026-12-31T05:30:00Z');
     expect(titles(all.app), isNot(contains(contains('Anjali'))));
+  });
+
+  testWidgets('an allotment that only the registrar tells the phone about is out at once, and stays so', (t) async {
+    final h = sample(), waits = (h.data['ipos'] as List).firstWhere((x) => x['name'] == 'Neptune Holidays') as Map<String, dynamic>, id = waits['id'] as int;
+    waits['allot'] = '2026-12-28'; // planned later
+    final phone = FakePhone()..out = {id: '2026-12-24T11:12', 2301: '2026-12-24T11:12'};
+    final all = await start(t, at: '2026-12-24T05:45:00Z', data: h.data, listed: h.listed, phone: phone);
+    Ipo now() => all.app.all.firstWhere((x) => x.id == id);
+    expect(phone.asked.where((x) => x.startsWith('announced')), hasLength(1));
+    expect((now().facts.out, now().facts.outAt, now().facts.allot), (true, '2026-12-24T11:12', '2026-12-24'));
+    expect(titles(all.app).first, '24 Neptune Holidays allotment is out');
+    expect(all.app.ipo(2301)!.facts.out, isFalse, reason: 'bidding has not even begun');
+    // The next figures still don't know it
+    phone.out = {};
+    clock = () => DateTime.parse('2026-12-25T05:45:00Z');
+    await t.runAsync(all.app.pull);
+    await settle(t);
+    expect((now().facts.outAt, now().facts.allot), ('2026-12-24T11:12', '2026-12-24'), reason: 'the day stays, also tomorrow');
+    expect(jsonDecode(all.app.saved.getString('own')!), {'$id': '2026-12-24T11:12'});
+    // Neither do the saved ones, with which the app starts
+    expect(AppState(all.app.saved, FakePhone()).ipo(id)!.facts.out, isTrue);
+  });
+
+  testWidgets('a browser asks no registrar', (t) async {
+    final phone = FakePhone()..browser = true;
+    await begin(t, phone: phone);
+    expect(phone.asked.where((x) => x.startsWith('announced')), isEmpty);
+  });
+
+  testWidgets('without an answer from the registrar nothing changes', (t) async {
+    final all = await begin(t);
+    expect(all.app.all.firstWhere((x) => x.name == 'Neptune Holidays').facts.out, isFalse);
   });
 
   testWidgets('leaves out the kind I have hidden', (t) async {

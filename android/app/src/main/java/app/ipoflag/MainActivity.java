@@ -21,6 +21,7 @@ import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONArray;
 
 /** The Flutter app, and the things only Android itself can do for it. lib/app/phone.dart is the other end. */
 public class MainActivity extends FlutterActivity {
@@ -101,6 +102,18 @@ public class MainActivity extends FlutterActivity {
                 paint(dark);
                 r.success(null);
             }
+            case "announced" -> new Thread(() -> {
+                String said = null;
+                try {
+                    JSONArray ipos = new JSONArray((String) c.arguments);
+                    Announced.mark(getApplicationContext(), ipos, true);
+                    said = ipos.toString();
+                } catch (Exception e) {
+                    // The figures say it later
+                }
+                String all = said;
+                main.post(() -> r.success(all));
+            }).start();
             case "copy" -> {
                 copy((String) c.arguments);
                 r.success(null);

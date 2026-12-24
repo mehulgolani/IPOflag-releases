@@ -7,6 +7,7 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.util.Log;
+import org.json.JSONObject;
 
 /** Looks for new IPOs and allotments about every half hour, also while the app is closed. Android decides on the exact moment, and
  * waits longer while the phone lies still for hours. */
@@ -30,7 +31,9 @@ public class News extends JobService {
         if (!Reminder.store(c).getString("mine", "{}").contains("\"news\"")) return false; // switched off
         new Thread(() -> {
             try {
-                Reminder.news(c, Reminder.fetch());
+                JSONObject data = Reminder.fetch();
+                Announced.mark(c, data.getJSONArray("ipos"), true);
+                Reminder.news(c, data);
             } catch (Exception e) {
                 // No internet: the next time
             }
