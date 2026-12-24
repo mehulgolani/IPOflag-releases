@@ -203,9 +203,15 @@ class _Top extends StatelessWidget {
               FittedBox(fit: BoxFit.scaleDown, child: Text('Updated ${stamp(app.figures!.at)}', maxLines: 1, style: txt(12, 16, color: l.onTopDim))),
             ]),
           ),
-          const Funnel(sort: true),
-          const NewsBell(),
-          Transform.translate(offset: const Offset(12, 0), child: Turning(on: app.busy, child: SignButton(Sign.again, label: 'Refresh', size: 21, color: l.onTop, onTap: app.pull))),
+          // Together, so that the spaces between them stay equal while the last one ends where the cards end.
+          Transform.translate(
+            offset: const Offset(12, 0),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Funnel(sort: true),
+              const NewsBell(),
+              Turning(on: app.busy, child: SignButton(Sign.again, label: 'Refresh', size: 21, color: l.onTop, onTap: app.pull)),
+            ]),
+          ),
         ]),
         const SizedBox(height: 10),
         if (ipo == null)

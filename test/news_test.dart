@@ -6,6 +6,7 @@ import 'package:ipoflag/ui/card.dart';
 import 'package:ipoflag/ui/details.dart';
 import 'package:ipoflag/ui/news.dart';
 import 'package:ipoflag/ui/parts.dart';
+import 'package:ipoflag/ui/shell.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'stand.dart';
@@ -179,6 +180,40 @@ void main() {
       expect(find.textContaining('Value at ₹'), findsOne);
       await picture(t, 'switched-$id');
     }
+  });
+
+  for (final (name, look) in const [('White', {'paint': 'White'}), ('Green', {'paint': 'Green'}), ('Dark', {'paint': 'White', 'theme': 'Dark'})]) {
+    testWidgets('the website names its maker clearly on the first screen, in $name', (t) async {
+      Shell.website = true;
+      addTearDown(() => Shell.website = false);
+      await begin(t, quiet: true, saved: {'look': look}, size: name == 'Dark' ? const Size(320, 568) : const Size(390, 844));
+      for (final tab in ['IPOs', 'Calendar', 'Allotment', 'Settings']) {
+        await t.tap(find.text(tab).last);
+        await settle(t);
+        final all = t.widgetList<Credit>(find.byType(Credit)).toList();
+        expect(all.length, 1, reason: tab);
+        expect(all.single.clear, tab == 'IPOs', reason: tab);
+        expect(t.getRect(find.byType(Credit)).bottom, lessThan(t.getRect(find.text('Settings').last).top), reason: tab);
+        await picture(t, 'credit-$name-$tab');
+      }
+    });
+  }
+
+  for (final size in const [Size(320, 568), Size(390, 844), Size(800, 1280)]) {
+    testWidgets('the header buttons have equal spaces at ${size.width}', (t) async {
+      await begin(t, quiet: true, size: size);
+      final [a, b, c] = [for (final s in ['Filter and sort', 'Notifications', 'Refresh']) t.getCenter(find.byWidgetPredicate((w) => w is SignButton && w.label == s))];
+      expect(b.dx - a.dx, c.dx - b.dx);
+      expect([a.dy, b.dy], [c.dy, c.dy]);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the app has no credit on its first screen, and no SME beside the timer', (t) async {
+    await begin(t, quiet: true);
+    expect(find.byType(Credit), findsNothing);
+    expect(find.text('left'), findsWidgets);
+    expect(find.textContaining('left, SME'), findsNothing);
   });
 
   group('the time left to bid', () {

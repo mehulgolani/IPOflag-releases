@@ -127,7 +127,7 @@ class _CountdownState extends State<Countdown> {
           child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [_Roll(n ~/ 10), _Roll(n % 10)]),
         );
     return Semantics(
-      label: 'Closes in ${h > 0 ? '$h hours ' : ''}$m minutes${widget.ipo.sme ? ', SME' : ''}',
+      label: 'Closes in ${h > 0 ? '$h hours ' : ''}$m minutes',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(top: 5),
@@ -136,7 +136,7 @@ class _CountdownState extends State<Countdown> {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Row(children: [tile(h), colon, tile(m), colon, tile(s % 60), const SizedBox(width: 6), Text(widget.ipo.sme ? 'left, SME' : 'left', style: txt(12, 16, color: l.dim))]),
+            child: Row(children: [tile(h), colon, tile(m), colon, tile(s % 60), const SizedBox(width: 6), Text('left', style: txt(12, 16, color: l.dim))]),
           ),
         ),
       ),
@@ -224,24 +224,30 @@ class _Facts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), f = ipo.facts, wide = MediaQuery.sizeOf(context).width, high = MediaQuery.textScalerOf(context).scale(18) + 6, gap = wide <= 385 ? 6.0 : 8.0;
-    return Wrap(alignment: WrapAlignment.spaceBetween, spacing: wide <= 385 ? 8 : 12, runSpacing: 6, children: [
-      IntrinsicWidth(
-        child: Row(children: [
-          CustomPaint(size: Size(9, high * 3), painter: _Dots(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), l.mark, l.track)),
-          SizedBox(width: gap),
-          Expanded(
+    // The right half starts where the box with the current price does, on every card
+    return LayoutBuilder(
+      builder: (context, room) => Wrap(alignment: WrapAlignment.spaceBetween, spacing: wide <= 385 ? 8 : 12, runSpacing: 6, children: [
+        IntrinsicWidth(
+          child: Row(children: [
+            CustomPaint(size: Size(9, high * 3), painter: _Dots(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), l.mark, l.track)),
+            SizedBox(width: gap),
+            Expanded(
+              child: Column(children: [
+                for (final (k, v) in [('Apply', span(f.open, f.close)), ('Allotment', day(f.allot)), ('Listing', day(f.list))]) _line(context, k, v, gap),
+              ]),
+            ),
+          ]),
+        ),
+        ConstrainedBox(
+          constraints: BoxConstraints(minWidth: (room.maxWidth - Prices.gap) / 2),
+          child: IntrinsicWidth(
             child: Column(children: [
-              for (final (k, v) in [('Apply', span(f.open, f.close)), ('Allotment', day(f.allot)), ('Listing', day(f.list))]) _line(context, k, v, gap),
+              for (final (k, v) in [('You pay', rs(ipo.pay)), ('Price', ipo.band), (wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance)]) _line(context, k, v, wide <= 385 ? 6 : 8),
             ]),
           ),
-        ]),
-      ),
-      IntrinsicWidth(
-        child: Column(children: [
-          for (final (k, v) in [('You pay', rs(ipo.pay)), ('Price', ipo.band), (wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance)]) _line(context, k, v, wide <= 385 ? 6 : 10),
-        ]),
-      ),
-    ]);
+        ),
+      ]),
+    );
   }
 }
 

@@ -224,8 +224,18 @@ void main() {
           expect([at.top, at.right], [t.getRect(card).top, t.getRect(card).right]);
           final figures = find.descendant(of: find.descendant(of: card, matching: find.byType(Tile)), matching: find.byType(RichText));
           for (final w in figures.evaluate()) {
-            expect(at.left - t.getRect(find.byElementPredicate((o) => o == w)).right, greaterThanOrEqualTo(12), reason: x.name);
+            final box = t.getRect(find.byElementPredicate((o) => o == w));
+            expect(at.left - box.right >= 12 || box.top - at.bottom >= 6, true, reason: x.name);
           }
+          // The figures start at the same place as on the cards without a fire
+          final profit = find.descendant(of: find.descendant(of: card, matching: find.byType(Tile)), matching: find.text(rs(x.earn)));
+          if (width > 350 && x.gmp != null && t.getSize(profit).width <= 57 && x.raw < 100) expect((at.right - t.getRect(profit).left).round(), 74, reason: x.name);
+          // The right half of the figures starts where the box below them does
+          if (x.phase == Phase.listed) {
+            final pay = t.getRect(find.descendant(of: card, matching: find.text('You pay'))).left, now = t.getRect(find.descendant(of: card, matching: find.text('Current price'))).left - 10;
+            expect(pay, moreOrLessEquals(now, epsilon: 2), reason: '${x.name}, ${x.chance}');
+          }
+          if (fires == 1) await picture(t, 'fire-${width.round()}');
           for (final w in find.descendant(of: card, matching: find.byType(RichText)).evaluate()) {
             expect(t.getRect(find.byElementPredicate((o) => o == w)).overlaps(at), false, reason: '${x.name}: ${(w.widget as RichText).text.toPlainText()}');
           }
