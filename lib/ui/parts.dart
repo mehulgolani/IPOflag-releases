@@ -429,17 +429,23 @@ class _LogoBoxState extends State<LogoBox> {
     final logo = art == null
         ? MediaQuery.withNoTextScaling(child: Text([for (final w in widget.facts.name.split(' ').take(2)) if (w.isNotEmpty) w[0]].join(), style: txt(14, 20, w: 500, color: l.onChip)))
         : CustomPaint(size: Size(s - 8, kind ? s - 14 : s - 8), painter: _LogoPen(art));
-    // The logo stands on white in the dark looks too, and so do these
+    // Dark strips on white cards, and lighter ones on dark cards, so that the whole box stands out from the card
+    final (bed, word) = switch ((l.dark, sme)) {
+      (false, true) => (const Color(0xFF26282B), Colors.white),
+      (false, false) => (const Color(0xFF666D75), Colors.white),
+      (true, true) => (const Color(0xFF6A727B), Colors.white),
+      (true, false) => (const Color(0xFFC6CBD1), const Color(0xFF26282B)),
+    };
     final strip = Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       height: 14,
       child: ColoredBox(
-        color: sme ? Color(l.dark ? 0xFF3C4147 : 0xFF26282B) : const Color(0xFF666D75),
+        color: bed,
         child: Padding(
           padding: const EdgeInsets.only(bottom: 1),
-          child: Center(child: MediaQuery.withNoTextScaling(child: Text(sme ? 'SME' : 'Main', softWrap: false, style: txt(10, 12, w: 500, color: Colors.white)))),
+          child: Center(child: MediaQuery.withNoTextScaling(child: Text(sme ? 'SME' : 'Main', softWrap: false, style: txt(10, 12, w: 500, color: word)))),
         ),
       ),
     );
@@ -453,7 +459,8 @@ class _LogoBoxState extends State<LogoBox> {
         decoration: BoxDecoration(color: art == null ? l.chip : Colors.white, borderRadius: shape),
         child: Stack(alignment: Alignment.center, children: [
           Positioned.fill(bottom: kind ? 14 : 0, child: Center(child: logo)),
-          Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: shape, border: Border.all(color: l.line)))),
+          // White needs no outline on a dark card: it would only make the box smaller than its strip
+          if (!l.dark) Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: shape, border: Border.all(color: l.line)))),
           if (kind) strip, // over the outline
         ]),
       ),
