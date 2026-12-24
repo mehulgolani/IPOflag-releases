@@ -311,9 +311,9 @@ class _More extends StatelessWidget {
           gap,
           line,
           gap,
-          Grid(flex: const [1, 1, 1], [Kv('Minimum amount', rs(x.pay)), Kv('Minimum shares', inr(f.qty)), Kv('Type', f.type)]),
+          Grid(flex: MediaQuery.sizeOf(context).width < 350 ? const [1, 1] : const [20, 19, 16], [Kv('Minimum amount', rs(x.pay)), Kv('Minimum shares', inr(f.qty)), Kv('Type', f.type)]),
         ] else
-          Grid(flex: MediaQuery.sizeOf(context).width < 375 ? const [1, 1] : const [19, 20, 22], [
+          Grid(flex: MediaQuery.sizeOf(context).width < 375 ? const [1, 1] : const [21, 20, 20], [
             Kv('Minimum amount', rs(x.pay)),
             Kv('Minimum shares', inr(f.qty)),
             Kv('May list near', x.nearly),

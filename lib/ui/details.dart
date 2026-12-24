@@ -143,7 +143,7 @@ class _DetailsPageState extends State<DetailsPage> {
           if (x.phase != Phase.listed) ...[const SizedBox(width: 12), Tile(x, big: true)],
         ]),
         const SizedBox(height: 18),
-        Grid([
+        Grid(flex: const [21, 20, 20], [
           Kv(x.phase == Phase.listed ? 'It cost' : 'Minimum amount', rs(x.pay)),
           Kv('Minimum shares', inr(f.qty)),
           Kv('Retail chance', x.chance),

@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ipo.dart';
@@ -180,60 +182,64 @@ class _TimelineState extends State<_Timeline> {
         color: l.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: l.rim)),
         clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          controller: side,
-          scrollDirection: Axis.horizontal,
-          physics: const ClampingScrollPhysics(),
-          child: SizedBox(
-            width: n * day1,
-            child: Stack(children: [
-              AnimatedPositioned(duration: const Duration(milliseconds: 200), curve: Curves.easeOut, left: x(widget.chosen), top: head, bottom: 0, width: day1, child: ColoredBox(key: const Key('band'), color: l.green ? l.chip.withValues(alpha: .5) : l.chip)),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  height: head,
-                  child: Row(children: [
-                    for (var k = 0; k < n; k++)
-                      if (plus(from, k) case final d)
-                        Semantics(
-                          button: true,
-                          selected: d == widget.chosen,
-                          label: _named(d),
-                          excludeSemantics: true,
-                          onTap: () => widget.onPick(d),
-                          child: InkWell(
+        // A mouse can pull the days too, which it can't by itself
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+          child: SingleChildScrollView(
+            controller: side,
+            scrollDirection: Axis.horizontal,
+            physics: const ClampingScrollPhysics(),
+            child: SizedBox(
+              width: n * day1,
+              child: Stack(children: [
+                AnimatedPositioned(duration: const Duration(milliseconds: 200), curve: Curves.easeOut, left: x(widget.chosen), top: head, bottom: 0, width: day1, child: ColoredBox(key: const Key('band'), color: l.green ? l.chip.withValues(alpha: .5) : l.chip)),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(
+                    height: head,
+                    child: Row(children: [
+                      for (var k = 0; k < n; k++)
+                        if (plus(from, k) case final d)
+                          Semantics(
+                            button: true,
+                            selected: d == widget.chosen,
+                            label: _named(d),
+                            excludeSemantics: true,
                             onTap: () => widget.onPick(d),
-                            child: SizedBox(
-                              width: day1,
-                              height: head,
-                              child: Column(children: [
-                                const SizedBox(height: 12),
-                                Text(k == 0 || d.endsWith('-01') ? month(d) : weekday(d)[0], maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: txt(12, 17, color: l.dim)),
-                                Container(
-                                  width: 28,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: d == widget.chosen ? l.own : null,
-                                    borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              onTap: () => widget.onPick(d),
+                              child: SizedBox(
+                                width: day1,
+                                height: head,
+                                child: Column(children: [
+                                  const SizedBox(height: 12),
+                                  Text(k == 0 || d.endsWith('-01') ? month(d) : weekday(d)[0], maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: txt(12, 17, color: l.dim)),
+                                  Container(
+                                    width: 28,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: d == widget.chosen ? l.own : null,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    foregroundDecoration: d == t && d != widget.chosen ? BoxDecoration(border: Border.all(color: l.own, width: 1.5), borderRadius: BorderRadius.circular(10)) : null,
+                                    child: Text(
+                                      '${at(d).day}',
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.visible,
+                                      style: txt(14, 20, w: 500, color: d == widget.chosen ? l.onOwn : d == t ? l.own : weekend(d) ? l.dim : l.ink),
+                                    ),
                                   ),
-                                  foregroundDecoration: d == t && d != widget.chosen ? BoxDecoration(border: Border.all(color: l.own, width: 1.5), borderRadius: BorderRadius.circular(10)) : null,
-                                  child: Text(
-                                    '${at(d).day}',
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.visible,
-                                    style: txt(14, 20, w: 500, color: d == widget.chosen ? l.onOwn : d == t ? l.own : weekend(d) ? l.dim : l.ink),
-                                  ),
-                                ),
-                              ]),
+                                ]),
+                              ),
                             ),
                           ),
-                        ),
-                  ]),
-                ),
-                for (final i in all) lane(i),
-                const SizedBox(height: 10),
+                    ]),
+                  ),
+                  for (final i in all) lane(i),
+                  const SizedBox(height: 10),
+                ]),
               ]),
-            ]),
+            ),
           ),
         ),
       ),
