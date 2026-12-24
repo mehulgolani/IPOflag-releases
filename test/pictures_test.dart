@@ -87,6 +87,97 @@ void main() {
       await t.pumpAndSettle();
     });
   }
+  // What came with 2.3, with the figures of the morning of 24 December
+  for (final (color, theme) in [('White', 'Light'), ('Green', 'Light'), ('White', 'Dark')]) {
+    final look = {'look': {'theme': theme, 'paint': color}};
+    Future<Everything> now(WidgetTester t, {Map<String, Object> saved = const {}}) {
+      final h = half();
+      return start(t, at: '2026-12-24T05:45:00Z', data: h.data, listed: h.listed, saved: {...look, ...saved});
+    }
+
+    Future<void> to(WidgetTester t, String part) async {
+      await t.tap(find.textContaining('$part ').first);
+      await settle(t);
+    }
+
+    Future<void> page(WidgetTester t, String name) async {
+      final all = await now(t);
+      all.phone.onGo!('#/ipo/${all.app.all.firstWhere((x) => x.name == name).id}');
+      await settle(t);
+      await whole(t);
+    }
+
+    final s = '-$color-$theme';
+    shot('n-open$s', now);
+    shot('n-closed$s', (t) async {
+      await now(t);
+      await to(t, 'Closed');
+    });
+    shot('n-listed$s', (t) async {
+      await now(t);
+      await to(t, 'Listed');
+    });
+    shot('n-older$s', (t) async {
+      await now(t);
+      await to(t, 'Listed');
+      await t.drag(find.byType(PageView), const Offset(0, -1280));
+    });
+    shot('n-unfold$s', (t) async {
+      await now(t);
+      await to(t, 'Listed');
+      await t.tap(find.text('Carlsberg India').last);
+    });
+    shot('n-film$s', (t) async {
+      await now(t);
+      var frame = 0;
+      Future<void> film(int frames) async {
+        for (var i = 0; i < frames; i++) {
+          await picture(t, 'film$s-${'${frame++}'.padLeft(3, '0')}');
+          await t.pump(const Duration(milliseconds: 33));
+        }
+      }
+
+      await film(8);
+      await t.tap(find.text('Closing today').first);
+      await t.pump();
+      await film(26);
+      await t.tap(find.text('Closing today').first);
+      await t.pump();
+      await film(18);
+    });
+    shot('n-debut$s', (t) => page(t, 'Carlsberg India'));
+    shot('n-price$s', (t) => page(t, 'Atomberg Technologies'));
+    shot('n-sme$s', (t) => page(t, 'Harit Industries'));
+    shot('n-allot$s', (t) async {
+      await now(t, saved: {'pans': people, 'results': {'2381': {'ABCDE1234F': 118, 'FGHIJ5678K': 0, 'KLMNO9012P': 0}}});
+      await tab(t, 'Allotment');
+    });
+    shot('n-search$s', (t) async {
+      await now(t, saved: {'pans': people, 'results': {'2381': {'ABCDE1234F': 118, 'FGHIJ5678K': 0, 'KLMNO9012P': 0}}});
+      await tab(t, 'Allotment');
+      await t.tap(find.text('Search past IPOs'));
+      await settle(t);
+      await t.enterText(find.byType(TextField), 'tech');
+    });
+    shot('n-saved$s', (t) async {
+      await now(t, saved: {'pans': people, 'results': {'2381': {'ABCDE1234F': 118, 'FGHIJ5678K': 0, 'KLMNO9012P': 0}}});
+      await tab(t, 'Allotment');
+      await t.tap(find.text('Search past IPOs'));
+      await settle(t);
+      await t.enterText(find.byType(TextField), 'atom');
+      await settle(t);
+      await t.tap(find.text('Result').last);
+    });
+    shot('n-settings$s', (t) async {
+      await now(t, saved: {'pans': people});
+      await tab(t, 'Settings');
+    });
+    shot('n-clock$s', (t) async {
+      await now(t, saved: {'remind': {'at': '08:30'}});
+      await tab(t, 'Settings');
+      await t.tap(find.text('Reminder time'));
+    });
+  }
   shot('said', (t) async {
     await start(t);
     await t.tap(find.text('Closing today').first);

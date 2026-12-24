@@ -10,11 +10,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
@@ -23,7 +25,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Wakes at about 10 am India time on weekdays and says which good IPOs close or open today. */
+/** Wakes on weekdays at the time the person has picked, in India time, and says which good IPOs close or open today. */
 public class Reminder extends BroadcastReceiver {
     static final String SITE = "https://mehulgolani.github.io/IPOflag-releases/";
     private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
@@ -34,15 +36,28 @@ public class Reminder extends BroadcastReceiver {
     }
 
     static void schedule(Context c) {
-        ZonedDateTime now = ZonedDateTime.now(INDIA), at = now.withHour(10).withMinute(0).withSecond(0).withNano(0);
+        LocalTime time = time(store(c).getString("mine", "{}"));
+        ZonedDateTime now = ZonedDateTime.now(INDIA), at = now.with(time);
         while (!at.isAfter(now) || at.getDayOfWeek() == DayOfWeek.SATURDAY || at.getDayOfWeek() == DayOfWeek.SUNDAY) at = at.plusDays(1);
         alarm(c, at.toInstant().toEpochMilli(), 0);
+    }
+
+    /** 10 am until the person picks another time. */
+    static LocalTime time(String mine) {
+        try {
+            return LocalTime.parse(new JSONObject(mine).optString("at", "10:00"));
+        } catch (Exception e) {
+            return LocalTime.of(10, 0);
+        }
     }
 
     private static void alarm(Context c, long at, int tries) {
         Intent i = new Intent(c, Reminder.class).putExtra(TRY, tries).setAction("app.ipoflag.CHECK");
         PendingIntent p = PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+        AlarmManager m = c.getSystemService(AlarmManager.class);
+        // Whoever picks 8:30 on a clock expects it at 8:30. Without the permission Android may be some minutes late.
+        if (Build.VERSION.SDK_INT < 31 || m.canScheduleExactAlarms()) m.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+        else m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
     }
 
     @Override
@@ -96,10 +111,11 @@ public class Reminder extends BroadcastReceiver {
             h.disconnect();
         }
         JSONObject mine = new JSONObject(store(c).getString("mine", "{}"));
-        String today = ZonedDateTime.now(INDIA).toLocalDate().toString();
+        ZonedDateTime time = ZonedDateTime.now(INDIA);
+        String today = time.toLocalDate().toString();
         NotificationManager m = channel(c);
         JSONArray ipos = data.getJSONArray("ipos");
-        List<Rules.Note> notes = Rules.today(ipos, mine, today);
+        List<Rules.Note> notes = Rules.today(ipos, mine, today, time.getHour() >= 10);
         Set<String> known = store(c).getStringSet("known", null), now = new HashSet<>();
         for (int i = 0; i < ipos.length(); i++) now.add(String.valueOf(ipos.getJSONObject(i).getInt("id")));
         Rules.Note fresh = known == null ? null : Rules.fresh(ipos, mine, known);

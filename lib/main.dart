@@ -23,7 +23,7 @@ import 'ui/scope.dart';
 import 'ui/shell.dart';
 
 /// The version of this app, the same as in pubspec.yaml.
-const version = '2.2';
+const version = '2.3';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

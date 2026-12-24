@@ -78,7 +78,9 @@ public class MainActivity extends FlutterActivity {
             }
             case "old" -> r.success(Reminder.store(this).contains("mine"));
             case "remind" -> {
-                Reminder.store(this).edit().putString("mine", (String) c.arguments).apply();
+                String mine = (String) c.arguments, was = Reminder.store(this).getString("mine", "{}");
+                Reminder.store(this).edit().putString("mine", mine).apply();
+                if (!Reminder.time(mine).equals(Reminder.time(was))) Reminder.schedule(this);
                 r.success(null);
             }
             case "mayRemind" -> {

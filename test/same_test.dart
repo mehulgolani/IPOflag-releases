@@ -6,6 +6,11 @@ import 'package:ipoflag/core/ipo.dart';
 import 'package:ipoflag/core/lists.dart';
 import 'package:ipoflag/core/when.dart';
 
+/// Since 2.3 the app says "Listing today" and, in the evening of the last day, "Closed today". The website of 1.x keeps its words.
+String old(Ipo x) => x.phase != Phase.closed
+    ? x.when
+    : x.when.replaceFirst('Listing today', 'Lists today').replaceFirst('Closed today', x.facts.out && x.due ? 'Allotment out' : 'Allotment ${near(x.facts.allot)}');
+
 /// Every rating, date, chance and order must be the same as in site/app.js. test/same.json holds what that said.
 void main() {
   final file = File(Platform.environment['SAME'] ?? 'test/same.json');
@@ -24,8 +29,8 @@ void main() {
         [
           for (final x in every)
             [
-              x.id, x.phase.word, x.level.name, x.when, x.pct, x.earn, x.chance, if (x.apart case (final a, final b)) [a, b] else null, x.lone, x.last, //
-              x.band, x.size, rs(x.pay), x.nearly, x.about,
+              x.id, x.phase.word, x.level.name, old(x), x.pct, x.earn, x.chance, if (x.apart case (final a, final b)) [a, b] else null, x.lone, x.last, //
+              x.band, x.size, rs(x.pay), x.nearly, '${x.facts.type}, ${old(x)[0].toLowerCase()}${old(x).substring(1).replaceFirst(RegExp(r', SME$'), '')}',
             ],
         ],
         c['ipos'],

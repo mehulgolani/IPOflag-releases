@@ -119,6 +119,15 @@ Map<String, dynamic> figures() {
   final j = jsonDecode(File(other ?? 'test/same.json').readAsStringSync());
   return (other == null ? j['data']['real'] : j) as Map<String, dynamic>;
 }
+
+/// Real figures of 24 December 2026, 11:09 am, with five IPOs listed that morning and some of those listed in the half year
+/// before. FIGURES and LISTED can name whole files instead.
+({Map<String, dynamic> data, List<Object?> listed}) half() {
+  final data = Platform.environment['FIGURES'], listed = Platform.environment['LISTED'];
+  final j = jsonDecode(File('test/listed.json').readAsStringSync()) as Map<String, dynamic>;
+  return (data: (data == null ? j['data'] : jsonDecode(File(data).readAsStringSync())) as Map<String, dynamic>, listed: (listed == null ? j['listed'] : jsonDecode(File(listed).readAsStringSync())) as List<Object?>);
+}
+
 const people = [
   {'name': 'Asha', 'pan': 'ABCDE1234F'},
   {'name': 'Ravi Kumar', 'pan': 'FGHIJ5678K'},
@@ -143,6 +152,7 @@ Future<Everything> start(
   FakePhone? phone,
   http.Client? web,
   Map<String, dynamic>? data,
+  List<Object?>? listed,
 }) async {
   clock = () => DateTime.parse(at);
   t.view.devicePixelRatio = pixels;
@@ -158,6 +168,8 @@ Future<Everything> start(
   final all = data ?? figures();
   web ??= MockClient((r) async => r.url.path.endsWith('data.json')
       ? http.Response.bytes(utf8.encode(jsonEncode(all)), 200)
+      : r.url.path.endsWith('listed.json') && listed != null
+          ? http.Response.bytes(utf8.encode(jsonEncode(listed)), 200)
       : r.url.path.contains('logos/')
           ? http.Response.bytes(File('site/${r.url.path.split('IPOflag-releases/').last}').readAsBytesSync(), 200)
           : http.Response('', 404));

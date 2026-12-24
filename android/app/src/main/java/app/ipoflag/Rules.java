@@ -27,7 +27,15 @@ final class Rules {
         return Math.min(r.optDouble("gmp"), r.optDouble("gmp2")) / r.optDouble("price") * 100;
     }
 
-    static List<Note> today(JSONArray ipos, JSONObject mine, String today) {
+    /** The price of the first trade, like: Listed at ₹509, 19.8% above the IPO price. */
+    private static String listed(JSONObject r) {
+        double first = r.optDouble("listed"), price = r.optDouble("price"), gain = (first / price - 1) * 100;
+        String at = "Listed at ₹" + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ENGLISH)).format(first);
+        return at + (Math.abs(gain) < .05 ? ", the IPO price." : String.format(java.util.Locale.ENGLISH, ", %.1f%% %s the IPO price.", Math.abs(gain), gain > 0 ? "above" : "below"));
+    }
+
+    /** What to say today. The market is [open] from 10 am on, for new listings and for bids. */
+    static List<Note> today(JSONArray ipos, JSONObject mine, String today, boolean open) {
         List<Note> out = new ArrayList<>();
         JSONObject applied = part(mine, "applied"), kinds = part(mine, "kinds"), bells = part(mine, "bells");
         for (int i = 0; i < ipos.length(); i++) {
@@ -38,8 +46,9 @@ final class Rules {
             boolean closes = today.equals(r.optString("close")), opens = today.equals(r.optString("open"));
             if (applied.has(key) || bells.has(key)) {
                 String what = today.equals(r.optString("allot")) ? "allotment" : today.equals(r.optString("list")) ? "listing" : null;
-                if (what != null) out.add(new Note(id, r.optString("name") + (what.equals("listing") ? " lists today" : ": allotment day"),
-                        what.equals("listing") ? "Trading starts at about 10 am." : "The result is expected today. It can come late in the evening."));
+                boolean priced = !r.isNull("listed");
+                if (what != null) out.add(new Note(id, r.optString("name") + (!what.equals("listing") ? ": allotment day" : priced ? " listed today" : " lists today"),
+                        what.equals("listing") ? priced ? listed(r) : open ? "Trading has started." : "Trading starts at about 10 am." : "The result is expected today. It can come late in the evening."));
             }
             if ((!closes && !opens) || applied.has(key)) continue;
             double p = gmp(r);
@@ -47,7 +56,7 @@ final class Rules {
             if (!good && !bells.has(key)) continue;
             String rating = p >= MUST ? "Must apply" : p >= CAN ? "Can apply" : "You asked for this reminder";
             String text = rating + (p >= 0 ? ", GMP " + (int) Math.floor(p) + "%" : "") + ". "
-                    + (closes ? "Approve the UPI request by 5 pm." : "Bidding opens at 10 am.");
+                    + (closes ? "Approve the UPI request by 5 pm." : open ? "Bidding is open." : "Bidding opens at 10 am.");
             out.add(new Note(id, r.optString("name") + (closes ? " closes today" : " opens today"), text));
         }
         return out;

@@ -36,30 +36,147 @@ class IpoCard extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(x.name, style: txt(14, 19, w: 500, color: l.ink)),
-                      if (x.last && !x.done)
-                        Container(
-                          margin: const EdgeInsets.only(top: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(color: l.badSoft, borderRadius: BorderRadius.circular(8)),
-                          child: Text(x.when, style: txt(11, 13, w: 500, color: l.bad)),
-                        )
-                      else
-                        Padding(padding: const EdgeInsets.only(top: 3), child: Text(x.when, style: txt(12, 17, color: l.dim))),
+                      Status(x),
                     ]),
                   ),
                   const SizedBox(width: 8),
                   Tile(x),
                 ]),
-                const SizedBox(height: 14),
-                _Facts(x),
-                if (Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 10), child: Differ(x)),
+                SizedBox(height: x.phase != Phase.listed && x.times('qib') != null ? 9 : 14),
+                x.phase == Phase.listed ? _Prices(x) : _Facts(x),
+                if (x.phase != Phase.listed && Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 10), child: Differ(x)),
               ]),
             ),
           ),
         ),
-        if (open) _More(x),
+        Unfold(open: open, builder: (_) => _More(x)),
       ]),
     );
+  }
+}
+
+/// The line under the name. What happens today stands out: red while there is something to do, green for a listing.
+class Status extends StatelessWidget {
+  const Status(this.ipo, {super.key});
+  final Ipo ipo;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), x = ipo, t = today();
+    final chip = x.last && !x.done
+        ? (l.badSoft, l.bad)
+        : x.over && x.facts.list == t
+            ? (l.goodSoft, l.goodInk)
+            : x.phase == Phase.closed && x.facts.close == t
+                ? (l.soft, l.mid)
+                : null;
+    if (chip == null) return Padding(padding: const EdgeInsets.only(top: 3), child: Text(x.when, style: txt(12, 17, color: l.dim)));
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(color: chip.$1, borderRadius: BorderRadius.circular(8)),
+      child: Text(x.when, style: txt(11, 13, w: 500, color: chip.$2)),
+    );
+  }
+}
+
+/// Opens downwards and closes again, and holds nothing while it is closed.
+class Unfold extends StatefulWidget {
+  const Unfold({super.key, required this.open, required this.builder});
+  final bool open;
+  final WidgetBuilder builder;
+  @override
+  State<Unfold> createState() => _UnfoldState();
+}
+
+class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
+  late final _move = AnimationController(vsync: this, value: widget.open ? 1 : 0, duration: const Duration(milliseconds: 280), reverseDuration: const Duration(milliseconds: 220))
+    ..addStatusListener((_) => setState(() {}));
+  late final _high = CurvedAnimation(parent: _move, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+  late final _seen = CurvedAnimation(parent: _move, curve: const Interval(.25, 1), reverseCurve: const Interval(.4, 1));
+
+  @override
+  void didUpdateWidget(Unfold old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _move.value = widget.open ? 1 : 0;
+    } else {
+      widget.open ? _move.forward() : _move.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _high.dispose();
+    _seen.dispose();
+    _move.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _move.isDismissed
+      ? const SizedBox()
+      : SizeTransition(sizeFactor: _high, alignment: Alignment.topCenter, child: FadeTransition(opacity: _seen, child: widget.builder(context)));
+}
+
+/// A name and its value, at both ends of one line.
+Widget _line(BuildContext context, String name, String value, double gap, {Color? color}) {
+  final l = Look.of(context);
+  return SizedBox(
+    height: MediaQuery.textScalerOf(context).scale(18) + 6,
+    child: MergeSemantics(
+      child: Row(children: [
+        Text(name, style: txt(12, 18, color: l.dim), softWrap: false),
+        SizedBox(width: gap),
+        const Spacer(),
+        Text(value, style: txt(12, 18, w: 500, color: color ?? l.ink), softWrap: false),
+      ]),
+    ),
+  );
+}
+
+/// Three steps as dots on a line at the left, and three figures at the right. Below each other when the phone's text is very large.
+class _Pair extends StatelessWidget {
+  const _Pair(this.steps, this.left, this.right);
+  final List<Stage> steps;
+  final List<(String, String)> left;
+  final List<(String, String, Color?)> right;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), wide = MediaQuery.sizeOf(context).width, high = MediaQuery.textScalerOf(context).scale(18) + 6, gap = wide <= 385 ? 6.0 : 8.0;
+    return Wrap(alignment: WrapAlignment.spaceBetween, spacing: wide <= 385 ? 8 : 12, runSpacing: 6, children: [
+      IntrinsicWidth(
+        child: Row(children: [
+          CustomPaint(size: Size(9, high * 3), painter: _Dots(steps, l.mark, l.track)),
+          SizedBox(width: gap),
+          Expanded(child: Column(children: [for (final (k, v) in left) _line(context, k, v, gap)])),
+        ]),
+      ),
+      IntrinsicWidth(child: Column(children: [for (final (k, v, c) in right) _line(context, k, v, wide <= 385 ? 6 : 10, color: c)])),
+    ]);
+  }
+}
+
+/// From the price of the IPO to that of its listing and the one now, and what the smallest bid made of it.
+class _Prices extends StatelessWidget {
+  const _Prices(this.ipo);
+  final Ipo ipo;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), x = ipo, f = x.facts, now = f.now;
+    return _Pair([
+      (done: true, on: false, go: true),
+      (done: true, on: false, go: now != null),
+      (done: false, on: now != null, go: false),
+    ], [
+      ('IPO price', rs(f.price)),
+      ('Listing', rs(f.listed!)),
+      ('Now', now != null ? rs(now) : x.debut ? 'Not yet' : '–'),
+    ], [
+      (x.sme ? 'Minimum' : '1 lot', '${inr(f.qty)} shares', null),
+      ('Profit at listing', rs(x.made(f.listed!)), l.change(x.made(f.listed!))),
+      ('Profit now', now == null ? '–' : rs(x.made(now)), now == null ? null : l.change(x.made(now))),
+    ]);
   }
 }
 
@@ -70,31 +187,16 @@ class _Facts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), f = ipo.facts, wide = MediaQuery.sizeOf(context).width;
-    final high = MediaQuery.textScalerOf(context).scale(18) + 6, gap = wide <= 385 ? 6.0 : 8.0;
-    final k = txt(12, 18, color: l.dim), v = txt(12, 18, w: 500, color: l.ink);
-    Widget line(String name, String value, double gap) => SizedBox(
-          height: high,
-          child: MergeSemantics(
-            child: Row(children: [Text(name, style: k, softWrap: false), SizedBox(width: gap), const Spacer(), Text(value, style: v, softWrap: false)]),
-          ),
-        );
-    final days = IntrinsicWidth(
-      child: Row(children: [
-        CustomPaint(size: Size(9, high * 3), painter: _Dots(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), l.mark, l.track)),
-        SizedBox(width: gap),
-        Expanded(child: Column(children: [line('Apply', span(f.open, f.close), gap), line('Allotment', day(f.allot), gap), line('Listing', day(f.list), gap)])),
-      ]),
-    );
-    final cost = IntrinsicWidth(
-      child: Column(children: [
-        line('You pay', rs(ipo.pay), wide <= 385 ? 6 : 10),
-        line('Price', ipo.band, wide <= 385 ? 6 : 10),
-        line(wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance, wide <= 385 ? 6 : 10),
-      ]),
-    );
-    // Side by side, or below each other when the phone's text is set very large.
-    return Wrap(alignment: WrapAlignment.spaceBetween, spacing: wide <= 385 ? 8 : 12, runSpacing: 6, children: [days, cost]);
+    final f = ipo.facts, wide = MediaQuery.sizeOf(context).width;
+    return _Pair(stages([(f.open, f.close), (f.allot, f.allot), (f.list, f.list)]), [
+      ('Apply', span(f.open, f.close)),
+      ('Allotment', day(f.allot)),
+      ('Listing', day(f.list)),
+    ], [
+      ('You pay', rs(ipo.pay), null),
+      ('Price', ipo.band, null),
+      (wide <= 350 ? 'Chance' : 'Retail chance', ipo.chance, null),
+    ]);
   }
 }
 
@@ -146,18 +248,17 @@ class _More extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), x = ipo, f = x.facts;
-    String times(String k) => f.bids[k] == null ? '–' : '${f.bids[k]!.times.toStringAsFixed(f.bids[k]!.times >= 100 ? 0 : 2)}x';
     final line = Container(height: 1, color: l.line), total = f.bids['total'];
     const gap = SizedBox(height: 18);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(17, 0, 17, 18),
+      padding: EdgeInsets.fromLTRB(17, 0, 17, x.over ? 8 : 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         line,
         gap,
         Grid(flex: MediaQuery.sizeOf(context).width < 375 ? const [1, 1] : const [19, 20, 22], [
           Kv('Issue size', x.size),
           Kv('Minimum', '${inr(f.qty)} shares'),
-          Kv('May list near', x.nearly),
+          Kv(x.phase == Phase.listed ? 'GMP said' : 'May list near', x.nearly),
           Kv('InvestorGain', f.gmp1 == null ? 'No GMP' : '${rs(f.gmp1!)} GMP'),
           Kv('Alphave', f.gmp2 == null ? 'No GMP' : '${rs(f.gmp2!)} GMP'),
           Kv('Type', f.type),
@@ -169,7 +270,8 @@ class _More extends StatelessWidget {
         if (f.subAt != null) ...[
           const SizedBox(height: 12),
           Grid(flex: const [1, 1, 1, 1], gap: 0, [
-            for (final (k, name) in const [('total', 'Total'), ('qib', 'QIB'), ('hni', 'HNI'), ('retail', 'Retail')]) Kv(name, times(k), size: 13, w: 500),
+            for (final (k, name) in const [('total', 'Total'), ('qib', 'QIB'), ('hni', 'HNI'), ('retail', 'Retail')]) 
+              if (f.bids.length > 1 || k == 'total') Kv(name, x.times(k) ?? '–', size: 13, w: 500),
           ]),
         ],
         if (x.phase == Phase.open && total != null && total.times < .9) const Small('Under 90% subscribed so far. If it closes below 90%, the IPO is usually cancelled and refunded.', top: 10),
@@ -182,7 +284,7 @@ class _More extends StatelessWidget {
             child: Row(children: [Expanded(child: Text('Full details', style: txt(14, 20, w: 500, color: l.own))), Draw(Sign.next, color: l.own)]),
           ),
         ),
-        const SizedBox(height: 8),
+        if (!x.over) const SizedBox(height: 8),
         if (x.phase == Phase.open)
           Row(children: [Expanded(child: Applied(x, high: 46)), const SizedBox(width: 8), Bell(x, high: 46)])
         else if (x.phase == Phase.upcoming)

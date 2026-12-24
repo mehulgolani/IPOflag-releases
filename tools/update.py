@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
-"""Collects live IPO figures and writes site/data.json. Standard library only."""
-import html, json, os, re, sys, time, urllib.request
+"""Collects live IPO figures. Standard library only.
+
+site/data.json has the IPOs that are open, coming, closed or listed today, and the current price of older ones.
+site/listed.json has the older ones, listed in the last six months. It changes only when one is added or leaves, so phones
+fetch it about once a day. "past" in data.json names its version.
+
+update.py --past also reads all of the last six months again. That is only needed once, or after a long break."""
+import hashlib, html, json, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -9,6 +15,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
 IG = 'https://www.investorgain.com'
 CG = 'https://www.chittorgarh.com'
 AL = 'https://www.alphave.in/ipo'
+PRICES = 'https://www.alphave.in/backend/api/snapshot'
+KEPT = 183  # days that an IPO stays after its listing
 UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -87,18 +95,18 @@ def reviews():
 
 
 def second():
-    """GMP from Alphave: a list of (open, close, top price, name, gmp, time)."""
+    """GMP from Alphave: a list of (open, close, top price, name, gmp, time, symbol)."""
     text, out = payload(get(AL)), []
     for m in re.finditer(r'\{"slug":', text):
         try:
             x = json.JSONDecoder().raw_decode(text, m.start())[0]
         except ValueError:
             continue
-        if x.get('openDate') and x.get('gmp') is not None:
+        if x.get('openDate') and (x.get('gmp') is not None or x.get('symbol')):
             seen = x.get('gmpAsOf')
             seen = datetime.fromisoformat(seen).astimezone(IST).strftime('%Y-%m-%dT%H:%M') if seen else None
-            out.append((x['openDate'], x.get('closeDate'), num(x.get('priceHigh')), plain(x.get('name')), num(x['gmp']), seen))
-    if not out:
+            out.append((x['openDate'], x.get('closeDate'), num(x.get('priceHigh')), plain(x.get('name')), num(x.get('gmp')), seen, x.get('symbol')))
+    if not any(x[4] is not None for x in out):
         raise RuntimeError('no GMP found on Alphave')
     return out
 
@@ -109,10 +117,10 @@ def letters(name):
 
 def match(x, others):
     """Same bidding dates and top price, and a name that starts the same way."""
-    for o, c, price, name, gmp, seen in others:
+    for o, c, price, name, gmp, seen, symbol in others:
         if (o, c, price) == (x['open'], x['close'], x['price']) and letters(name)[:4] == letters(x['name'])[:4]:
-            return gmp, seen
-    return None, None
+            return gmp, seen, symbol
+    return None, None, None
 
 
 def logo(ipo_id, name):
@@ -198,6 +206,13 @@ def listed(name, names):
     return any(w == want or w.startswith(want + ' ') or (len(w) > 5 and want.startswith(w + ' ')) for w in names)
 
 
+def taken(ipos, lists):
+    """Registrars take a result off their page some time after the listing. What was known stays while a list can't be read."""
+    for x in ipos:
+        names = lists.get((x['check'] or '//').split('/')[2])
+        x['gone'] = x.get('gone', not x['check']) if names is None else not listed(x['name'], names)
+
+
 def settle(x, lists, before, now):
     """Whether the allotment of this IPO is out, and since when. The registrar's own list counts most: the result can be checked
     from then on."""
@@ -221,6 +236,45 @@ def settle(x, lists, before, now):
         x['outAt'] = x['allot']  # out before anybody noted the time, so only the day is known
 
 
+def first(row):
+    """The listing price, which the IPO list shows behind the name: L@509.00 (19.76%)"""
+    m = re.search(r'L@\s*₹?\s*([\d,]+(?:\.\d+)?)', plain(row.get('Name')))
+    return num(m[1]) if m else None
+
+
+def trading(now):
+    """The exchanges are open from 9:15 to 3:30, and the last prices need a moment to settle."""
+    return now.weekday() < 5 and '09:00' <= now.strftime('%H:%M') < '16:30'
+
+
+def current(ipos, others, now):
+    """What the listed shares cost now. Alphave has them from the trading day after the listing. The time is that of the last trade.
+    Outside trading hours nothing changes, so only prices that are all missing are a reason to ask."""
+    if not ipos or not trading(now) and any(x.get('now') for x in ipos):
+        return
+    try:
+        every = json.loads(get(PRICES, tries=2))['instruments']
+    except Exception as e:
+        print('prices:', e)
+        return
+    for x in ipos:
+        p = every.get(x['symbol'] or '') or every.get(match(x, others)[2] or '') or {}
+        if num(p.get('ltp')) and p.get('timestamp'):
+            at = datetime.fromtimestamp(p['timestamp'], IST).strftime('%Y-%m-%dT%H:%M')
+            if at[:10] >= x['list']:
+                x['now'], x['nowAt'] = num(p['ltp']), at
+
+
+def tracked(since):
+    """Every IPO listed since that day, from InvestorGain's list of listing gains, in the form of the GMP list."""
+    for r in pick(payload(get(IG + '/report/ipo-gmp-performance-tracker/377/')), 'reportTableData'):
+        day = datetime.strptime(r['Listing Dt'], '%d-%b-%y').date().isoformat()
+        if day >= since:
+            yield {'~id': r['~id'], '~Str_Listing': day, '~IPO_Category': r['~IPO_Category'], '~urlrewrite_folder_name': r['~URLRewrite_Folder_Name'],
+                   '~ipo_name': re.sub(r'<.*', '', r['IPO']), 'IPO Size': r['Size'], 'Lot': 0, 'Price (₹)': plain(r['Price']),
+                   'Name': 'L@' + plain(re.sub(r'\(.*', '', r['Listing Price']))}
+
+
 def one(row, seen):
     text = payload(get(IG + row['~urlrewrite_folder_name'].replace('/gmp/', '/ipo/', 1)))
     d = pick(text, 'ipoData')[0]
@@ -229,17 +283,20 @@ def one(row, seen):
     g = next(iter(pick(text, 'gmpData')), None)
     days = pick(text, 'ipoBiddingData')
     lot = whole(row['Lot'])
+    day = lambda k, own: row.get(k) or str(d[own])[:10]
     price = num(d.get('issue_price_upper')) or num(row['Price (₹)'])
     qty = whole(re.split(r'shares', str(d.get('min_order_qty') or ''))[0]) or whole(d.get('minimum_order_quantity')) or lot
-    # Since July 2025 an SME bid is at least two lots.
-    if row['~IPO_Category'] == 'SME' and qty <= lot:
-        qty = lot * 2
+    # Since July 2025 an SME bid is at least two lots, and over 2 lakh rupees. The list of older ones doesn't know the lot.
+    if row['~IPO_Category'] == 'SME' and (qty <= lot if lot else qty * price <= 200000):
+        qty = (lot or qty) * 2
     hni = whole(re.split(r'shares', str(d.get('min_hni_qty') or ''))[0])
     big = whole(re.split(r'shares', str(d.get('min_bhni_qty') or ''))[0])
     sub = None
     if days:
-        b = max(days, key=lambda x: iso(x['bid_date']) or '')
-        sub = {'at': iso(b['bid_date']), 'rows': {}}
+        # A few days after bidding the last day shows only its total, and has no bid_date
+        when = lambda x: iso(x.get('bid_date')) or str(x.get('cor_date_added') or '')[:16]
+        b = max(days, key=when)
+        sub = {'at': when(b), 'rows': {}}
         for key, off, bid, x in (
                 ('qib', 'qib_offered', 'qib_shares_bid_for', 'qib'),
                 ('hni', 'nii_offered', 'nii_shares_bid_for', 'nii'),
@@ -258,8 +315,8 @@ def one(row, seen):
     return {
         'id': int(row['~id']), 'name': plain(row['~ipo_name']),
         'type': 'SME' if row['~IPO_Category'] == 'SME' else 'Mainboard',
-        'open': row['~Srt_Open'], 'close': row['~Srt_Close'],
-        'allot': row['~Srt_BoA_Dt'], 'list': row['~Str_Listing'],
+        'open': day('~Srt_Open', 'issue_open_date'), 'close': day('~Srt_Close', 'issue_close_date'),
+        'allot': day('~Srt_BoA_Dt', 'timetable_boa_dt'), 'list': row['~Str_Listing'],
         'low': num(d.get('issue_price_lower')) or price, 'price': price, 'qty': qty,
         'hni': hni, 'big': big, 'size': round((num(d.get('issue_size_in_amt')) or 0) / 1e7, 2) or num(plain(row['IPO Size'])),
         'gmp': num(g['gmp']) if g and g.get('gmp') not in (None, '') else None,
@@ -267,7 +324,41 @@ def one(row, seen):
         'check': desk(d, text), 'out': str(d.get('boa_finalized')) == '1' or bool(d.get('ipo_allotment_url')),
         'sub': sub, 'share': share, 'reviews': seen.get(str(d.get('cor_id')), []),
         'logo': logo(int(row['~id']), d.get('logo_url')),
+        'symbol': plain(d.get('nse_script_symbol') or d.get('nse_symbol')) or None, 'listed': first(row), 'now': None, 'nowAt': None,
     }
+
+
+def files():
+    """The IPOs of data.json, and those of listed.json with their price and whether the registrar has taken the result down."""
+    def read(name):
+        path = os.path.join(ROOT, name)
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+    data, past = read('data.json') or {'ipos': []}, read('listed.json') or []
+    part = data.get('past', {'now': {}, 'gone': []})
+    for x in past:
+        x['now'], x['nowAt'] = part['now'].get(str(x['id'])) or (None, None)
+        x['gone'] = x['id'] in part.get('gone', [])
+    return {x['id']: x for x in data['ipos']}, {x['id']: x for x in past}
+
+
+def save(out, past, now):
+    gone = [x['id'] for x in past if x.pop('gone', False)]
+    prices = {str(x['id']): [x.pop('now'), x.pop('nowAt')] for x in past}
+    text = '[' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in past) + ']\n'
+    with open(os.path.join(ROOT, 'listed.json'), 'w', encoding='utf-8') as f:
+        f.write(text)
+    text = json.dumps({'at': now.isoformat(timespec='minutes'), 'ipos': out}, ensure_ascii=False, indent=1)
+    part = {'v': hashlib.sha256(json.dumps(past).encode()).hexdigest()[:8], 'now': {k: v for k, v in prices.items() if v[0]}, 'gone': gone}
+    with open(os.path.join(ROOT, 'data.json'), 'w', encoding='utf-8') as f:
+        f.write(text[:-2] + ',\n "past": ' + json.dumps(part, separators=(',', ':')) + '\n}')
+
+
+def fuller(x, before):
+    """Keeps what was read earlier where the page now shows less."""
+    if before and before.get('sub') and len(before['sub']['rows']) > len((x['sub'] or {'rows': ()})['rows']):
+        x['sub'] = before['sub']
 
 
 def main():
@@ -278,11 +369,9 @@ def main():
         sys.exit('The IPO list came back empty, keeping the earlier figures.')
     dated = [r for r in rows if r.get('~Srt_Open') and r.get('~Srt_Close') and r.get('~Str_Listing')]
     live = [r for r in dated if r['~Str_Listing'] >= today]
-    path = os.path.join(ROOT, 'data.json')
-    old = {}
-    if os.path.exists(path):
-        with open(path, encoding='utf-8') as f:
-            old = {x['id']: x for x in json.load(f)['ipos']}
+    since = (now - timedelta(days=KEPT)).date().isoformat()
+    old, kept = files()
+    kept = {k: x for k, x in kept.items() if since <= x['list'] < today}
     try:
         seen = reviews()
     except Exception as e:
@@ -307,7 +396,8 @@ def main():
             if x:
                 if seen is None and before:
                     x['reviews'] = before['reviews']
-                x['gmp2'], x['gmp2At'] = match(x, others or [])
+                fuller(x, before)
+                x['gmp2'], x['gmp2At'], _ = match(x, others or [])
                 # Alphave can't be reached: its last figure still counts for a day
                 if others is None and before and (before.get('gmp2At') or '') > (now - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M'):
                     x['gmp2'], x['gmp2At'] = before['gmp2'], before['gmp2At']
@@ -318,16 +408,39 @@ def main():
                     out.append(before)
     if live and failed > len(live) / 2:
         sys.exit('Most IPOs failed, keeping the earlier figures.')
-    lists = announced({x['check'].split('/')[2] for x in out if x['check'] and x['close'] < today})
+    lists = announced({x['check'].split('/')[2] for x in out + list(kept.values()) if x['check'] and x['close'] < today})
     for x in out:
         settle(x, lists, old.get(x['id']), now)
-    keep = {os.path.basename(x['logo']) for x in out if x['logo']}
+    # Listed before today. Only their price still changes, so each is read once.
+    before = [r for r in dated if r['~Str_Listing'] < today and first(r)]
+    if '--past' in sys.argv:
+        before += [r for r in tracked(since) if r['~Str_Listing'] < today and int(r['~id']) not in {int(b['~id']) for b in before}]
+    for x in old.values():
+        if x.get('listed') and since <= x['list'] < today:
+            kept.setdefault(x['id'], x)  # listed yesterday
+    new = [r for r in before if int(r['~id']) not in kept]
+    with ThreadPoolExecutor(3) as pool:
+        for r, x in zip(new, pool.map(work, new)):
+            if x and x['listed']:
+                x['gmp2'], x['gmp2At'], _ = match(x, others or [])
+                was = old.get(x['id'])
+                if x['gmp2'] is None and was:
+                    x['gmp2'], x['gmp2At'] = was.get('gmp2'), was.get('gmp2At')
+                fuller(x, was)
+                settle(x, {}, was, now)
+                kept[x['id']] = x
+    past = sorted(kept.values(), key=lambda x: (x['list'], x['id']), reverse=True)
+    taken(past, lists)
+    for x in out:
+        x['now'], x['nowAt'] = (old.get(x['id'], {}).get(k) for k in ('now', 'nowAt'))
+    current(past + [x for x in out if x['listed']], others or [], now)
+    keep = {os.path.basename(x['logo']) for x in out + past if x['logo']}
     for f in os.listdir(os.path.join(ROOT, 'logos')):
         if f not in keep and not f.startswith('.'):
             os.remove(os.path.join(ROOT, 'logos', f))
-    with open(path, 'w', encoding='utf-8') as f:
-        json.dump({'at': now.isoformat(timespec='minutes'), 'ipos': out}, f, ensure_ascii=False, indent=1)
-    print(len(out), 'IPOs,', failed, 'failed,', sum(x.get('gmp2') is not None for x in out), 'with a second GMP')
+    print(len(out), 'IPOs,', failed, 'failed,', sum(x.get('gmp2') is not None for x in out), 'with a second GMP,',
+          len(past), 'listed,', sum(x['now'] is not None for x in past), 'with a price')
+    save(out, past, now)
 
 
 if __name__ == '__main__':

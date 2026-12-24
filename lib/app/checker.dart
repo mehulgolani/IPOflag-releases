@@ -16,30 +16,30 @@ class Checker extends ChangeNotifier {
   /// The PAN that is being asked about.
   String? now;
 
-  /// The registrar's list doesn't have this IPO yet.
+  /// The registrar's list doesn't have this IPO: not yet, or not any more.
   bool missing = false;
-
-  /// Clear answers don't change any more, so they are kept until the app is closed.
-  final _known = <(int, String), Answer>{};
   int _job = 0;
 
   bool get reads => !app.phone.browser && readable.contains(Uri.parse(ipo!.facts.check!).host);
 
-  void open(Ipo x) {
+  /// Clear answers don't change any more, so they are kept on the phone.
+  Map<String, Answer> _known() => {
+        for (final p in app.people)
+          if (app.result(ipo!.id, p.pan) case final n?) p.pan: (word: n > 0 ? 'yes' : 'no', shares: n),
+      };
+
+  void open(Ipo x) => _open(x, known: true);
+
+  /// Asks about everyone again. What is known stays until there is a new answer.
+  void again() => _open(ipo!, known: false);
+
+  void _open(Ipo x, {required bool known}) {
     stop();
     ipo = x;
     missing = false;
-    got
-      ..clear()
-      ..addAll({for (final p in app.people) p.pan: ?_known[(x.id, p.pan)]});
-    if (reads) _run();
-  }
-
-  void again() {
-    for (final p in app.people) {
-      _known.remove((ipo!.id, p.pan));
-    }
-    open(ipo!);
+    got.clear();
+    if (known) got.addAll(_known());
+    if (reads && !x.facts.gone) _run();
   }
 
   Future<void> _run() async {
@@ -52,11 +52,12 @@ class Checker extends ChangeNotifier {
       final a = await desk.ask(Uri.parse(x.facts.check!), x.name, p.pan);
       if (job != _job) return;
       if (a.word == 'missing') {
+        got.addAll(_known());
         missing = true;
         now = null;
       } else {
         got[p.pan] = a;
-        if (a.word == 'yes' || a.word == 'no') _known[(x.id, p.pan)] = a;
+        if (a.word == 'yes' || a.word == 'no') app.keepResult(x.id, p.pan, a.shares);
       }
     }
     notifyListeners();

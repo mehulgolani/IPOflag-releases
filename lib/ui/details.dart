@@ -94,16 +94,17 @@ class _DetailsPageState extends State<DetailsPage> {
   Widget build(BuildContext context) {
     final l = Look.of(context), x = AppScope.of(context).ipo(widget.id);
     if (x == null) return const CardPage(top: TopBar('IPO details'), children: [Small('This IPO is no longer listed.')]);
-    final f = x.facts, closed = x.phase == Phase.closed;
+    final f = x.facts;
     return CardPage(
       top: TopBar(
         'IPO details',
         end: SignButton(Sign.share, label: 'Share this IPO', color: l.onTop, onTap: () => share(context, '${x.name} IPO\n$site#/ipo/${x.id}', about: '${x.name} IPO')),
       ),
-      foot: closed ? null : x.phase == Phase.open ? Row(children: [Expanded(child: Applied(x)), const SizedBox(width: 8), Bell(x)]) : Row(children: [Expanded(child: Bell(x, wide: true))]),
+      foot: x.over ? null : x.phase == Phase.open ? Row(children: [Expanded(child: Applied(x)), const SizedBox(width: 8), Bell(x)]) : Row(children: [Expanded(child: Bell(x, wide: true))]),
       children: [
         _top(x),
-        if (closed) _allotment(x),
+        if (f.listed != null) ...[_price(x), _profit(x), if (x.gmp != null) _guess(x)],
+        if (x.over) _allotment(x),
         _dates(x),
         _subscription(x),
         _applications(x),
@@ -127,7 +128,7 @@ class _DetailsPageState extends State<DetailsPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Semantics(header: true, child: Text(x.name, style: txt(18, 24, w: 500, color: l.ink))),
               const SizedBox(height: 3),
-              Text(x.about, style: txt(12, 18, color: l.dim)),
+              if (x.debut) Status(x) else Text(x.about, style: txt(12, 18, color: l.dim)),
             ]),
           ),
           const SizedBox(width: 12),
@@ -135,20 +136,99 @@ class _DetailsPageState extends State<DetailsPage> {
         ]),
         const SizedBox(height: 18),
         Grid([
-          Kv('You pay', rs(x.pay)),
+          Kv(x.phase == Phase.listed ? 'It cost' : 'You pay', rs(x.pay)),
           Kv('Minimum', '${inr(f.qty)} shares'),
           Kv('Retail chance', x.chance),
           Kv('Price', x.band),
           Kv('Issue size', x.size),
-          Kv('May list near', x.nearly),
+          Kv(x.phase == Phase.listed ? 'GMP said' : 'May list near', x.nearly),
         ]),
-        if (Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
+        if (x.phase != Phase.listed && Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
       ]),
     );
   }
 
+  /// From the price of the IPO to the one now.
+  Widget _price(Ipo x) {
+    final l = Look.of(context), f = x.facts, first = f.listed!, now = f.now, last = now ?? first;
+    Widget step(String name, num? v, {bool start = false}) => Expanded(
+          child: MergeSemantics(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: txt(12, 16, color: l.dim)),
+              const SizedBox(height: 3),
+              Text(v == null ? 'Not yet' : rs(v), style: txt(14, 18, w: 500, color: l.ink)),
+              if (v != null && !start) Text(percent(x.gain(v)), style: txt(12, 18, w: 500, color: l.change(x.gain(v)))),
+            ]),
+          ),
+        );
+    return Panel(title: now == null ? 'Listing price' : 'Price now', side: now == null ? null : 'At ${stamp(f.nowAt!)}', children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Text.rich(TextSpan(text: rs(last), style: txt(32, 36, w: 500, color: l.ink), children: [
+          TextSpan(text: '  ${percent(x.gain(last))}', style: txt(16, 22, w: 500, color: l.change(x.gain(last)))),
+        ])),
+      ),
+      const SizedBox(height: 20),
+      CustomPaint(
+        size: const Size(double.infinity, 11),
+        painter: _Steps([(done: true, on: false, go: true), (done: true, on: false, go: now != null), (done: false, on: now != null, go: false)], l.mark, l.track),
+      ),
+      const SizedBox(height: 8),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [step('IPO price', f.price, start: true), step('Listing', first), step('Now', now)]),
+      Small(
+        now != null
+            ? 'The last trade, at most about 15 minutes old while the market is open. Not for trading.'
+            : x.debut
+                ? 'The current price comes from the next trading day on.'
+                : 'There is no current price for this share right now.',
+        top: 16,
+      ),
+    ]);
+  }
+
+  Widget _row(String name, String value, {Color? color, bool first = false}) {
+    final l = Look.of(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      decoration: first ? null : BoxDecoration(border: Border(top: BorderSide(color: l.line))),
+      child: MergeSemantics(
+        child: Row(children: [
+          Expanded(child: Text(name, style: txt(14, 20, color: l.mid))),
+          const SizedBox(width: 12),
+          Text(value, style: txt(14, 20, w: 500, color: color ?? l.ink)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _profit(Ipo x) {
+    final l = Look.of(context), f = x.facts, first = x.made(f.listed!), now = f.now == null ? null : x.made(f.now!);
+    return Panel(title: x.sme ? 'If you got the shares' : 'If you got 1 lot', side: '${inr(f.qty)} shares, ${rs(x.pay)}', padding: const EdgeInsets.fromLTRB(24, 20, 24, 10), children: [
+      const SizedBox(height: 8),
+      _row(first < 0 ? 'Loss at listing' : 'Profit at listing', rs(first.abs()), color: l.change(first), first: true),
+      if (now != null) _row(now < 0 ? 'Loss now' : 'Profit now', rs(now.abs()), color: l.change(now)),
+    ]);
+  }
+
+  /// How far the last GMP was from the real listing.
+  Widget _guess(Ipo x) {
+    final l = Look.of(context), real = x.gain(x.facts.listed!), off = x.off;
+    return Panel(title: 'Was the GMP right?', padding: const EdgeInsets.fromLTRB(24, 20, 24, 20), children: [
+      const SizedBox(height: 8),
+      _row('Last GMP', percent(x.raw), first: true),
+      _row('Real listing', percent(real), color: l.change(real)),
+      Small(off.abs() <= 5 ? 'Yes, within 5%.' : 'No, it listed ${off.abs().toStringAsFixed(0)}% ${off > 0 ? 'higher' : 'lower'} than the GMP said.', top: 6),
+    ]);
+  }
+
   Widget _allotment(Ipo x) {
     final f = x.facts, t = today();
+    if (x.phase == Phase.listed) {
+      return Panel(title: 'Allotment', children: [
+        Small(f.gone ? 'The registrar has taken this result off its page. Results you checked before are still here.' : 'Registrars take a result off their page some time after the listing.', top: 10),
+        if (f.check != null) ...[const SizedBox(height: 16), Pill(f.gone ? 'See saved results' : 'Check allotment', good: !f.gone, onTap: () => openCheck(context, x))],
+      ]);
+    }
     final (head, text) = !x.due
         ? ('Expected ${day(f.allot)}', 'The button to check your result appears here that day.')
         : f.out
@@ -170,9 +250,9 @@ class _DetailsPageState extends State<DetailsPage> {
     final all = stages([(f.open, f.open), (f.open, f.close), (f.allot, f.allot), (f.list, f.list)]);
     final names = [
       (f.open.compareTo(t) > 0 ? 'Opens' : 'Opened', f.open),
-      (x.phase == Phase.closed ? 'Closed' : 'Closes', f.close),
+      (x.over ? 'Closed' : 'Closes', f.close),
       ('Allotment', f.allot),
-      ('Listing', f.list),
+      (x.phase == Phase.listed ? 'Listed' : 'Listing', f.list),
     ];
     return Panel(title: 'Key dates', children: [
       const SizedBox(height: 18),
@@ -181,7 +261,7 @@ class _DetailsPageState extends State<DetailsPage> {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final (name, d) in names) Expanded(child: Kv(name, day(d), size: 13)),
       ]),
-      const Small('Allotment and listing dates can still change.', top: 16),
+      if (x.phase != Phase.listed) const Small('Allotment and listing dates can still change.', top: 16),
     ]);
   }
 
@@ -191,7 +271,7 @@ class _DetailsPageState extends State<DetailsPage> {
     final f = x.facts, total = f.bids['total'];
     String part(num v) => (_money ? v * f.price / 1e7 : v / 1e5).toStringAsFixed(2);
     return Panel(
-      title: x.phase == Phase.closed ? 'Final subscription' : 'Live subscription',
+      title: x.over ? 'Final subscription' : 'Live subscription',
       side: f.subAt == null ? null : 'Updated ${stamp(f.subAt!)}',
       children: f.subAt == null
           ? const [Small('Starts when bidding opens.', top: 10)]
@@ -203,6 +283,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 for (final (k, name) in _investors)
                   if (f.bids[k] case final b?) (cells: [name, part(b.offered), part(b.asked), '${b.times.toStringAsFixed(2)}x'], part: k == 'big' || k == 'small'),
               ]),
+              if (f.bids.length == 1 && x.over) const Small('For this older IPO only the total is still published.', top: 10),
               Small(_money ? 'Value at ${rs(f.price)} a share.' : 'Shares in lakh.', top: 10),
             ],
     );

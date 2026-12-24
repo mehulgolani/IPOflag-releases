@@ -24,12 +24,15 @@ class ListTab extends StatefulWidget {
 
 class _ListTabState extends State<ListTab> {
   /// Null shows all of them.
-  static const tabs = [null, Phase.open, Phase.upcoming, Phase.closed];
+  static const tabs = [null, ...Phase.values];
   final _pages = PageController(initialPage: 1);
 
   /// Cards the person opened or closed themselves, and sections where all are open.
   final _open = <int, bool>{};
   final _all = <Phase>{};
+
+  /// The month of listings that is shown. Null is the newest.
+  String? _month;
 
   bool _on(Ipo x) => _open[x.id] ?? _all.contains(x.phase);
 
@@ -70,10 +73,13 @@ class _ListTabState extends State<ListTab> {
 
   Widget _page(Phase? tab, AppState app, List<Ipo> ipos, Map<Phase, List<Ipo>> parts, double side) {
     final l = Look.of(context), wide = MediaQuery.sizeOf(context).width, n = ((wide.clamp(0, 1160) - 20) / 350).floor().clamp(1, 3);
+    final all = months(parts[Phase.listed]!), month = all.contains(_month) ? _month! : all.firstOrNull;
+    final shown = {...parts, Phase.listed: [for (final x in parts[Phase.listed]!) if (x.facts.list.startsWith(month!)) x]};
     final children = [
       const SizedBox(height: 16),
-      for (final (i, MapEntry(key: phase, value: list)) in parts.entries.where((e) => e.value.isNotEmpty && (tab == null || tab == e.key)).indexed) ...[
+      for (final (i, MapEntry(key: phase, value: list)) in shown.entries.where((e) => e.value.isNotEmpty && (tab == null || tab == e.key)).indexed) ...[
         if (tab == null) Padding(padding: EdgeInsets.fromLTRB(side, i > 0 ? 12 : 0, side, 6), child: _heading(phase, list)),
+        if (phase == Phase.listed) Padding(padding: EdgeInsets.fromLTRB(side, tab == null ? 4 : 0, side, 14), child: _Months(all, month!, list, (m) => setState(() => _month = m))),
         for (var at = 0; at < list.length; at += n)
           Padding(
             padding: EdgeInsets.fromLTRB(side, at > 0 ? 12 : 0, side, 0),
@@ -143,6 +149,34 @@ class _ListTabState extends State<ListTab> {
           child: Text(every ? 'Hide details' : 'Show details', style: txt(14, 20, w: 500, color: l.mid)),
         ),
       ),
+    ]);
+  }
+}
+
+/// The months of the last half year, and how the listings of the chosen one went.
+class _Months extends StatelessWidget {
+  const _Months(this.all, this.chosen, this.listed, this.onPick);
+  final List<String> all;
+  final String chosen;
+  final List<Ipo> listed;
+  final ValueChanged<String> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), n = went(listed), large = MediaQuery.textScalerOf(context).scale(10) > 12;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (all.length > 1) ...[
+        Choice({for (final m in all) m: large ? month('$m-01').substring(0, 1) : month('$m-01')}, chosen, onPick, back: l.green ? l.card : l.line, says: (m) => monthOf('$m-01')),
+        const SizedBox(height: 10),
+      ],
+      Text.rich(TextSpan(style: txt(12, 18, color: l.dim), children: [
+        TextSpan(text: '${n.up} of ${n.all}', style: txt(12, 18, w: 500, color: l.ink)),
+        const TextSpan(text: ' listed above the IPO price. '),
+        if (n.said > 0) ...[
+          const TextSpan(text: 'GMP was right within 5% for '),
+          TextSpan(text: '${n.right} of ${n.said}', style: txt(12, 18, w: 500, color: l.ink)),
+          const TextSpan(text: '.'),
+        ],
+      ])),
     ]);
   }
 }
@@ -255,26 +289,26 @@ class _Tabs extends StatelessWidget {
         ]);
 
     return LayoutBuilder(builder: (context, box) {
-      const least = 14.0;
-      final room = box.maxWidth.clamp(0, 520).toDouble();
+      const least = 12.0;
+      final room = box.maxWidth.clamp(0, 560).toDouble(), end = all.length - 1;
       var width = [for (final p in all) (TextPainter(text: words(p, 1), textDirection: TextDirection.ltr, textScaler: scale, maxLines: 1)..layout()).width.ceilToDouble() + 1];
-      final sum = width.fold(0.0, (a, b) => a + b), most = room - least * 3;
+      final sum = width.fold(0.0, (a, b) => a + b), most = room - least * end;
       if (sum > most) width = [for (final w in width) w * most / sum];
-      final gap = (room - width.fold(0.0, (a, b) => a + b)) / 3, left = [0.0];
-      for (final w in width.take(3)) {
+      final gap = (room - width.fold(0.0, (a, b) => a + b)) / end, left = [0.0];
+      for (final w in width.take(end)) {
         left.add(left.last + w + gap);
       }
       return AnimatedBuilder(
         animation: pages,
         builder: (context, _) {
-          final at = (pages.hasClients && pages.position.hasContentDimensions ? pages.page ?? 1.0 : 1.0).clamp(0.0, 3.0), now = at.round(), a = at.floor(), b = at.ceil(), part = at - a;
+          final at = (pages.hasClients && pages.position.hasContentDimensions ? pages.page ?? 1.0 : 1.0).clamp(0.0, end.toDouble()), now = at.round(), a = at.floor(), b = at.ceil(), part = at - a;
           final from = left[a] + (left[b] - left[a]) * Curves.easeInSine.transform(part);
           final to = left[a] + width[a] + (left[b] + width[b] - left[a] - width[a]) * Curves.easeOutSine.transform(part);
           return Stack(children: [
             for (final (i, p) in all.indexed)
               Positioned(
                 left: left[i] - (i == 0 ? 0 : gap / 2),
-                width: width[i] + (i == 0 || i == 3 ? gap / 2 : gap),
+                width: width[i] + (i == 0 || i == end ? gap / 2 : gap),
                 top: 0,
                 bottom: 0,
                 child: Semantics(
@@ -284,7 +318,7 @@ class _Tabs extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onTab(i),
                     child: Padding(
-                      padding: EdgeInsets.only(left: i == 0 ? 0 : gap / 2, right: i == 3 ? 0 : gap / 2),
+                      padding: EdgeInsets.only(left: i == 0 ? 0 : gap / 2, right: i == end ? 0 : gap / 2),
                       child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(words(p, (1 - (at - i).abs()).clamp(0.0, 1.0)), maxLines: 1))),
                     ),
                   ),

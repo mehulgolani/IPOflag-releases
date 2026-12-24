@@ -102,6 +102,9 @@ class Look {
         Level.ignore => dark ? 0xFFFF8F85 : 0xFFD42A20,
       });
 
+  /// What went up is green and what went down is red, in the same tones as the best and the worst rating.
+  Color change(num v) => v == 0 ? mid : tone(v > 0 ? Level.must : Level.ignore);
+
   /// The colour of a rating as a bar, brighter than its text: thin things look darker than they are.
   Color bar(Level v) => dark
       ? tone(v)

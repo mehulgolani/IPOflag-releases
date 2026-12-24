@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ipoflag/core/ipo.dart';
 import 'package:ipoflag/ui/parts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,6 +70,38 @@ void main() {
         await tap(t, find.text('Show details').first);
         await roll(t);
       });
+      testWidgets('listed IPOs, the search and the clock fit $phone', (t) async {
+        final h = half(), gone = (h.data['past']['gone'] as List).first as int;
+        final all = await start(t, size: size, bars: bars, text: text, at: '2026-12-24T05:45:00Z', data: h.data, listed: h.listed, saved: {'pans': people, 'results': {'$gone': {'ABCDE1234F': 1135, 'FGHIJ5678K': 0}}});
+        await t.tap(find.textContaining('Listed ').first);
+        await settle(t);
+        await t.tap(find.text('Carlsberg India').last);
+        await settle(t);
+        await roll(t);
+        for (final name in ['Carlsberg India', 'Harit Industries', 'Atomberg Technologies', 'NSE', 'Clay Craft', 'Cube Highways Trust InvIT']) {
+          all.phone.onGo!('#/ipo/${all.app.all.firstWhere((x) => x.name == name).id}');
+          await settle(t);
+          expect(find.byType(Bell).hitTestable(), findsNothing);
+          await roll(t);
+          await back(t);
+        }
+        await t.tap(find.text('Allotment').last);
+        await settle(t);
+        await tap(t, find.text('Search past IPOs'));
+        await roll(t);
+        await t.enterText(find.byType(TextField), all.app.ipo(gone)!.name);
+        await settle(t);
+        await tap(t, find.text('Result').last);
+        inView(t, find.text('Close'), bars);
+        await tap(t, find.text('Close'));
+        await back(t);
+        await t.tap(find.text('Settings').last);
+        await settle(t);
+        await tap(t, find.text('Reminder time'));
+        inView(t, find.text('Set'), bars);
+        await tap(t, find.text('Cancel'));
+        expect(all.app.remindAt, '10:00');
+      });
       testWidgets('the other screens fit $phone', (t) async {
         final all = await start(t, size: size, bars: bars, text: text, saved: {'pans': [...people, {'name': 'A very long name that somebody typed in', 'pan': 'PQRST3456U'}]});
         for (final id in [for (final x in all.app.all) x.id].take(21)) {
@@ -78,7 +109,7 @@ void main() {
           await settle(t);
           // The bar with the buttons lies on the bottom edge, without a gap below it, also when the page is short.
           final bar = find.ancestor(of: find.byType(Bell), matching: find.byType(SafeArea));
-          expect(bar, all.app.ipo(id)!.phase == Phase.closed ? findsNothing : findsWidgets);
+          expect(bar, all.app.ipo(id)!.over ? findsNothing : findsWidgets);
           if (bar.evaluate().isNotEmpty) expect(t.getRect(bar.first).bottom, size.height);
           await roll(t);
           await back(t);

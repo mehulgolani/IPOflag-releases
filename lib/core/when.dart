@@ -48,6 +48,9 @@ String hour(String t) {
   return '${h % 12 == 0 ? 12 : h % 12}:${t.substring(14, 16)} ${h < 12 ? 'am' : 'pm'}';
 }
 
+/// 10 am or 8:30 am, from 10:00 or 08:30
+String oclock(String hm) => hour('2026-01-01T$hm').replaceFirst(':00 ', ' ');
+
 /// The time, with the day in front when that was not today.
 String stamp(String t) => '${t.startsWith(today()) ? '' : '${day(t.substring(0, 10))}, '}${hour(t)}';
 

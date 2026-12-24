@@ -151,7 +151,7 @@ class Bell extends StatelessWidget {
       HapticFeedback.selectionClick();
       app.toggleBell(ipo.id);
       if (app.bell(ipo.id)) app.phone.mayRemind();
-      say(context, app.bell(ipo.id) ? 'Reminder on, at about 10 am: ${remindDays(ipo, bids: !ipo.done)}.' : 'Reminder off.${ipo.good ? ' Must apply and Can apply IPOs still remind you by themselves.' : ''}');
+      say(context, app.bell(ipo.id) ? 'Reminder on, at ${oclock(app.remindAt)}: ${remindDays(ipo, app.remindAt, bids: !ipo.done)}.' : 'Reminder off.${ipo.good ? ' Must apply and Can apply IPOs still remind you by themselves.' : ''}');
     }
 
     if (wide) return Pill(on ? 'Reminder on, tap to turn off' : label, on: on, high: high, onTap: tap);
@@ -216,9 +216,9 @@ void say(BuildContext context, String text) {
 }
 
 /// The coming days on which the phone reminds about this IPO, like "closing 24 Dec, allotment 28 Dec". The reminder comes at
-/// 10 am, so today only counts before that.
-String remindDays(Ipo x, {required bool bids}) {
-  final f = x.facts, t = today(), from = india().hour >= 10 ? plus(t, 1) : t;
+/// that time, so today only counts before that.
+String remindDays(Ipo x, String at, {required bool bids}) {
+  final f = x.facts, t = today(), from = india().toIso8601String().substring(11, 16).compareTo(at) >= 0 ? plus(t, 1) : t;
   return [
     if (bids) ('opening', f.open),
     if (bids) ('closing', f.close),
@@ -239,7 +239,7 @@ class Applied extends StatelessWidget {
         on: ipo.done ? true : null,
         high: high,
         onTap: () {
-          final app = AppScope.of(context, listen: false), days = remindDays(ipo, bids: false);
+          final app = AppScope.of(context, listen: false), days = remindDays(ipo, app.remindAt, bids: false);
           HapticFeedback.selectionClick();
           app.toggleApplied(ipo.id);
           say(
@@ -250,7 +250,7 @@ class Applied extends StatelessWidget {
                 ? 'Marked as applied.${days.isEmpty ? '' : ' Next: $days.'}'
                 : !app.reminds
                     ? 'Marked as applied. Turn on Daily reminder in Settings to hear about allotment and listing.'
-                    : 'Marked as applied. You’ll get a reminder at about 10 am: $days.',
+                    : 'Marked as applied. You’ll get a reminder at ${oclock(app.remindAt)}: $days.',
           );
         },
       );
@@ -326,31 +326,42 @@ class Tile extends StatelessWidget {
   final bool big;
   @override
   Widget build(BuildContext context) {
-    final c = Look.of(context).tone(ipo.level), more = big ? 1.0 : 0.0;
-    final word = txt(12 + more, 20, color: c), figure = txt(14 + more, 20, w: 500, color: c);
+    final l = Look.of(context), more = big ? 1.0 : 0.0, f = ipo.facts;
     final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
     // As wide as most amounts, so that it starts at the same place on every card.
     final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
-    return MergeSemantics(
-      child: IntrinsicHeight(
-        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level)),
-          SizedBox(width: tight ? 8 : 10),
-          Table(
-              defaultColumnWidth: const IntrinsicColumnWidth(),
-              defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                TableRow(children: [
-                  Text('GMP', semanticsLabel: '${ipo.level.word}, GMP', style: word),
-                  gap,
-                  Text(ipo.pct, style: figure),
-                ]),
-                if (ipo.gmp != null) TableRow(children: [Text('Profit', style: word), gap, ConstrainedBox(constraints: least, child: Text(rs(ipo.earn), style: figure))]),
-              ],
-            ),
+    TableRow row(String name, String value, Color word, Color figure, {String? says}) => TableRow(children: [
+          Text(name, semanticsLabel: says, style: txt(12 + more, 20, color: word)),
+          gap,
+          ConstrainedBox(constraints: least, child: Text(value, style: txt(14 + more, 20, w: 500, color: figure))),
+        ]);
+    Widget table(List<TableRow> rows) => Table(
+          defaultColumnWidth: const IntrinsicColumnWidth(),
+          defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: rows,
+        );
+    if (f.listed case final first?) {
+      final now = f.now;
+      return MergeSemantics(
+        child: table([
+          row('Listing', percent(ipo.gain(first)), l.dim, l.change(ipo.gain(first))),
+          row('Now', now == null ? '–' : percent(ipo.gain(now)), l.dim, now == null ? l.dim : l.change(ipo.gain(now))),
         ]),
-      ),
+      );
+    }
+    final c = l.tone(ipo.level), high = MediaQuery.textScalerOf(context).scale(20), qib = ipo.times('qib');
+    return MergeSemantics(
+      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // The bar belongs to the GMP, so it ends above the QIB.
+        Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level, high: high * (ipo.gmp == null ? 1 : 2) - 6)),
+        SizedBox(width: tight ? 8 : 10),
+        table([
+          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP'),
+          if (ipo.gmp != null) row('Profit', rs(ipo.earn), c, c),
+          if (qib != null) row('QIB', qib, l.dim, l.ink, says: 'QIB subscription'),
+        ]),
+      ]),
     );
   }
 }
@@ -443,11 +454,14 @@ class Differ extends StatelessWidget {
 
 /// Two or more choices side by side, one of them chosen.
 class Choice<T> extends StatelessWidget {
-  const Choice(this.all, this.chosen, this.onChoose, {super.key, this.back});
+  const Choice(this.all, this.chosen, this.onChoose, {super.key, this.back, this.says});
   final Map<T, String> all;
   final T chosen;
   final ValueChanged<T> onChoose;
   final Color? back;
+
+  /// The whole word for people who listen to the screen, where only a part of it fits.
+  final String Function(T)? says;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
@@ -471,7 +485,7 @@ class Choice<T> extends StatelessWidget {
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
-                    child: Text(value, style: txt(14, 20, w: 500, color: key == chosen ? l.onChosen : l.mid)),
+                    child: Text(value, maxLines: 1, softWrap: false, semanticsLabel: says?.call(key), style: txt(14, 20, w: 500, color: key == chosen ? l.onChosen : l.mid)),
                   ),
                 ),
               ),
