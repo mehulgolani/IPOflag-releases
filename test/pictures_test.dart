@@ -36,9 +36,9 @@ void main() {
   }
 
   shot('list', (t) => start(t));
-  shot('all', (t) async {
+  shot('closed', (t) async {
     await start(t);
-    await tab(t, 'All');
+    await t.tap(find.text('Closed').first);
   });
   shot('more', (t) async {
     await start(t);

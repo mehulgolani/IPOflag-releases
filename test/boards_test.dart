@@ -68,7 +68,6 @@ void main() {
     board('Open', (t, all) async {});
     board('Upcoming', (t, all) => part(t, 'Upcoming'));
     board('Closed', (t, all) => part(t, 'Closed'));
-    board('All', (t, all) => part(t, 'All'));
     board('Older', (t, all) async {
       await part(t, 'Closed');
       for (var i = 0; i < 40 && find.text('Sillverton Industries').hitTestable().evaluate().isEmpty; i++) {

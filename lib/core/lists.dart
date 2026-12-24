@@ -66,16 +66,21 @@ List<Ipo> _part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all, swit
         },
     });
 
-/// Where a new month of listings begins in the closed ones, while they are sorted by date: the first IPO of it, and its name.
-Map<int, String> months(List<Ipo> closed, Order order) {
-  final names = <int, String>{};
-  if (order != Order.rating && order != Order.closing) return names;
-  var last = today().substring(0, 7);
+/// The headings among the closed ones: the first IPO under each, and its words. What waits for its allotment or listing stands by
+/// itself, since that is what the number at the section counts. The listed ones are told apart by month while they are sorted by date.
+Map<int, String> headings(List<Ipo> closed, Order order) {
+  final names = <int, String>{}, dated = order == Order.rating || order == Order.closing;
+  var last = '';
   for (final x in closed) {
-    if (x.phase != Phase.listed || x.debut) continue;
-    final m = x.facts.list.substring(0, 7);
-    if (m != last) names[x.id] = monthOf(x.facts.list);
-    last = m;
+    final name = x.phase == Phase.closed
+        ? 'Waiting to list'
+        : x.debut
+            ? 'Listed today'
+            : dated
+                ? monthOf(x.facts.list)
+                : 'Already listed';
+    if (name != last) names[x.id] = name;
+    last = name;
   }
   return names;
 }

@@ -98,10 +98,15 @@ void main() {
       for (var i = 1; i < old.length; i++) {
         expect(old[i].facts.list.compareTo(old[i - 1].facts.list), lessThanOrEqualTo(0));
       }
-      final names = months(closed, Order.rating);
-      expect(names.values, ['November 2026', 'October 2026', 'September 2026', 'August 2026', 'July 2026', 'June 2026']);
-      expect(closed.firstWhere((x) => names.containsKey(x.id)).facts.list, startsWith('2026-11'));
-      expect(months(closed, Order.profit), isEmpty);
+      final names = headings(closed, Order.rating);
+      expect(names.values, ['Listed today', 'Waiting to list', 'December 2026', 'November 2026', 'October 2026', 'September 2026', 'August 2026', 'July 2026', 'June 2026']);
+      String under(String name) => names.entries.firstWhere((e) => e.value == name).key.toString();
+      Ipo first(String name) => closed.firstWhere((x) => '${x.id}' == under(name));
+      expect(first('November 2026').facts.list, startsWith('2026-11'));
+      expect(first('Waiting to list').phase, Phase.closed);
+      for (final order in [Order.gmp, Order.profit, Order.chance]) {
+        expect(headings(part(all, Phase.closed, order), order).values, ['Listed today', 'Waiting to list', 'Already listed']);
+      }
       expect([percent(0), percent(.04), percent(5), percent(-7.216)], ['0%', '0%', '+5%', '−7.2%']);
       // 5% below a GMP of 0 is still within 5%
       expect(Ipo(Facts.of({'id': 1, 'name': 'A', 'type': 'SME', 'price': 120, 'qty': 2400, 'gmp': 0, 'listed': 114, 'open': '2026-12-17', 'close': '2026-12-21', 'allot': '2026-12-22', 'list': '2026-12-24'})).off, -5);
@@ -200,11 +205,44 @@ void main() {
     expect(all.app.all.where((x) => x.next == 'Closed today').length, n);
   });
 
-  testWidgets('the first screen has no numbers in its sections, no QIB on closed cards and no credit', (t) async {
-    final all = await begin(t);
-    for (final s in ['All', 'Open', 'Upcoming', 'Closed']) {
-      expect(find.text(s), findsWidgets, reason: s);
+  testWidgets('the numbers follow the filter and the clock', (t) async {
+    final all = await begin(t, at: '2026-12-24T11:29:30Z');
+    int count(String s) => int.parse(t.widget<Text>(find.descendant(of: find.byKey(Key('count-$s')), matching: find.byType(Text))).data!);
+    final open = count('Open'), closed = count('Closed'), last = all.app.all.where((x) => x.last).length;
+    all.app.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await settle(t);
+    clock = () => DateTime.parse('2026-12-24T11:30:30Z');
+    await t.pump(const Duration(minutes: 1));
+    await settle(t);
+    expect([count('Open'), count('Closed')], [open - last, closed + last]);
+    await t.tap(find.bySemanticsLabel(RegExp('filter', caseSensitive: false)).first);
+    await settle(t);
+    await t.tap(find.text('SME').last);
+    await settle(t);
+    await t.tap(find.text('Done'));
+    await settle(t);
+    expect(count('Closed'), all.app.all.where((x) => x.phase == Phase.closed && x.facts.type == 'Mainboard').length);
+    expect(count('Closed'), lessThan(closed + last));
+    await t.tap(find.text('Closed').first);
+    await settle(t);
+    expect(find.text('Listed today'), findsWidgets);
+    for (var i = 0; i < 10 && find.text('Waiting to list').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(PageView), const Offset(0, -300));
+      await settle(t);
     }
+    expect(find.text('Waiting to list'), findsOne);
+  });
+
+  testWidgets('the first screen has a number at each section, no QIB on closed cards and no credit', (t) async {
+    final all = await begin(t);
+    // Closed counts what is still to be listed, not the listed ones of six months below them
+    for (final phase in [Phase.open, Phase.upcoming, Phase.closed]) {
+      final n = all.app.ipos.where((x) => x.phase == phase).length;
+      expect(n, greaterThan(0));
+      expect(find.descendant(of: find.byKey(Key('count-${phase.word}')), matching: find.text('$n')), findsOne, reason: phase.word);
+      expect(find.bySemanticsLabel('${phase.word}, $n${phase == Phase.closed ? ' waiting to list' : ''}'), findsOne);
+    }
+    expect(find.text('All'), findsNothing);
     expect(find.text('Listed'), findsNothing);
     expect(find.text('QIB'), findsNothing);
     expect(find.byType(Credit), findsNothing);

@@ -66,10 +66,18 @@ void main() {
         await back(t);
         await t.drag(find.byType(PageView), const Offset(0, 9000));
         await settle(t);
-        await t.tap(find.text('All'));
-        await settle(t);
-        await tap(t, find.text('Show details').first);
-        await roll(t);
+        for (final tab in ['Upcoming', 'Closed', 'Open']) {
+          await tap(t, find.text(tab).first);
+          // On its figures: the middle of a card can be under the bar at the bottom
+          await Scrollable.ensureVisible(t.element(find.byType(Tile).first), alignment: .5);
+          await t.pump();
+          await t.tapAt(t.getCenter(find.byType(Tile).first));
+          await settle(t);
+          expect(find.text('Full details'), findsOne, reason: tab);
+          await roll(t);
+          await t.drag(find.byType(PageView), const Offset(0, 9000));
+          await settle(t);
+        }
       });
       testWidgets('listed IPOs, the search and the clock fit $phone', (t) async {
         final h = half(), gone = (h.data['past']['gone'] as List).first as int;

@@ -65,6 +65,12 @@ class Look {
   Color get onChosen => green ? onOwn : ink;
   Color get mark => green ? own : mid;
 
+  /// The number at a section of the header, and the one at the chosen section: the bed and the figure.
+  Color get countOff => green ? Colors.white.withValues(alpha: .14) : soft;
+  Color get onCountOff => green ? Colors.white : mid;
+  Color get countOn => under;
+  Color get onCountOn => green && !dark ? own : onOwn;
+
   /// Below a header that is as white as the cards.
   Border? get topLine => green ? null : Border(bottom: BorderSide(color: line));
 

@@ -130,9 +130,9 @@ void main() {
       await hand.moveBy(const Offset(-100, 0));
       await hand.up();
       await settle(t);
-      final next = t.getRect(find.text('Upcoming').first);
-      expect(line().left, closeTo(next.left, 4));
-      expect(line().right, closeTo(next.right, 4));
+      // It is as wide as the word with its number
+      expect(line().left, closeTo(t.getRect(find.text('Upcoming').first).left, 4));
+      expect(line().right, closeTo(t.getRect(find.byKey(const Key('count-Upcoming'))).right, 4));
     });
 
     testWidgets('pulling down fetches fresh figures', (t) async {
