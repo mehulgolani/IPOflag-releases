@@ -85,24 +85,6 @@ Map<int, String> headings(List<Ipo> closed, Order order) {
   return names;
 }
 
-/// The line on top of the list: a good IPO to look at now with [label] in front, or only words.
-typedef Headline = ({String label, Ipo? ipo});
-
-Headline headline(Iterable<Ipo> all, {required bool mainboard, required bool sme}) {
-  Ipo? top(Iterable<Ipo> l) => sorted(l.where((x) => x.level != Level.ignore && !x.done), [_good, _high]).firstOrNull;
-  final open = all.where((x) => x.phase == Phase.open), soon = all.where((x) => x.phase == Phase.upcoming);
-  final best = top(open);
-  if (best != null) return (label: 'Best open now', ipo: best);
-  if (open.any((x) => x.level != Level.ignore)) return (label: 'All good IPOs applied', ipo: null);
-  if (open.isNotEmpty) return (label: 'Nothing worth applying for today', ipo: null);
-  if (!mainboard && !sme) return (label: 'No IPOs shown', ipo: null);
-  final kind = mainboard == sme ? '' : sme ? 'SME ' : 'Mainboard ';
-  if (soon.isEmpty) return (label: 'No ${kind}IPO open now', ipo: null);
-  final first = soon.map((x) => x.facts.open).reduce((a, b) => a.compareTo(b) < 0 ? a : b);
-  final next = top(soon.where((x) => x.facts.open == first));
-  return next == null ? (label: 'Next ${kind}IPO opens ${near(first)}', ipo: null) : (label: 'Opens ${near(first)}', ipo: next);
-}
-
 /// Those that still have a day ahead of them, or have one today. The calendar is about these, and so are the allotments.
 Iterable<Ipo> current(Iterable<Ipo> all) => all.where((x) => x.phase != Phase.listed || x.debut);
 
@@ -140,15 +122,28 @@ Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all, {bool past = false
   );
 }
 
-/// Everything whose allotment is out, also long ago, with [words] in its name. The newest comes first.
-List<Ipo> search(Iterable<Ipo> all, String words) {
-  String plain(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), ' ').trim();
-  final want = plain(words).split(' ');
-  return sorted(all.where((x) => x.over && x.due && x.facts.out && want.every((w) => ' ${plain(x.name)}'.contains(' $w') || plain(x.name).replaceAll(' ', '').startsWith(want.join()))), [
-    (a, b) => _first(b.facts.allot, a.facts.allot),
-    (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase()),
-  ]);
+String _plain(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), ' ').trim();
+
+/// Whether [words] are in its name, each at the beginning of one of its words, or all together at the beginning.
+bool _named(Ipo x, String words) {
+  final want = _plain(words).split(' '), name = _plain(x.name);
+  return want.every((w) => ' $name'.contains(' $w') || name.replaceAll(' ', '').startsWith(want.join()));
 }
+
+/// Every IPO with [words] in its name: open ones first, then those coming up, those closed, and the listed ones, the newest first.
+List<Ipo> named(Iterable<Ipo> all, String words) => sorted(all.where((x) => _named(x, words)), [
+      (a, b) => _stage(a) - _stage(b),
+      (a, b) => a.phase == Phase.listed ? _late(a, b) : _first(a.facts.close, b.facts.close),
+      _high,
+      (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase()),
+    ]);
+int _stage(Ipo x) => const [Phase.open, Phase.upcoming, Phase.closed, Phase.listed].indexOf(x.phase);
+
+/// Everything whose allotment is out, also long ago, with [words] in its name. The newest comes first.
+List<Ipo> search(Iterable<Ipo> all, String words) => sorted(all.where((x) => x.over && x.due && x.facts.out && _named(x, words)), [
+      (a, b) => _first(b.facts.allot, a.facts.allot),
+      (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase()),
+    ]);
 
 /// Announced allotments of the last six months, the newest first: those of the last 24 hours, and those before by month, also
 /// where the registrar has taken the result down.

@@ -71,7 +71,7 @@ void main() {
           await look(tab);
         }
         // Large letters are not cut off, neither above the sections nor at the bottom
-        expect(t.getRect(find.text('No IPO open now')).bottom, lessThan(t.getRect(find.text('Open').first).top + 1));
+        expect(t.getRect(find.text('Search any IPO, new or past')).bottom, lessThan(t.getRect(find.text('Open').first).top + 1));
         for (final name in ['Calendar', 'Allotment', 'Settings']) {
           final word = t.getRect(find.text(name).last);
           expect(word.left, greaterThanOrEqualTo(0));

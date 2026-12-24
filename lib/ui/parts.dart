@@ -886,8 +886,8 @@ class Credit extends StatelessWidget {
       );
 }
 
-/// Opens from the bottom, over a darker screen.
-Future<void> showSheet(BuildContext context, WidgetBuilder builder) {
+/// Opens from the bottom, over a darker screen. A [tall] one takes most of the screen, whatever is in it, and scrolls by itself.
+Future<void> showSheet(BuildContext context, WidgetBuilder builder, {bool tall = false}) {
   final look = Look.of(context);
   return showModalBottomSheet<void>(
     context: context,
@@ -898,8 +898,8 @@ Future<void> showSheet(BuildContext context, WidgetBuilder builder) {
     elevation: 0,
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    constraints: BoxConstraints(maxWidth: 520, maxHeight: MediaQuery.sizeOf(context).height * .85),
-    builder: (c) => SafeArea(
+    constraints: BoxConstraints(maxWidth: 520, maxHeight: MediaQuery.sizeOf(context).height * (tall ? .92 : .85)),
+    builder: (c) => tall ? SizedBox.expand(child: builder(c)) : SafeArea(
       top: false,
       child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(24, 20, 24, 20), child: builder(c)),
     ),

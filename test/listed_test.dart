@@ -7,7 +7,7 @@ import 'package:ipoflag/app/state.dart';
 import 'package:ipoflag/core/ipo.dart';
 import 'package:ipoflag/core/lists.dart';
 import 'package:ipoflag/core/when.dart';
-import 'package:ipoflag/ui/allotment.dart';
+import 'package:ipoflag/ui/find.dart';
 import 'package:ipoflag/ui/card.dart';
 import 'package:ipoflag/ui/parts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -359,12 +359,12 @@ void main() {
       expect(every.length, greaterThan(50));
       await t.enterText(find.byType(TextField), 'paptech');
       await settle(t);
-      expect(find.descendant(of: find.byType(SearchPage), matching: find.text('Taken down')), findsOne);
-      expect(find.descendant(of: find.byType(SearchPage), matching: find.text('Check')), findsNothing);
+      expect(find.descendant(of: find.byType(SearchSheet), matching: find.text('Taken down')), findsOne);
+      expect(find.descendant(of: find.byType(SearchSheet), matching: find.text('Check')), findsNothing);
       await t.enterText(find.byType(TextField), 'atom');
       await settle(t);
       expect(search(all.app.all, 'atom').map((x) => x.name), ['Atomberg Technologies']);
-      expect(find.descendant(of: find.byType(SearchPage), matching: find.text('Atomberg Technologies')), findsOne);
+      expect(find.descendant(of: find.byType(SearchSheet), matching: find.text('Atomberg Technologies')), findsOne);
       for (final (words, name) in [('technologies atom', 'Atomberg Technologies'), ('hotelpolo', 'Hotel Polo Towers'), ('CARLSBERG', 'Carlsberg India')]) {
         expect(search(all.app.all, words).map((x) => x.name), contains(name), reason: words);
       }
@@ -383,7 +383,7 @@ void main() {
       await tap(t, find.text('Search past IPOs'));
       await t.enterText(find.byType(TextField), x.name);
       await settle(t);
-      expect(find.text('1 of 2 allotted'), findsOne);
+      expect(find.descendant(of: find.byType(SearchSheet), matching: find.text('1 of 2 allotted')), findsOne);
       await tap(t, find.text('Result').last);
       for (final s in ['Allotted  1', 'Not allotted  1', 'Not checked  1', '118 shares']) {
         expect(find.text(s), findsOne, reason: s);

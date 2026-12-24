@@ -17,6 +17,18 @@ const site = String.fromEnvironment('IPOFLAG_SITE', defaultValue: 'https://mehul
 typedef Person = ({String name, String pan});
 
 /// The figures, and everything the person has saved on this phone.
+enum Head {
+  both('Both'),
+  search('Search'),
+  ticker('Ticker'),
+  none('None');
+
+  const Head(this.word);
+  final String word;
+  bool get searches => this == both || this == search;
+  bool get moves => this == both || this == ticker;
+}
+
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState(this.saved, this.phone, {http.Client? web}) : web = web ?? http.Client() {
     final last = saved.getString('figures');
@@ -100,6 +112,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// with a white header, so those stay white.
   bool get green => load('look')['paint'] == 'Green';
   set green(bool on) => save('look', {...load('look'), 'paint': on ? 'Green' : 'White'});
+
+  /// What stands on top of the first screen: the search, the moving GMP line, both or none.
+  Head get head => Head.values.firstWhere((h) => h.word == load('look')['head'], orElse: () => Head.both);
+  set head(Head h) => save('look', {...load('look'), 'head': h.word});
 
   bool applied(int id) => load('applied').containsKey('$id');
   void toggleApplied(int id) => save('applied', _flip(load('applied'), id, today()));

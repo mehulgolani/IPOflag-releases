@@ -71,6 +71,11 @@ class Look {
   Color get countOn => under;
   Color get onCountOn => green && !dark ? own : onOwn;
 
+  /// The line with the GMP of all IPOs: its bed, the names, and the ratings, which are the bright ones on a green bed.
+  Color get tapeBed => green ? Colors.black.withValues(alpha: dark ? .2 : .36) : bg;
+  Color get onTape => green ? Colors.white : mid;
+  Color tape(Level v) => green && !dark ? Look(dark: true, green: true).tone(v) : tone(v);
+
   /// Below a header that is as white as the cards.
   Border? get topLine => green ? null : Border(bottom: BorderSide(color: line));
 
