@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T20:32+05:30",
+ "at": "2026-12-24T20:47+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -64,7 +64,7 @@
    "out": false,
    "sub": null,
    "share": {
-    "anchor": 0,
+    "anchor": 4857450,
     "qib": 0,
     "hni": 0,
     "big": 0,
@@ -74,7 +74,7 @@
     "holders": 0,
     "maker": 0,
     "other": 0,
-    "total": 0
+    "total": 4857450
    },
    "reviews": [
     {
