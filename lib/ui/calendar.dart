@@ -113,13 +113,17 @@ class _TimelineState extends State<_Timeline> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, room) => _build(context, room.maxWidth));
+
+  Widget _build(BuildContext context, double wide) {
     final l = Look.of(context), t = today(), all = widget.all, scale = MediaQuery.textScalerOf(context);
     final from = all.map((x) => x.facts.open).followedBy([t]).reduce((a, b) => a.compareTo(b) < 0 ? a : b);
     final to = all.map((x) => x.facts.list).followedBy([t]).reduce((a, b) => a.compareTo(b) > 0 ? a : b);
     final n = days(from, to) + 1 < 12 ? 12 : days(from, to) + 1;
     double x(String d) => days(from, d) * day1;
-    final side = _side ??= ScrollController(initialScrollOffset: (x(t) - day1).clamp(0, double.infinity));
+    // Today near the left edge, but not past the last day: the names would stand too far to the right
+    final end = n * day1 > wide ? n * day1 - wide : 0.0;
+    final side = _side ??= ScrollController(initialScrollOffset: (x(t) - day1).clamp(0, end));
     final head = scale.scale(34) + 22, name = scale.scale(20), high = name + 42;
 
     Widget key(Widget sign, String word) => Row(mainAxisSize: MainAxisSize.min, children: [sign, const SizedBox(width: 6), Text(word, style: txt(12, 20, color: l.dim))]);

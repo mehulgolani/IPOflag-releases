@@ -28,6 +28,17 @@ void main() {
     });
   }
 
+  for (final wide in [360.0, 800.0, 1280.0]) {
+    testWidgets('the names begin at the left edge when the calendar opens, ${wide.round()} wide', (t) async {
+      await start(t, size: Size(wide, 900), at: at, data: h.data, listed: h.listed, saved: quiet);
+      await t.tap(find.text('Calendar').last);
+      await settle(t);
+      final days = find.byWidgetPredicate((w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal).last;
+      final name = find.descendant(of: days, matching: find.textContaining('Supreet Chemicals', findRichText: true)).first;
+      expect(t.getRect(name).left - t.getRect(days).left, closeTo(16, .5));
+    });
+  }
+
   for (final wide in [360.0, 390.0, 412.0]) {
     testWidgets('minimum amount stays on one line, ${wide.round()} wide', (t) async {
       await start(t, size: Size(wide, 1000), at: at, data: h.data, listed: h.listed, saved: quiet);
