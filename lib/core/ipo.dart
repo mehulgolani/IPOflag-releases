@@ -219,7 +219,7 @@ class Ipo {
   bool get hot => (facts.bids['qib']?.times ?? 0) > 50;
 
   /// The line under the name on a card.
-  String get when => done ? 'Applied. $next' : sme ? '$next, SME' : next;
+  String get when => done ? 'Applied. $next' : next;
 
   /// The line under the name on its own page.
   String get about {

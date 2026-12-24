@@ -211,11 +211,15 @@ void main() {
     });
   }
 
-  testWidgets('the app has no credit on its first screen, and no SME beside the timer', (t) async {
+  testWidgets('the app has no credit on its first screen, and no SME under a name', (t) async {
     await begin(t, quiet: true);
     expect(find.byType(Credit), findsNothing);
     expect(find.text('left'), findsWidgets);
-    expect(find.textContaining('left, SME'), findsNothing);
+    for (final tab in ['Open', 'Upcoming', 'Closed']) {
+      await t.tap(find.text(tab).first);
+      await settle(t);
+      expect(find.textContaining(', SME'), findsNothing, reason: tab);
+    }
   });
 
   group('the time left to bid', () {
