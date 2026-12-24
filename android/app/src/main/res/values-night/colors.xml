@@ -1,0 +1,6 @@
+<resources>
+    <color name="must">#3DDC84</color>
+    <color name="can">#4FD1DE</color>
+    <color name="risky">#FFB454</color>
+    <color name="ignore">#FF8F85</color>
+</resources>

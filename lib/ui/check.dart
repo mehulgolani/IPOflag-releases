@@ -70,13 +70,18 @@ class _Result extends StatelessWidget {
         _People(people, open),
         Small('Copies the PAN and opens $host. Choose the IPO there and paste the PAN.', top: 10),
       ];
-    } else if (c.missing) {
+    } else if ((c.missing || ipo.facts.gone) && c.got.isEmpty) {
+      final past = ipo.phase == Phase.listed;
       body = [
-        Text('Result not out yet', style: txt(16, 24, w: 500, color: l.ink)),
+        Text(past ? 'No longer on the registrar’s page' : 'Result not out yet', style: txt(16, 24, w: 500, color: l.ink)),
         const SizedBox(height: 2),
-        Text('${ipo.name} isn’t on the registrar’s page. Try again later.', style: txt(14, 20, color: l.mid)),
-        const SizedBox(height: 16),
-        Pill('Check again', color: l.card, onTap: c.again),
+        Text(
+          past
+              ? 'Registrars take a result down some time after the listing. Results you check while they are there stay in this app.'
+              : '${ipo.name} isn’t on the registrar’s page. Try again later.',
+          style: txt(14, 20, color: l.mid),
+        ),
+        if (!past) ...[const SizedBox(height: 16), Pill('Check again', color: l.card, onTap: c.again)],
       ];
     } else {
       final answered = c.won.length + c.lost.length;
@@ -86,20 +91,19 @@ class _Result extends StatelessWidget {
         if (c.lost.isNotEmpty) _Group('Not allotted', c.lost, (_) => words('Not allotted', l.bad, w: 500), dot: l.bad),
         if (c.none.isNotEmpty) _Group('No application found', c.none, null),
         if (c.unclear.isNotEmpty) _Group('Couldn’t check', c.unclear, open),
-        if (c.now != null)
-          _Group('Waiting', c.waiting, null)
-        else
+        if (c.waiting.isNotEmpty) _Group(c.now != null ? 'Waiting' : 'Not checked', c.waiting, null),
+        if (c.now == null)
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: Row(children: [
-              Expanded(child: Pill('Check again', color: l.card, onTap: c.again)),
+              if (!ipo.facts.gone) Expanded(child: Pill('Check again', color: l.card, onTap: c.again)),
               if (answered > 0) ...[
-                const SizedBox(width: 10),
+                if (!ipo.facts.gone) const SizedBox(width: 10),
                 Expanded(child: Pill('Share', color: l.card, onTap: () => share(context, '${c.summary}\n$site'))),
               ],
             ]),
           ),
-        Small('From $host, the official registrar.', top: 10),
+        Small(ipo.facts.gone || c.missing ? 'Saved earlier. $host has taken this result down.' : 'From $host, the official registrar.', top: 10),
       ];
     }
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

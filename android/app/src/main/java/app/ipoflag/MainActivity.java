@@ -29,6 +29,8 @@ public class MainActivity extends FlutterActivity {
     private final ExecutorService slow = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private String place;
+    /** The app is up and has asked for the place. Until then it could not be told, and a tapped reminder would be lost. */
+    private boolean asked;
     private static final int ALLOW = 71;
     /** Whoever waits for the switch in the phone's settings, and for the installation. */
     private MethodChannel.Result allowed, installed;
@@ -41,6 +43,7 @@ public class MainActivity extends FlutterActivity {
         super.onCreate(state);
         paint(Reminder.store(this).getBoolean("dark", false));
         Reminder.schedule(this);
+        News.schedule(this);
     }
 
     /** The colour before the first picture is drawn, also the next time the app starts. */
@@ -59,7 +62,9 @@ public class MainActivity extends FlutterActivity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         String to = place(i);
-        if (to != null && line != null) line.invokeMethod("go", to);
+        if (to == null) return;
+        if (asked) line.invokeMethod("go", to);
+        else place = to;
     }
 
     @Override
@@ -75,10 +80,13 @@ public class MainActivity extends FlutterActivity {
             case "opened" -> {
                 r.success(place);
                 place = null;
+                asked = true;
             }
             case "old" -> r.success(Reminder.store(this).contains("mine"));
             case "remind" -> {
-                Reminder.store(this).edit().putString("mine", (String) c.arguments).apply();
+                String mine = (String) c.arguments, was = Reminder.store(this).getString("mine", "{}");
+                Reminder.store(this).edit().putString("mine", mine).apply();
+                if (!Reminder.time(mine).equals(Reminder.time(was))) Reminder.schedule(this);
                 r.success(null);
             }
             case "mayRemind" -> {

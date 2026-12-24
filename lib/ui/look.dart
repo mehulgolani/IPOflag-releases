@@ -45,6 +45,12 @@ class Look {
   final Color line, rim, soft, track, edge;
   final Color good, goodSoft, goodInk, bad, badSoft, warn;
 
+  /// The time is running out. White stands on it.
+  static const alarm = Color(0xFFB8231B);
+
+  /// Words on [warn].
+  Color get warnInk => Color(dark ? 0xFFFFCB7D : 0xFF8A4300);
+
   /// The green of the app: buttons and links, what stands on them, and the soft one with its text.
   final Color own, onOwn, ownSoft, ownInk;
 
@@ -101,6 +107,9 @@ class Look {
         Level.risky => dark ? 0xFFFFB454 : 0xFFB85000,
         Level.ignore => dark ? 0xFFFF8F85 : 0xFFD42A20,
       });
+
+  /// What went up is green and what went down is red, in the same tones as the best and the worst rating.
+  Color change(num v) => v == 0 ? mid : tone(v > 0 ? Level.must : Level.ignore);
 
   /// The colour of a rating as a bar, brighter than its text: thin things look darker than they are.
   Color bar(Level v) => dark

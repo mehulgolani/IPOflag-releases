@@ -13,6 +13,12 @@ String today() => dayOf(india());
 /// From 5 pm on the last day, bidding counts as closed.
 bool tooLate() => india().hour >= 17;
 
+/// The time until then, today.
+Duration left() {
+  final now = india(), end = DateTime.utc(now.year, now.month, now.day, 17);
+  return end.isAfter(now) ? end.difference(now) : Duration.zero;
+}
+
 DateTime at(String d) => DateTime.parse('${d}T00:00:00Z');
 int days(String from, String to) => at(to).difference(at(from)).inDays;
 String plus(String d, int n) => dayOf(at(d).add(Duration(days: n)));
@@ -47,6 +53,9 @@ String hour(String t) {
   final h = int.parse(t.substring(11, 13));
   return '${h % 12 == 0 ? 12 : h % 12}:${t.substring(14, 16)} ${h < 12 ? 'am' : 'pm'}';
 }
+
+/// 10 am or 8:30 am, from 10:00 or 08:30
+String oclock(String hm) => hour('2026-01-01T$hm').replaceFirst(':00 ', ' ');
 
 /// The time, with the day in front when that was not today.
 String stamp(String t) => '${t.startsWith(today()) ? '' : '${day(t.substring(0, 10))}, '}${hour(t)}';

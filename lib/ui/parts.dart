@@ -151,7 +151,7 @@ class Bell extends StatelessWidget {
       HapticFeedback.selectionClick();
       app.toggleBell(ipo.id);
       if (app.bell(ipo.id)) app.phone.mayRemind();
-      say(context, app.bell(ipo.id) ? 'Reminder on, at about 10 am: ${remindDays(ipo, bids: !ipo.done)}.' : 'Reminder off.${ipo.good ? ' Must apply and Can apply IPOs still remind you by themselves.' : ''}');
+      say(context, app.bell(ipo.id) ? 'Reminder on, at ${oclock(app.remindAt)}: ${remindDays(ipo, app.remindAt, bids: !ipo.done)}.' : 'Reminder off.${ipo.good ? ' Must apply and Can apply IPOs still remind you by themselves.' : ''}');
     }
 
     if (wide) return Pill(on ? 'Reminder on, tap to turn off' : label, on: on, high: high, onTap: tap);
@@ -216,9 +216,9 @@ void say(BuildContext context, String text) {
 }
 
 /// The coming days on which the phone reminds about this IPO, like "closing 24 Dec, allotment 28 Dec". The reminder comes at
-/// 10 am, so today only counts before that.
-String remindDays(Ipo x, {required bool bids}) {
-  final f = x.facts, t = today(), from = india().hour >= 10 ? plus(t, 1) : t;
+/// that time, so today only counts before that.
+String remindDays(Ipo x, String at, {required bool bids}) {
+  final f = x.facts, t = today(), from = india().toIso8601String().substring(11, 16).compareTo(at) >= 0 ? plus(t, 1) : t;
   return [
     if (bids) ('opening', f.open),
     if (bids) ('closing', f.close),
@@ -239,7 +239,7 @@ class Applied extends StatelessWidget {
         on: ipo.done ? true : null,
         high: high,
         onTap: () {
-          final app = AppScope.of(context, listen: false), days = remindDays(ipo, bids: false);
+          final app = AppScope.of(context, listen: false), days = remindDays(ipo, app.remindAt, bids: false);
           HapticFeedback.selectionClick();
           app.toggleApplied(ipo.id);
           say(
@@ -250,7 +250,7 @@ class Applied extends StatelessWidget {
                 ? 'Marked as applied.${days.isEmpty ? '' : ' Next: $days.'}'
                 : !app.reminds
                     ? 'Marked as applied. Turn on Daily reminder in Settings to hear about allotment and listing.'
-                    : 'Marked as applied. You’ll get a reminder at about 10 am: $days.',
+                    : 'Marked as applied. You’ll get a reminder at ${oclock(app.remindAt)}: $days.',
           );
         },
       );
@@ -258,10 +258,11 @@ class Applied extends StatelessWidget {
 
 /// A small name over its value.
 class Kv extends StatelessWidget {
-  const Kv(this.k, this.v, {super.key, this.size = 14, this.w = 500});
+  const Kv(this.k, this.v, {super.key, this.size = 14, this.w = 500, this.color});
   final String k, v;
   final double size;
   final int w;
+  final Color? color;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
@@ -269,7 +270,7 @@ class Kv extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(k, style: txt(12, 16, color: l.dim)),
         const SizedBox(height: 3),
-        Text(v, style: txt(size, 18, w: w, color: l.ink)),
+        Text(v, style: txt(size, 18, w: w, color: color ?? l.ink)),
       ]),
     );
   }
@@ -296,6 +297,31 @@ class Grid extends StatelessWidget {
       ],
     ]);
   }
+}
+
+/// The sign of an IPO that big investors want, in the top right corner of its card. Two of its corners are round: the one it
+/// shares with the card and the one across.
+class Fire extends StatelessWidget {
+  const Fire({super.key});
+  static const size = 30.0;
+
+  /// The free space between it and what stands next to it.
+  static const gap = 12.0;
+
+  /// Puts it onto a card.
+  static Widget on(Ipo x, {required Widget child}) => !x.hot ? child : Stack(children: [child, const Positioned(top: 0, right: 0, child: IgnorePointer(child: Fire()))]);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'QIB more than 50 times',
+        child: Container(
+          width: size,
+          height: size,
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(color: Look.of(context).soft, borderRadius: const BorderRadius.only(topRight: Radius.circular(20), bottomLeft: Radius.circular(12))),
+          child: Image.asset('assets/fire.png', excludeFromSemantics: true, filterQuality: FilterQuality.medium),
+        ),
+      );
 }
 
 /// The rating as an upright bar in four parts, filled from the bottom, so that it can be read without telling the colours apart.
@@ -326,31 +352,33 @@ class Tile extends StatelessWidget {
   final bool big;
   @override
   Widget build(BuildContext context) {
-    final c = Look.of(context).tone(ipo.level), more = big ? 1.0 : 0.0;
-    final word = txt(12 + more, 20, color: c), figure = txt(14 + more, 20, w: 500, color: c);
+    final l = Look.of(context), more = big ? 1.0 : 0.0;
     final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
     // As wide as most amounts, so that it starts at the same place on every card.
     final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
+    // Room for the fire in the corner. The card itself keeps 17 free at its edge.
+    final end = ipo.hot && !big ? Fire.size + Fire.gap - 17 : 0.0;
+    TableRow row(String name, String value, Color word, Color figure, {String? says}) => TableRow(children: [
+          Text(name, semanticsLabel: says, style: txt(12 + more, 20, color: word)),
+          gap,
+          Container(constraints: least, padding: EdgeInsets.only(right: end), child: Text(value, softWrap: false, style: txt(14 + more, 20, w: 500, color: figure))),
+        ]);
+    Widget table(List<TableRow> rows) => Table(
+          defaultColumnWidth: const IntrinsicColumnWidth(),
+          defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: rows,
+        );
+    final c = l.tone(ipo.level), high = MediaQuery.textScalerOf(context).scale(20);
     return MergeSemantics(
-      child: IntrinsicHeight(
-        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level)),
-          SizedBox(width: tight ? 8 : 10),
-          Table(
-              defaultColumnWidth: const IntrinsicColumnWidth(),
-              defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                TableRow(children: [
-                  Text('GMP', semanticsLabel: '${ipo.level.word}, GMP', style: word),
-                  gap,
-                  Text(ipo.pct, style: figure),
-                ]),
-                if (ipo.gmp != null) TableRow(children: [Text('Profit', style: word), gap, ConstrainedBox(constraints: least, child: Text(rs(ipo.earn), style: figure))]),
-              ],
-            ),
+      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level, high: high * (ipo.gmp == null ? 1 : 2) - 6)),
+        SizedBox(width: tight ? 8 : 10),
+        table([
+          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP'),
+          if (ipo.gmp != null) row('Profit', rs(ipo.earn), c, c),
         ]),
-      ),
+      ]),
     );
   }
 }
@@ -441,6 +469,60 @@ class Differ extends StatelessWidget {
   }
 }
 
+/// What a share cost on its first trade and what it costs now, side by side, each with its change from the price of the IPO.
+class Prices extends StatelessWidget {
+  const Prices(this.ipo, {super.key});
+  final Ipo ipo;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), f = ipo.facts;
+    Widget box(String name, num? price) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 7, 8, 8),
+            decoration: BoxDecoration(color: l.soft, borderRadius: BorderRadius.circular(10)),
+            child: MergeSemantics(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: txt(12, 16, color: l.mid)),
+                const SizedBox(height: 2),
+                if (price == null)
+                  Text(ipo.debut ? 'Not yet' : 'Not known', style: txt(14, 18, w: 500, color: l.dim))
+                else
+                  Text.rich(TextSpan(text: rs(price), style: txt(14, 18, w: 500, color: l.ink), children: [
+                    const TextSpan(text: '  '),
+                    TextSpan(text: percent(ipo.gain(price)), style: txt(12, 18, w: 500, color: l.change(ipo.gain(price)))),
+                  ])),
+              ]),
+            ),
+          ),
+        );
+    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [box('Listing price', f.listed), const SizedBox(width: 8), box('Current price', f.now)]));
+  }
+}
+
+/// What the smallest bid makes: by the GMP, at the listing and now.
+class Profits extends StatelessWidget {
+  const Profits(this.ipo, {super.key});
+  final Ipo ipo;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), f = ipo.facts;
+    Widget one(String name, num? price, {bool guess = false}) {
+      final v = price == null ? null : ipo.made(price);
+      return Kv(name, v == null ? '–' : rs(v), color: v == null ? l.dim : guess ? l.mid : l.change(v));
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Small('Profit on ${ipo.sme ? '' : '1 lot, '}${inr(f.qty)} shares'),
+      const SizedBox(height: 12),
+      Grid(flex: const [1, 1, 1], [
+        one('By GMP', ipo.gmp == null ? null : f.price + ipo.gmp!, guess: true),
+        one('At listing', f.listed),
+        one('Now', f.now),
+      ]),
+    ]);
+  }
+}
+
 /// Two or more choices side by side, one of them chosen.
 class Choice<T> extends StatelessWidget {
   const Choice(this.all, this.chosen, this.onChoose, {super.key, this.back});
@@ -483,10 +565,51 @@ class Choice<T> extends StatelessWidget {
   }
 }
 
+/// The same for a detail: hardly higher than its words, though a finger finds it as easily.
+class SmallChoice<T> extends StatelessWidget {
+  const SmallChoice(this.all, this.chosen, this.onChoose, {super.key});
+  final Map<T, String> all;
+  final T chosen;
+  final ValueChanged<T> onChoose;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    return Stack(children: [
+      Positioned.fill(top: 8, bottom: 8, child: DecoratedBox(decoration: BoxDecoration(color: l.soft, borderRadius: BorderRadius.circular(20)))),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final (i, MapEntry(:key, :value)) in all.entries.indexed)
+          Semantics(
+            button: true,
+            selected: key == chosen,
+            inMutuallyExclusiveGroup: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChoose(key),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                padding: EdgeInsets.fromLTRB(i == 0 ? 2 : 0, 10, i == all.length - 1 ? 2 : 0, 10),
+                child: Container(
+                  alignment: Alignment.center,
+                  constraints: const BoxConstraints(minHeight: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2),
+                  decoration: BoxDecoration(color: key == chosen ? l.chosen : null, borderRadius: BorderRadius.circular(18)),
+                  child: Text(value, style: txt(12, 16, w: 500, color: key == chosen ? l.onChosen : l.mid)),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    ]);
+  }
+}
+
 /// A white card on a page, with its heading.
 class Panel extends StatelessWidget {
-  const Panel({super.key, this.title, this.side, required this.children, this.padding = const EdgeInsets.fromLTRB(24, 20, 24, 22)});
+  const Panel({super.key, this.title, this.side, this.chip, required this.children, this.padding = const EdgeInsets.fromLTRB(24, 20, 24, 22)});
   final String? title, side;
+
+  /// Stands at the end of the title.
+  final Widget? chip;
   final List<Widget> children;
   final EdgeInsets padding;
   @override
@@ -503,10 +626,31 @@ class Panel extends StatelessWidget {
             Row(children: [
               Expanded(child: Semantics(header: true, child: Text(title!, style: txt(16, 22, w: 500, color: l.ink)))),
               if (side != null) Padding(padding: const EdgeInsets.only(left: 12), child: Text(side!, style: txt(12, 16, color: l.dim))),
+              if (chip != null) Padding(padding: const EdgeInsets.only(left: 12), child: chip),
             ]),
           ...children,
         ]),
       ),
+    );
+  }
+}
+
+/// Whether one can bid, in a word and its colour.
+class PhaseChip extends StatelessWidget {
+  const PhaseChip(this.phase, {super.key});
+  final Phase phase;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    final (word, back, ink) = switch (phase) {
+      Phase.upcoming => ('Upcoming', l.warn, l.warnInk),
+      Phase.open => ('Open', l.goodSoft, l.goodInk),
+      Phase.closed || Phase.listed => ('Closed', l.soft, l.mid),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(11)),
+      child: Text(word, style: txt(12, 16, w: 500, color: ink)),
     );
   }
 }

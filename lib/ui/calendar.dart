@@ -26,7 +26,7 @@ class _CalendarTabState extends State<CalendarTab> {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context), l = Look.of(context), ipos = app.ipos.toList(), chosen = _day ?? today();
+    final app = AppScope.of(context), l = Look.of(context), ipos = current(app.ipos).toList(), chosen = _day ?? today();
     final days = diary(ipos, past: true);
     return MainPage(
       scroll: widget.scroll,

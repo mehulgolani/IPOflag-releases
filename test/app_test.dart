@@ -46,6 +46,8 @@ void main() {
       expect(find.textContaining('Applied. Closing today'), findsOne);
       expect(jsonDecode(all.app.saved.getString('applied')!), {'$id': '2026-12-24'});
       expect(jsonDecode(all.phone.mine)['applied'], {'$id': '2026-12-24'});
+      await t.pump(const Duration(seconds: 6)); // the message at the bottom goes away
+      await settle(t);
       await tap(t, find.text('Applied, tap to undo'));
       expect(jsonDecode(all.app.saved.getString('applied')!), isEmpty);
       all.app.toggleApplied(id);
@@ -88,7 +90,7 @@ void main() {
       expect(card('Carlsberg India'), findsOne);
       await swipe(300);
       expect(card('Conceptia Technologies'), findsOne);
-      await tap(t, find.textContaining('Open ').first);
+      await tap(t, find.text('Open').first);
       expect(card('Supreet Chemicals'), findsOne);
     });
 
@@ -128,7 +130,7 @@ void main() {
       await hand.moveBy(const Offset(-100, 0));
       await hand.up();
       await settle(t);
-      final next = t.getRect(find.textContaining('Upcoming ').first);
+      final next = t.getRect(find.text('Upcoming').first);
       expect(line().left, closeTo(next.left, 4));
       expect(line().right, closeTo(next.right, 4));
     });
@@ -149,15 +151,17 @@ void main() {
       final all = await start(t);
       await tap(t, find.text('Supreet Chemicals').last);
       await tap(t, find.text('I’ve applied'));
-      expect(find.text('Marked as applied. You’ll get a reminder at about 10 am: allotment 28 Dec, listing 30 Dec.'), findsOne);
+      expect(find.text('Marked as applied. You’ll get a reminder at 10 am: allotment 28 Dec, listing 30 Dec.'), findsOne);
+      await t.pump(const Duration(seconds: 6));
+      await settle(t);
       await tap(t, find.text('Applied, tap to undo'));
       expect(find.text('No longer marked as applied.'), findsOne);
       await tap(t, find.bySemanticsLabel('Remind me on closing day').first);
-      expect(find.text('Reminder on, at about 10 am: allotment 28 Dec, listing 30 Dec.'), findsOne); // 11 am on the closing day
+      expect(find.text('Reminder on, at 10 am: allotment 28 Dec, listing 30 Dec.'), findsOne); // 11 am on the closing day
       all.phone.onGo!('#/ipo/${find1(all, 'Conceptia Technologies').id}');
       await settle(t);
       await tap(t, find.text('Remind me when it opens'));
-      expect(find.text('Reminder on, at about 10 am: opening 28 Dec, closing 30 Dec, allotment 31 Dec, listing 4 Jan.'), findsOne);
+      expect(find.text('Reminder on, at 10 am: opening 28 Dec, closing 30 Dec, allotment 31 Dec, listing 4 Jan.'), findsOne);
     });
 
     testWidgets('Back leads to the list before it leaves the app', (t) async {
@@ -305,7 +309,9 @@ void main() {
     final all = await start(t);
     await tab(t, 'Settings');
     await tap(t, find.text('Daily reminder'));
-    expect(jsonDecode(all.phone.mine), {'applied': {}, 'kinds': {'Mainboard': false, 'SME': false}, 'bells': {}});
+    expect(jsonDecode(all.phone.mine), containsPair('news', {'Mainboard': true, 'SME': true})); // these have their own switch
+    await tap(t, find.text('New IPO and allotment'));
+    expect(jsonDecode(all.phone.mine), {'at': '10:00', 'applied': {}, 'kinds': {'Mainboard': false, 'SME': false}, 'bells': {}});
     all.app.toggleBell(7);
     expect(all.app.reminds, true);
     expect(jsonDecode(all.phone.mine)['bells'], {'7': 1});
@@ -354,7 +360,8 @@ void main() {
         expect(find.text(s), findsOne, reason: s);
       }
       await tap(t, find.text('Close'));
-      await tap(t, find.text('Check').first);
+      expect(find.text('1 of 2 allotted'), findsOne);
+      await tap(t, find.text('Result').first);
       expect(all.desk.asked.length, 4); // only the unclear one is asked again
       await tap(t, find.text('Check again'));
       expect(all.desk.asked.length, 7);

@@ -9,10 +9,10 @@ import 'details.dart';
 import 'filter.dart';
 import 'icons.dart';
 import 'look.dart';
+import 'news.dart';
 import 'parts.dart';
 import 'rules.dart';
 import 'scope.dart';
-import 'shell.dart';
 
 /// The first screen: which IPOs to apply for.
 class ListTab extends StatefulWidget {
@@ -31,7 +31,7 @@ class _ListTabState extends State<ListTab> {
   final _open = <int, bool>{};
   final _all = <Phase>{};
 
-  bool _on(Ipo x) => _open[x.id] ?? _all.contains(x.phase);
+  bool _on(Ipo x) => _open[x.id] ?? _all.contains(x.over ? Phase.closed : x.phase);
 
   @override
   void dispose() {
@@ -44,7 +44,7 @@ class _ListTabState extends State<ListTab> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context), ipos = app.ipos.toList();
-    final parts = {for (final p in Phase.values) p: part(ipos, p, app.order)};
+    final parts = {for (final p in tabs.nonNulls) p: part(ipos, p, app.order)};
     final wide = MediaQuery.sizeOf(context).width, side = 20 + (wide > 1160 ? (wide - 1160) / 2 : 0.0);
     // The name and the best IPO roll away, the sections stay on top. Left and right leads to the next section.
     return NestedScrollView(
@@ -58,7 +58,7 @@ class _ListTabState extends State<ListTab> {
             delegate: _Pinned(
               DecoratedBox(
                 decoration: BoxDecoration(color: Look.of(context).top, border: Look.of(context).topLine),
-                child: Padding(padding: EdgeInsets.symmetric(horizontal: side), child: _Tabs(_pages, {for (final MapEntry(:key, :value) in parts.entries) key: value.length}, _go)),
+                child: Padding(padding: EdgeInsets.symmetric(horizontal: side), child: _Tabs(_pages, _go)),
               ),
             ),
           ),
@@ -70,28 +70,35 @@ class _ListTabState extends State<ListTab> {
 
   Widget _page(Phase? tab, AppState app, List<Ipo> ipos, Map<Phase, List<Ipo>> parts, double side) {
     final l = Look.of(context), wide = MediaQuery.sizeOf(context).width, n = ((wide.clamp(0, 1160) - 20) / 350).floor().clamp(1, 3);
+    final names = months(parts[Phase.closed]!, app.order);
     final children = [
       const SizedBox(height: 16),
       for (final (i, MapEntry(key: phase, value: list)) in parts.entries.where((e) => e.value.isNotEmpty && (tab == null || tab == e.key)).indexed) ...[
         if (tab == null) Padding(padding: EdgeInsets.fromLTRB(side, i > 0 ? 12 : 0, side, 6), child: _heading(phase, list)),
-        for (var at = 0; at < list.length; at += n)
+        for (final (r, row) in _rows(list, n, names).indexed) ...[
+          if (names[row.first.id] case final name?)
+            Padding(
+              padding: EdgeInsets.fromLTRB(side, r > 0 ? 24 : 0, side, 0),
+              child: Semantics(header: true, child: Text(name, style: txt(14, 20, w: 500, color: l.mid))),
+            ),
           Padding(
-            padding: EdgeInsets.fromLTRB(side, at > 0 ? 12 : 0, side, 0),
+            padding: EdgeInsets.fromLTRB(side, r > 0 || names[row.first.id] != null ? 12 : 0, side, 0),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (var k = 0; k < n; k++) ...[
                 if (k > 0) const SizedBox(width: 20),
                 Expanded(
-                  child: at + k >= list.length
+                  child: k >= row.length
                       ? const SizedBox()
-                      : IpoCard(list[at + k], key: ValueKey(list[at + k].id), open: _on(list[at + k]), onTap: () => setState(() => _open[list[at + k].id] = !_on(list[at + k]))),
+                      : IpoCard(row[k], key: ValueKey(row[k].id), open: _on(row[k]), onTap: () => setState(() => _open[row[k].id] = !_on(row[k]))),
                 ),
               ],
             ]),
           ),
+        ],
       ],
       if (tab == null ? ipos.isEmpty : parts[tab]!.isEmpty) Padding(padding: EdgeInsets.fromLTRB(side, 24, side, 40), child: Text(_none(app), style: txt(16, 22, color: l.ink))),
       Padding(padding: EdgeInsets.fromLTRB(side, 28, side, 0), child: const _End()),
-      const SizedBox(height: Shell.room),
+      const SizedBox(height: 28),
     ];
     return Builder(
       builder: (context) => RefreshIndicator(
@@ -109,6 +116,15 @@ class _ListTabState extends State<ListTab> {
         ),
       ),
     );
+  }
+
+  /// As many cards side by side as fit. A new month starts on a new line.
+  static List<List<Ipo>> _rows(List<Ipo> list, int n, Map<int, String> names) {
+    final rows = <List<Ipo>>[];
+    for (final x in list) {
+      rows.isEmpty || rows.last.length == n || names.containsKey(x.id) ? rows.add([x]) : rows.last.add(x);
+    }
+    return rows;
   }
 
   static String _none(AppState app) => switch (only(app)) {
@@ -184,10 +200,11 @@ class _Top extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text.rich(TextSpan(text: 'IPO ', style: txt(18, 22, w: 700, color: l.onTop, track: -.03).copyWith(fontFamily: 'Inter Name', fontVariations: []), children: [TextSpan(text: 'Flag', style: TextStyle(color: l.green ? l.onTop : l.own))])),
-              Text('Updated ${stamp(app.figures!.at)}', style: txt(12, 16, color: l.onTopDim)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text('Updated ${stamp(app.figures!.at)}', maxLines: 1, style: txt(12, 16, color: l.onTopDim))),
             ]),
           ),
           const Funnel(sort: true),
+          const NewsBell(),
           Transform.translate(offset: const Offset(12, 0), child: Turning(on: app.busy, child: SignButton(Sign.again, label: 'Refresh', size: 21, color: l.onTop, onTap: app.pull))),
         ]),
         const SizedBox(height: 10),
@@ -239,9 +256,8 @@ class _Pinned extends SliverPersistentHeaderDelegate {
 /// The sections as words, spread over the width, with a line under the chosen one. The line follows the finger: its front end
 /// hurries ahead and its back end comes after, so that it stretches on the way and fits the next word when it is there.
 class _Tabs extends StatelessWidget {
-  const _Tabs(this.pages, this.count, this.onTab);
+  const _Tabs(this.pages, this.onTab);
   final PageController pages;
-  final Map<Phase, int> count;
   final ValueChanged<int> onTab;
 
   @override
@@ -249,32 +265,29 @@ class _Tabs extends StatelessWidget {
     final l = Look.of(context), scale = MediaQuery.textScalerOf(context);
     const all = _ListTabState.tabs;
     // [near] is 1 for the chosen one and 0 for those that are at least one page away
-    TextSpan words(Phase? p, double near) => TextSpan(text: p?.word ?? 'All', style: txt(16, 20, w: 500, color: Color.lerp(l.onTopDim, l.onTop, near)), children: [
-        if (p != null) TextSpan(text: ' ', style: txt(14, 20).copyWith(letterSpacing: 2)),
-        if (p != null) TextSpan(text: '${count[p]}', style: txt(14, 20, w: 500, color: Color.lerp(l.onTopDim, l.under, near))),
-        ]);
+    TextSpan words(Phase? p, double near) => TextSpan(text: p?.word ?? 'All', style: txt(16, 20, w: 500, color: Color.lerp(l.onTopDim, l.onTop, near)));
 
     return LayoutBuilder(builder: (context, box) {
       const least = 14.0;
-      final room = box.maxWidth.clamp(0, 520).toDouble();
+      final room = box.maxWidth.clamp(0, 520).toDouble(), end = all.length - 1;
       var width = [for (final p in all) (TextPainter(text: words(p, 1), textDirection: TextDirection.ltr, textScaler: scale, maxLines: 1)..layout()).width.ceilToDouble() + 1];
-      final sum = width.fold(0.0, (a, b) => a + b), most = room - least * 3;
+      final sum = width.fold(0.0, (a, b) => a + b), most = room - least * end;
       if (sum > most) width = [for (final w in width) w * most / sum];
-      final gap = (room - width.fold(0.0, (a, b) => a + b)) / 3, left = [0.0];
-      for (final w in width.take(3)) {
+      final gap = (room - width.fold(0.0, (a, b) => a + b)) / end, left = [0.0];
+      for (final w in width.take(end)) {
         left.add(left.last + w + gap);
       }
       return AnimatedBuilder(
         animation: pages,
         builder: (context, _) {
-          final at = (pages.hasClients && pages.position.hasContentDimensions ? pages.page ?? 1.0 : 1.0).clamp(0.0, 3.0), now = at.round(), a = at.floor(), b = at.ceil(), part = at - a;
+          final at = (pages.hasClients && pages.position.hasContentDimensions ? pages.page ?? 1.0 : 1.0).clamp(0.0, end.toDouble()), now = at.round(), a = at.floor(), b = at.ceil(), part = at - a;
           final from = left[a] + (left[b] - left[a]) * Curves.easeInSine.transform(part);
           final to = left[a] + width[a] + (left[b] + width[b] - left[a] - width[a]) * Curves.easeOutSine.transform(part);
           return Stack(children: [
             for (final (i, p) in all.indexed)
               Positioned(
                 left: left[i] - (i == 0 ? 0 : gap / 2),
-                width: width[i] + (i == 0 || i == 3 ? gap / 2 : gap),
+                width: width[i] + (i == 0 || i == end ? gap / 2 : gap),
                 top: 0,
                 bottom: 0,
                 child: Semantics(
@@ -284,7 +297,7 @@ class _Tabs extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onTab(i),
                     child: Padding(
-                      padding: EdgeInsets.only(left: i == 0 ? 0 : gap / 2, right: i == 3 ? 0 : gap / 2),
+                      padding: EdgeInsets.only(left: i == 0 ? 0 : gap / 2, right: i == end ? 0 : gap / 2),
                       child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(words(p, (1 - (at - i).abs()).clamp(0.0, 1.0)), maxLines: 1))),
                     ),
                   ),

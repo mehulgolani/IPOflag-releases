@@ -33,9 +33,21 @@ class SettingsTab extends StatelessWidget {
         ]),
       ]),
       Panel(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6), children: [
-        if (!web) Option('Daily reminder', sign: Sign.bell, more: 'About 10 am on weekdays', first: true, toggled: app.reminds, end: Flip(app.reminds), onTap: () {
+        if (!web) Option('Daily reminder', sign: Sign.bell, more: 'Closing, allotment and listing days', first: true, toggled: app.reminds, end: Flip(app.reminds), onTap: () {
           app.reminds = !app.reminds;
           if (app.reminds) app.phone.mayRemind();
+        }),
+        if (!web && app.reminds)
+          Option('Reminder time', sign: Sign.clock, more: 'Monday to Friday', still: true, onTap: () => _pickTime(context), end: Container(
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: l.ownSoft, borderRadius: BorderRadius.circular(18)),
+            child: Text(oclock(app.remindAt), style: txt(14, 20, w: 500, color: l.ownInk)),
+          )),
+        if (!web) Option('New IPO and allotment', sign: Sign.horn, more: 'A notification when it is out', toggled: app.news, end: Flip(app.news), onTap: () {
+          app.news = !app.news;
+          if (app.news) app.phone.mayRemind();
         }),
         if (!web)
           const _Update()
@@ -75,6 +87,58 @@ class SettingsTab extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+
+  /// A clock to pick the time of the reminders on.
+  static Future<void> _pickTime(BuildContext context) async {
+    final app = AppScope.of(context, listen: false), l = Look.of(context, listen: false), was = app.remindAt.split(':').map(int.parse).toList();
+    WidgetStateColor when(Color on, Color off) => WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? on : off);
+    final button = ButtonStyle(foregroundColor: WidgetStatePropertyAll(l.own), textStyle: WidgetStatePropertyAll(txt(14, 20, w: 500)));
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: was[0], minute: was[1]),
+      initialEntryMode: TimePickerEntryMode.dialOnly,
+      helpText: 'Reminder time, up to 4 pm',
+      confirmText: 'Set',
+      cancelText: 'Cancel',
+      barrierColor: const Color(0x73000000),
+      builder: (context, child) => MediaQuery(
+        // Like all other times in the app, and those of the exchanges
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            timePickerTheme: TimePickerThemeData(
+              backgroundColor: l.card,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              helpTextStyle: txt(14, 20, w: 500, color: l.mid),
+              hourMinuteColor: when(l.ownSoft, l.soft),
+              hourMinuteTextColor: when(l.ownInk, l.ink),
+              hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              hourMinuteTextStyle: txt(44, 52, w: 500),
+              dayPeriodColor: when(l.ownSoft, Colors.transparent),
+              dayPeriodTextColor: when(l.ownInk, l.mid),
+              dayPeriodTextStyle: txt(14, 20, w: 500),
+              dayPeriodBorderSide: BorderSide(color: l.line),
+              dayPeriodShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              dialBackgroundColor: l.soft,
+              dialHandColor: l.own,
+              dialTextColor: when(l.onOwn, l.ink),
+              dialTextStyle: txt(16, 24, w: 500),
+              cancelButtonStyle: button,
+              confirmButtonStyle: button,
+            ),
+          ),
+          child: child!,
+        ),
+      ),
+    );
+    if (t == null || !context.mounted) return;
+    final at = '${'${t.hour}'.padLeft(2, '0')}:${'${t.minute}'.padLeft(2, '0')}';
+    if (at.compareTo(AppState.lastReminder) > 0) return say(context, 'Bidding closes at 5 pm. Choose a time up to 4 pm, so that you can still apply.');
+    app.remindAt = at;
+    app.phone.mayRemind();
+    say(context, 'Reminders now come at ${oclock(at)}, Monday to Friday.');
   }
 
   /// One of the two looks, with a small picture of the app in it.

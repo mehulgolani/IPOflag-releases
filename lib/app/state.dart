@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/ipo.dart';
 import '../core/lists.dart';
+import '../core/notes.dart' as told;
 import '../core/when.dart';
 import 'phone.dart';
 
@@ -20,8 +21,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState(this.saved, this.phone, {http.Client? web}) : web = web ?? http.Client() {
     final last = saved.getString('figures');
     try {
-      if (last != null) figures = Figures.read(jsonDecode(last));
+      if (last != null) _latest = jsonDecode(last);
+      if (saved.getString('past') case final p?) {
+        final j = jsonDecode(p) as Map<String, dynamic>;
+        _past = (v: j['v'] as String, all: j['all'] as List);
+      }
     } catch (_) {/* it will be fetched again */}
+    try {
+      if (_latest != null) figures = Figures.read(_latest, _past.all);
+    } catch (_) {/* the same */}
   }
 
   final SharedPreferences saved;
@@ -60,13 +68,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// With reminders off, the phone is told that there is nothing to remind about.
   void _tell() {
     if (moving) return;
-    phone.remind(jsonEncode(reminds
-        ? {'applied': load('applied'), 'kinds': kinds, 'bells': load('bells')}
-        : {
-            'applied': {},
-            'kinds': {'Mainboard': false, 'SME': false},
-            'bells': {},
-          }));
+    phone.remind(jsonEncode({
+      'at': remindAt,
+      if (reminds) ...{'applied': load('applied'), 'kinds': kinds, 'bells': load('bells')} else ...{
+        'applied': {},
+        'kinds': {'Mainboard': false, 'SME': false},
+        'bells': {},
+      },
+      // New IPOs and allotments, which the phone looks for by itself, but not those that this app has shown already
+      if (news) ...{'news': kinds, 'told': load('read').keys.toList()},
+    }));
   }
 
   Map<String, bool> get kinds => {'Mainboard': load('kinds')['Mainboard'] != false, 'SME': load('kinds')['SME'] != false};
@@ -94,12 +105,41 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void toggleApplied(int id) => save('applied', _flip(load('applied'), id, today()));
 
   bool get reminds => load('remind')['off'] != true;
-  set reminds(bool on) => save('remind', {'off': !on});
+  set reminds(bool on) => save('remind', {...load('remind'), 'off': !on});
+
+  /// The phone says when an IPO is new or an allotment is out.
+  bool get news => load('remind')['news'] != false;
+  set news(bool on) => save('remind', {...load('remind'), 'news': on});
+
+  /// When the reminders of a day come, in India time, like 10:00. Bidding closes at 5 pm, so later than 4 pm would be too late.
+  static const lastReminder = '16:00';
+  String get remindAt => switch (load('remind')['at']) {
+        final String t when RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(t) && t.compareTo(lastReminder) <= 0 => t,
+        _ => '10:00',
+      };
+  set remindAt(String t) => save('remind', {...load('remind'), 'at': t});
 
   bool bell(int id) => load('bells').containsKey('$id');
   void toggleBell(int id) {
     if (!bell(id) && !reminds) reminds = true;
     save('bells', _flip(load('bells'), id, 1));
+  }
+
+  // --- Notifications inside the app ---
+
+  /// Those of the last seven days, the newest first.
+  List<told.Note> get notes => told.notes(ipos);
+
+  /// Not read yet. The ones that only slid in from the top are not read by that.
+  bool unread(told.Note n) => load('read')[n.key] != 1;
+
+  /// Has never been on the screen.
+  bool untold(told.Note n) => !load('read').containsKey(n.key);
+
+  /// Remembers what the person has [read], or only seen for a moment. What is older than the list is forgotten.
+  void mark(Iterable<told.Note> some, {required bool read}) {
+    final was = load('read'), now = {for (final n in notes) if (was.containsKey(n.key)) n.key: was[n.key], for (final n in some) n.key: read || was[n.key] == 1 ? 1 : 0};
+    if (now.length != was.length || now.entries.any((e) => was[e.key] != e.value)) save('read', now);
   }
 
   static Map<String, dynamic> _flip(Map<String, dynamic> m, int id, Object v) => m.containsKey('$id') ? ({...m}..remove('$id')) : {...m, '$id': v};
@@ -110,7 +150,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           for (final p in l)
             if (p is Map && p['name'] is String && p['pan'] is String && isPan(p['pan'] as String)) (name: p['name'] as String, pan: p['pan'] as String),
       ];
-  set people(List<Person> l) => save('pans', [for (final p in l) {'name': p.name, 'pan': p.pan}]);
+  set people(List<Person> l) {
+    save('pans', [for (final p in l) {'name': p.name, 'pan': p.pan}]);
+    // What is known about a removed PAN goes with it.
+    final left = {for (final p in l) p.pan};
+    if (_results.values.any((r) => r.keys.any((k) => !left.contains(k)))) {
+      save('results', {
+        for (final MapEntry(:key, :value) in _results.entries)
+          if ({for (final e in value.entries) if (left.contains(e.key)) e.key: e.value} case final r when r.isNotEmpty) key: r,
+      });
+    }
+  }
+
+  /// Allotment results by IPO and PAN, 0 for no shares. Registrars take their pages down after some time, so the answers stay
+  /// here. Like the PANs they don't leave the phone, and they are not in the backup.
+  Map<String, Map<String, dynamic>> get _results => {for (final MapEntry(:key, :value) in load('results').entries) if (value is Map<String, dynamic>) key: value};
+  int? result(int id, String pan) => _results['$id']?[pan] as int?;
+  void keepResult(int id, String pan, int shares) => save('results', {..._results, '$id': {...?_results['$id'], pan: shares}});
 
   static bool isPan(String s) => RegExp(r'^[A-Z]{5}\d{4}[A-Z]$').hasMatch(s);
 
@@ -136,6 +192,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Figures? figures;
 
+  /// data.json and listed.json as they came.
+  Object? _latest;
+  ({String v, List<Object?> all}) _past = (v: '', all: const []);
+
   /// The last try didn't work, so these are the figures of an earlier one.
   bool failed = false;
   bool busy = false;
@@ -147,7 +207,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Every IPO of the kinds the person wants to see.
   Iterable<Ipo> get ipos => all.where(shows);
   Iterable<Ipo> get all => [for (final f in figures?.all ?? const <Facts>[]) Ipo(f, done: applied(f.id))];
-  Ipo? ipo(int id) => all.where((x) => x.id == id).firstOrNull;
+  Ipo? ipo(int id) => switch (figures?.all.where((f) => f.id == id).firstOrNull) { final f? => Ipo(f, done: applied(id)), _ => null };
 
   Future<void> pull() async {
     if (busy) return;
@@ -157,9 +217,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final r = await web.get(Uri.parse('${site}data.json?t=${clock().millisecondsSinceEpoch ~/ 60000}'), headers: const {'Cache-Control': 'no-cache'}).timeout(const Duration(seconds: 20));
       if (r.statusCode != 200) throw http.ClientException('${r.statusCode}');
       final text = utf8.decode(r.bodyBytes);
-      figures = Figures.read(jsonDecode(text));
+      final j = jsonDecode(text) as Object?;
+      figures = Figures.read(j, _past.all);
+      _latest = j;
       failed = r.headers['x-saved'] == '1'; // without internet, the website's sw.js hands out the last ones
       saved.setString('figures', text);
+      await _older(Figures.version(j));
       onFresh?.call();
     } catch (_) {
       failed = true;
@@ -167,6 +230,25 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     busy = false;
     notifyListeners();
   }
+
+  /// The IPOs of the last six months are fetched only when that list has changed, about once a day.
+  Future<void> _older(String? v) async {
+    if (v == null || v == _past.v) return;
+    try {
+      final r = await web.get(Uri.parse('${site}listed.json?v=$v')).timeout(const Duration(seconds: 30));
+      if (r.statusCode != 200) return;
+      final all = jsonDecode(utf8.decode(r.bodyBytes)) as List<Object?>;
+      figures = Figures.read(_latest, all);
+      _past = (v: v, all: all);
+      saved.setString('past', jsonEncode({'v': v, 'all': all}));
+    } catch (_) {/* the next time */}
+  }
+
+  /// A clock on the screen has run out, so every status is looked at again.
+  void ranOut() => notifyListeners();
+
+  /// The day and the hour. When it changes, a day may have begun or bidding may have closed, and every status is looked at again.
+  String _hour() => dayOf(india()) + india().hour.toString();
 
   /// Fresh figures now, whenever the person comes back, and every 5 minutes while they look.
   void begin() {
@@ -181,7 +263,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _clock?.cancel();
     if (state != AppLifecycleState.resumed) return;
     pull();
-    _clock = Timer.periodic(const Duration(minutes: 5), (_) => pull());
+    var last = _hour(), minutes = 0;
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (++minutes % 5 == 0) pull();
+      if (last != (last = _hour())) notifyListeners();
+    });
   }
 
   @override

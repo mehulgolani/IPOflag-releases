@@ -2,7 +2,7 @@ name: ipoflag
 description: Which IPOs to apply for, and never miss a closing day.
 publish_to: none
 # The number after + must go up with every update. site/app.json tells phones that there is one.
-version: 2.2.0+9
+version: 2.3.0+10
 
 environment:
   sdk: ^3.14.4
@@ -28,9 +28,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon.png
+    # From Noto Color Emoji, because the website can't fetch the emoji of a phone
+    - assets/fire.png
     - assets/fill.js
     - assets/fonts/SchibstedGrotesk-OFL.txt
     - assets/fonts/Inter-OFL.txt
+    - assets/fonts/NotoEmoji-OFL.txt
   fonts:
     - family: Schibsted Grotesk
       fonts:

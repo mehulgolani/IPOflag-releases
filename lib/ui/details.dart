@@ -90,20 +90,29 @@ class DetailsPage extends StatefulWidget {
 class _DetailsPageState extends State<DetailsPage> {
   bool _money = false;
 
+  /// Whoever sees the page of an IPO has read its notifications, also when the phone's own reminder led here.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context), told = [for (final n in app.notes) if (n.ipo.id == widget.id && app.unread(n)) n];
+    if (told.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => app.mark(told, read: true));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), x = AppScope.of(context).ipo(widget.id);
     if (x == null) return const CardPage(top: TopBar('IPO details'), children: [Small('This IPO is no longer listed.')]);
-    final f = x.facts, closed = x.phase == Phase.closed;
+    final f = x.facts;
     return CardPage(
       top: TopBar(
         'IPO details',
         end: SignButton(Sign.share, label: 'Share this IPO', color: l.onTop, onTap: () => share(context, '${x.name} IPO\n$site#/ipo/${x.id}', about: '${x.name} IPO')),
       ),
-      foot: closed ? null : x.phase == Phase.open ? Row(children: [Expanded(child: Applied(x)), const SizedBox(width: 8), Bell(x)]) : Row(children: [Expanded(child: Bell(x, wide: true))]),
+      foot: x.over ? null : x.phase == Phase.open ? Row(children: [Expanded(child: Applied(x)), const SizedBox(width: 8), Bell(x)]) : Row(children: [Expanded(child: Bell(x, wide: true))]),
       children: [
         _top(x),
-        if (closed) _allotment(x),
+        if (f.listed != null) _market(x),
+        if (x.over) _allotment(x),
         _dates(x),
         _subscription(x),
         _applications(x),
@@ -115,11 +124,11 @@ class _DetailsPageState extends State<DetailsPage> {
 
   Widget _top(Ipo x) {
     final l = Look.of(context), f = x.facts;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: BoxDecoration(color: l.card, borderRadius: BorderRadius.circular(20)),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: l.rim)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Material(
+      color: l.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: l.rim)),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           LogoBox(f),
           const SizedBox(width: 12),
@@ -127,28 +136,79 @@ class _DetailsPageState extends State<DetailsPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Semantics(header: true, child: Text(x.name, style: txt(18, 24, w: 500, color: l.ink))),
               const SizedBox(height: 3),
-              Text(x.about, style: txt(12, 18, color: l.dim)),
+              if (x.debut || x.last && !x.done) Status(x) else Text(x.about, style: txt(12, 18, color: l.dim)),
             ]),
           ),
-          const SizedBox(width: 12),
-          Tile(x, big: true),
+          // After the listing the GMP stands next to the real prices below
+          if (x.phase != Phase.listed) ...[const SizedBox(width: 12), Tile(x, big: true)],
         ]),
         const SizedBox(height: 18),
         Grid([
-          Kv('You pay', rs(x.pay)),
+          Kv(x.phase == Phase.listed ? 'It cost' : 'You pay', rs(x.pay)),
           Kv('Minimum', '${inr(f.qty)} shares'),
           Kv('Retail chance', x.chance),
           Kv('Price', x.band),
           Kv('Issue size', x.size),
-          Kv('May list near', x.nearly),
+          x.phase == Phase.listed ? Kv('Type', f.type) : Kv('May list near', x.nearly),
         ]),
-        if (Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
-      ]),
+        if (x.phase != Phase.listed && Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
+      ])),
     );
+  }
+
+  /// What the GMP said, what the listing brought and what a share costs now, next to each other.
+  Widget _market(Ipo x) {
+    final l = Look.of(context), f = x.facts, off = x.off.abs();
+    Widget price(String name, num? v, {bool guess = false}) => MergeSemantics(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: txt(12, 16, color: l.dim)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(v != null ? rs(v) : guess ? 'No GMP' : x.debut ? 'Not yet' : 'Not known', softWrap: false, style: txt(18, 24, w: 500, color: v == null ? l.dim : l.ink)),
+            ),
+            if (v != null) Text(percent(x.gain(v)), style: txt(14, 20, w: 500, color: guess ? l.mid : l.change(x.gain(v)))),
+          ]),
+        );
+    return Panel(title: 'GMP, listing and current', side: f.now == null ? null : stamp(f.nowAt!), children: [
+      const SizedBox(height: 16),
+      Grid(flex: const [1, 1, 1], [
+        price('GMP said', x.gmp == null ? null : f.price + x.gmp!, guess: true),
+        price('Listing', f.listed),
+        price('Current', f.now),
+      ]),
+      const SizedBox(height: 16),
+      Container(height: 1, color: l.line),
+      const SizedBox(height: 14),
+      Profits(x),
+      const SizedBox(height: 16),
+      Container(height: 1, color: l.line),
+      const SizedBox(height: 14),
+      if (x.gmp != null)
+        Text(
+          off <= 5 ? 'GMP was right, within 5% of the listing.' : 'GMP was ${off.toStringAsFixed(0)}% too ${x.off > 0 ? 'low' : 'high'}.',
+          style: txt(14, 20, w: 500, color: l.ink),
+        ),
+      Small(
+        f.now != null
+            ? 'The current price can be about 15 minutes old. Not for trading.'
+            : x.debut
+                ? 'The current price comes from the next trading day on.'
+                : 'There is no current price for this share right now.',
+        top: x.gmp == null ? 0 : 6,
+      ),
+    ]);
   }
 
   Widget _allotment(Ipo x) {
     final f = x.facts, t = today();
+    if (x.phase == Phase.listed) {
+      return Panel(title: 'Allotment', children: [
+        Small(f.gone ? 'The registrar has taken this result off its page. Results you checked before are still here.' : 'Registrars take a result off their page some time after the listing.', top: 10),
+        if (f.check != null) ...[const SizedBox(height: 16), Pill(f.gone ? 'See saved results' : 'Check allotment', good: !f.gone, onTap: () => openCheck(context, x))],
+      ]);
+    }
     final (head, text) = !x.due
         ? ('Expected ${day(f.allot)}', 'The button to check your result appears here that day.')
         : f.out
@@ -170,18 +230,18 @@ class _DetailsPageState extends State<DetailsPage> {
     final all = stages([(f.open, f.open), (f.open, f.close), (f.allot, f.allot), (f.list, f.list)]);
     final names = [
       (f.open.compareTo(t) > 0 ? 'Opens' : 'Opened', f.open),
-      (x.phase == Phase.closed ? 'Closed' : 'Closes', f.close),
+      (x.over ? 'Closed' : 'Closes', f.close),
       ('Allotment', f.allot),
-      ('Listing', f.list),
+      (x.phase == Phase.listed ? 'Listed' : 'Listing', f.list),
     ];
-    return Panel(title: 'Key dates', children: [
+    return Panel(title: 'Key dates', chip: PhaseChip(x.phase), children: [
       const SizedBox(height: 18),
       CustomPaint(size: const Size(double.infinity, 11), painter: _Steps(all, l.mark, l.track)),
       const SizedBox(height: 8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final (name, d) in names) Expanded(child: Kv(name, day(d), size: 13)),
       ]),
-      const Small('Allotment and listing dates can still change.', top: 16),
+      if (x.phase != Phase.listed) const Small('Allotment and listing dates can still change.', top: 16),
     ]);
   }
 
@@ -191,18 +251,21 @@ class _DetailsPageState extends State<DetailsPage> {
     final f = x.facts, total = f.bids['total'];
     String part(num v) => (_money ? v * f.price / 1e7 : v / 1e5).toStringAsFixed(2);
     return Panel(
-      title: x.phase == Phase.closed ? 'Final subscription' : 'Live subscription',
+      title: x.over ? 'Final subscription' : 'Live subscription',
       side: f.subAt == null ? null : 'Updated ${stamp(f.subAt!)}',
       children: f.subAt == null
           ? const [Small('Starts when bidding opens.', top: 10)]
           : [
-              Large(total == null ? '–' : '${total.times.toStringAsFixed(2)}x', 'subscribed in total'),
-              const SizedBox(height: 16),
-              Choice(const {false: 'Shares', true: '₹ crore'}, _money, (v) => setState(() => _money = v)),
+              // Side by side, and below each other where the letters are large
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
+                Large(total == null ? '–' : '${total.times.toStringAsFixed(2)}x', 'in total'),
+                SmallChoice(const {false: 'Shares', true: '₹ Cr'}, _money, (v) => setState(() => _money = v)),
+              ]),
               Sheet(const ['Investor', 'Offered', 'Applied', 'Times'], const [28, 26, 26, 20], [
                 for (final (k, name) in _investors)
                   if (f.bids[k] case final b?) (cells: [name, part(b.offered), part(b.asked), '${b.times.toStringAsFixed(2)}x'], part: k == 'big' || k == 'small'),
               ]),
+              if (f.bids.length == 1 && x.over) const Small('For this older IPO only the total is still published.', top: 10),
               Small(_money ? 'Value at ${rs(f.price)} a share.' : 'Shares in lakh.', top: 10),
             ],
     );

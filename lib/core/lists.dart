@@ -37,8 +37,23 @@ List<Ipo> sorted(Iterable<Ipo> all, List<By> by) {
   return [for (final (_, x) in list) x];
 }
 
-/// One tab of the list.
-List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all.where((x) => x.phase == phase), switch (order) {
+/// The newest listing first.
+int _late(Ipo a, Ipo b) => _first(b.facts.list, a.facts.list);
+
+/// What a listed IPO makes of the smallest bid now, or made on its first day.
+int _made(Ipo x) => x.made(x.facts.now ?? x.facts.listed!);
+
+/// One tab of the list: open, upcoming or closed. The closed ones begin with those listed today, then come those that wait for
+/// their allotment or listing, and then the ones listed in the last six months.
+List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => [
+      if (phase == Phase.closed) ..._part(all.where((x) => x.debut), Phase.listed, order),
+      ..._part(all.where((x) => x.phase == phase), phase, order),
+      if (phase == Phase.closed) ..._part(all.where((x) => x.phase == Phase.listed && !x.debut), Phase.listed, order),
+    ];
+
+List<Ipo> _part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all, switch (order) {
+      Order.closing when phase == Phase.listed => [_late, (a, b) => _first(b.facts.close, a.facts.close)],
+      Order.profit when phase == Phase.listed => [(a, b) => _made(b) - _made(a)],
       Order.gmp => [_high],
       Order.closing => [(a, b) => _first(a.facts.close, b.facts.close), _high],
       Order.profit => [(a, b) => b.earn - a.earn],
@@ -47,8 +62,23 @@ List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => sorted(all.where(
           Phase.open => [_good, (a, b) => _first(a.facts.close, b.facts.close), _high],
           Phase.upcoming => [(a, b) => _first(a.facts.open, b.facts.open), _good, _high],
           Phase.closed => [_good, (a, b) => _first(a.facts.list, b.facts.list), _high],
+          Phase.listed => [_late, (a, b) => b.gain(b.facts.listed!).compareTo(a.gain(a.facts.listed!))],
         },
     });
+
+/// Where a new month of listings begins in the closed ones, while they are sorted by date: the first IPO of it, and its name.
+Map<int, String> months(List<Ipo> closed, Order order) {
+  final names = <int, String>{};
+  if (order != Order.rating && order != Order.closing) return names;
+  var last = today().substring(0, 7);
+  for (final x in closed) {
+    if (x.phase != Phase.listed || x.debut) continue;
+    final m = x.facts.list.substring(0, 7);
+    if (m != last) names[x.id] = monthOf(x.facts.list);
+    last = m;
+  }
+  return names;
+}
 
 /// The line on top of the list: a good IPO to look at now with [label] in front, or only words.
 typedef Headline = ({String label, Ipo? ipo});
@@ -68,9 +98,12 @@ Headline headline(Iterable<Ipo> all, {required bool mainboard, required bool sme
   return next == null ? (label: 'Next ${kind}IPO opens ${near(first)}', ipo: null) : (label: 'Opens ${near(first)}', ipo: next);
 }
 
+/// Those that still have a day ahead of them, or have one today. The calendar is about these, and so are the allotments.
+Iterable<Ipo> current(Iterable<Ipo> all) => all.where((x) => x.phase != Phase.listed || x.debut);
+
 /// The timeline: still running first, then by closing day.
 List<Ipo> lanes(Iterable<Ipo> all) => sorted(all, [
-      (a, b) => (a.phase == Phase.closed ? 1 : 0) - (b.phase == Phase.closed ? 1 : 0),
+      (a, b) => (a.over ? 1 : 0) - (b.over ? 1 : 0),
       (a, b) => _first(a.facts.close, b.facts.close),
       _good,
       _high,
@@ -90,16 +123,26 @@ Map<String, Map<Happens, List<Ipo>>> diary(Iterable<Ipo> all, {bool past = false
   return {for (final d in map.keys.toList()..sort()) d: map[d]!};
 }
 
-/// Closed IPOs whose allotment is out, due, or still to come.
+/// Closed IPOs whose allotment is out, due, or still to come. They stay until the end of the listing day.
 ({List<Ipo> out, List<Ipo> due, List<Ipo> coming}) allotments(Iterable<Ipo> all) {
   int name(Ipo a, Ipo b) => _first(a.name.toLowerCase(), b.name.toLowerCase());
   int late(Ipo a, Ipo b) => _first(b.facts.allot, a.facts.allot);
-  final closed = all.where((x) => x.phase == Phase.closed);
+  final closed = current(all).where((x) => x.over);
   return (
     out: sorted(closed.where((x) => x.due && x.facts.out), [late, name]),
     due: sorted(closed.where((x) => x.due && !x.facts.out), [late, name]),
     coming: sorted(closed.where((x) => !x.due), [(a, b) => late(b, a), (a, b) => name(b, a)]),
   );
+}
+
+/// Everything whose allotment is out, also long ago, with [words] in its name. The newest comes first.
+List<Ipo> search(Iterable<Ipo> all, String words) {
+  String plain(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), ' ').trim();
+  final want = plain(words).split(' ');
+  return sorted(all.where((x) => x.over && x.due && x.facts.out && want.every((w) => ' ${plain(x.name)}'.contains(' $w') || plain(x.name).replaceAll(' ', '').startsWith(want.join()))), [
+    (a, b) => _first(b.facts.allot, a.facts.allot),
+    (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase()),
+  ]);
 }
 
 /// Announced allotments, the newest first: those of the last 24 hours, and those before.

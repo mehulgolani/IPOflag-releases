@@ -19,7 +19,8 @@ enum Level {
 enum Phase {
   open('Open'),
   upcoming('Upcoming'),
-  closed('Closed');
+  closed('Closed'),
+  listed('Listed');
 
   const Phase(this.word);
   final String word;
@@ -38,6 +39,12 @@ String inr(num v) {
   final cut = whole.length > 3 ? whole.length - 3 : 0;
   final head = whole.substring(0, cut).replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},');
   return '${minus ? '-' : ''}$head${cut > 0 ? ',' : ''}${whole.substring(cut)}${rest.isEmpty ? '' : '.${rest.first}'}';
+}
+
+/// +19.8%, −5% or 0%
+String percent(num v) {
+  final s = v.abs().toStringAsFixed(1).replaceFirst('.0', '');
+  return '${s == '0' ? '' : v < 0 ? '−' : '+'}$s%';
 }
 
 String rs(num v) => '${v < 0 ? '−₹' : '₹'}${inr(v.abs())}';
@@ -70,8 +77,13 @@ class Facts {
         gmp2 = j['gmp2'] as num?,
         out = j['out'] == true,
         outAt = j['outAt'] as String?,
+        newAt = switch (j['newAt']) { final String t when t.length > 15 && DateTime.tryParse('${t.substring(0, 16)}:00Z') != null => t, _ => null },
         check = j['check'] as String?,
         logo = j['logo'] as String?,
+        listed = j['listed'] as num?,
+        now = j['now'] as num?,
+        nowAt = j['nowAt'] as String?,
+        gone = j['gone'] == true,
         subAt = j['sub']?['at'] as String?,
         bids = {
           for (final MapEntry(:key, :value) in ((j['sub']?['rows'] ?? const <String, dynamic>{}) as Map<String, dynamic>).entries)
@@ -95,6 +107,17 @@ class Facts {
 
   /// When the allotment was first seen at the registrar, like 2026-12-24T21:47+05:30, or only the day.
   final String? outAt;
+
+  /// When it was first seen, like 2026-12-24T10:35+05:30. Not known for those that were there from the beginning.
+  final String? newAt;
+
+  /// The price of the first trade on the listing day, and the last one now with its time. The day after the listing is the first
+  /// with a price for now.
+  final num? listed, now;
+  final String? nowAt;
+
+  /// The registrar has taken the result off its page. They all do that some time after the listing.
+  final bool gone;
   final Map<String, Bids> bids;
   final Map<String, int> share;
   final List<Review> reviews;
@@ -104,7 +127,9 @@ class Facts {
 class Ipo {
   Ipo(this.facts, {this.done = false}) {
     final f = facts, t = today();
-    phase = f.open.compareTo(t) > 0
+    phase = f.listed != null
+        ? Phase.listed
+        : f.open.compareTo(t) > 0
         ? Phase.upcoming
         : f.close.compareTo(t) > 0 || (f.close == t && !tooLate())
             ? Phase.open
@@ -150,9 +175,21 @@ class Ipo {
 
   String get pct => gmp == null ? '–' : '${raw > 0 && raw < 1 ? '<1' : raw.floor()}%';
   num get pay => facts.price * facts.qty;
+  /// Bidding is over, whether it is listed or not.
+  bool get over => phase == Phase.closed || phase == Phase.listed;
+
+  /// It was listed today.
+  bool get debut => phase == Phase.listed && facts.list == today();
+
+  /// How many % the listing was away from the last GMP, rounded like the numbers people see.
+  double get off => ((gain(facts.listed!) - raw) * 10).round() / 10;
+
+  /// How far a price is from that of the IPO, in percent, and what it makes of the smallest bid.
+  num gain(num price) => (price / facts.price - 1) * 100;
+  int made(num price) => ((price - facts.price) * facts.qty).round();
   int get earn => ((gmp ?? 0) * facts.qty + .5).floor();
   Bids? get retail => facts.bids['retail'];
-  String get chance => phase == Phase.upcoming || facts.subAt == null ? 'Not open yet' : retail == null ? 'No retail part' : odds(retail!.times);
+  String get chance => phase == Phase.upcoming || facts.subAt == null ? 'Not open yet' : retail == null ? (phase == Phase.listed && (facts.share['retail'] ?? 0) > 0 ? 'Not known' : 'No retail part') : odds(retail!.times);
   String get band => facts.low == facts.price ? rs(facts.price) : '${rs(facts.low)}–${inr(facts.price)}';
   String get size => facts.size == 0 ? 'Not known' : '${rs(facts.size >= 100 ? facts.size.round() : facts.size)} Cr';
   String get nearly => gmp == null ? 'Not known' : rs(facts.price + gmp!);
@@ -163,12 +200,23 @@ class Ipo {
     return switch (phase) {
       Phase.upcoming => 'Opens ${near(f.open)}',
       Phase.open => last ? 'Closing today' : 'Closes ${near(f.close)}',
-      Phase.closed when f.list == t => 'Lists today',
+      Phase.listed => f.list == t ? 'Listed today' : 'Listed ${day(f.list)}',
+      Phase.closed when f.list == t => 'Listing today',
+      Phase.closed when f.close == t => 'Closed today',
       Phase.closed when f.out && f.allot.compareTo(t) <= 0 => 'Allotment out',
       Phase.closed when f.allot.compareTo(t) >= 0 => 'Allotment ${near(f.allot)}',
       Phase.closed => 'Lists ${near(f.list)}',
     };
   }
+
+  /// How many times over an investor's part is subscribed, like 239x or 26.5x. Null when there is no such part, or no figure yet.
+  String? times(String who) {
+    final n = facts.bids[who]?.times;
+    return n == null ? null : '${n.toStringAsFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2)}x';
+  }
+
+  /// Big investors want far more than there is for them.
+  bool get hot => (facts.bids['qib']?.times ?? 0) > 50;
 
   /// The line under the name on a card.
   String get when => done ? 'Applied. $next' : sme ? '$next, SME' : next;
@@ -196,19 +244,34 @@ class Ipo {
 class Figures {
   Figures(this.at, this.all);
 
-  /// Throws a [FormatException] when it makes no sense. One odd IPO does not spoil the rest.
-  factory Figures.read(Object? j) {
+  /// [j] is data.json, and [past] is listed.json with the IPOs listed before today. Their prices are in data.json, because only
+  /// those change during the day. Throws a [FormatException] when data.json makes no sense. One odd IPO does not spoil the rest.
+  factory Figures.read(Object? j, [List<Object?> past = const []]) {
     if (j is! Map<String, dynamic> || j['at'] is! String || j['ipos'] is! List) throw const FormatException('not the figures');
     final all = <Facts>[];
-    for (final x in j['ipos'] as List) {
+    void add(Object? x) {
       try {
         all.add(Facts.of(x as Map<String, dynamic>));
       } catch (_) {/* a new kind of record, or a broken one */}
     }
+
+    (j['ipos'] as List).forEach(add);
     if (all.isEmpty && (j['ipos'] as List).isNotEmpty) throw const FormatException('no IPO makes sense');
     hour(j['at'] as String);
+    if (j['past'] case {'now': final Map prices, 'gone': final List gone}) {
+      final here = {for (final f in all) f.id}, off = gone.toSet();
+      for (final x in past) {
+        if (x case {'id': final int id, 'listed': num _} when !here.contains(id)) {
+          final now = prices['$id'];
+          add({...x as Map<String, dynamic>, if (now is List && now.length == 2) ...{'now': now[0], 'nowAt': now[1]}, 'gone': off.contains(id)});
+        }
+      }
+    }
     return Figures(j['at'] as String, all);
   }
+
+  /// Which listed.json belongs to these figures.
+  static String? version(Object? j) => j is Map && j['past'] is Map ? j['past']['v'] as String? : null;
 
   final String at;
   final List<Facts> all;
