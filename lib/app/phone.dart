@@ -9,6 +9,10 @@ class Phone {
   }
   static const _line = MethodChannel('app.ipoflag/phone');
 
+  /// The app runs as a website. There it has no reminders, no Google backup, no updates of its own, and can't look into a
+  /// registrar's page.
+  bool get browser => false;
+
   /// A reminder was tapped while the app was open already.
   void Function(String place)? onGo;
 
@@ -59,4 +63,22 @@ class Phone {
   /// cancelled, full, refused, or notOurs when the file is not a newer IPO Flag from the same maker. With handed, another
   /// installer of the phone took it over.
   Future<String> install(String file) async => await _line.invokeMethod<String>('install', file) ?? 'refused';
+}
+
+/// The website: a browser does none of that, except copy.
+class Browser extends Phone {
+  @override
+  bool get browser => true;
+  @override
+  Future<String?> opened() async => null;
+  @override
+  Future<bool> old() async => false;
+  @override
+  Future<void> remind(String mine) async {}
+  @override
+  Future<void> mayRemind() async {}
+  @override
+  Future<void> look({required bool dark}) async {}
+  @override
+  Future<void> copy(String pan) => Clipboard.setData(ClipboardData(text: pan));
 }

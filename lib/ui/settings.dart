@@ -1,5 +1,5 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/backup.dart';
@@ -20,7 +20,7 @@ class SettingsTab extends StatelessWidget {
   final ScrollController scroll;
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context), l = Look.of(context), people = app.people.length, cloud = BackupScope.of(context);
+    final app = AppScope.of(context), l = Look.of(context), people = app.people.length, cloud = BackupScope.of(context), web = app.phone.browser;
     return MainPage(scroll: scroll, bar: const MainBar('Settings'), pulls: false, children: [
       Panel(title: 'Theme', children: [
         const SizedBox(height: 16),
@@ -33,13 +33,16 @@ class SettingsTab extends StatelessWidget {
         ]),
       ]),
       Panel(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6), children: [
-        Option('Daily reminder', sign: Sign.bell, more: 'About 10 am on weekdays', first: true, toggled: app.reminds, end: Flip(app.reminds), onTap: () {
+        if (!web) Option('Daily reminder', sign: Sign.bell, more: 'About 10 am on weekdays', first: true, toggled: app.reminds, end: Flip(app.reminds), onTap: () {
           app.reminds = !app.reminds;
           if (app.reminds) app.phone.mayRemind();
         }),
-        const _Update(),
-        Option('Saved PANs', sign: Sign.id, more: people == 0 ? 'For checking allotment' : '$people saved on this phone', onTap: () => openPans(context)),
-        Option(
+        if (!web)
+          const _Update()
+        else if (defaultTargetPlatform == TargetPlatform.android)
+          Option('Get the Android app', sign: Sign.down, more: 'Adds reminders and one-tap allotment check', first: true, onTap: () => launchUrl(Updates.page)),
+        Option('Saved PANs', sign: Sign.id, first: web && defaultTargetPlatform != TargetPlatform.android, more: people == 0 ? 'For checking allotment' : '$people saved ${web ? 'in this browser' : 'on this phone'}', onTap: () => openPans(context)),
+        if (!web) Option(
           'Google backup',
           sign: Sign.cloud,
           more: cloud.found != null
@@ -54,7 +57,7 @@ class SettingsTab extends StatelessWidget {
           onTap: () => openBackup(context),
         ),
         Option('How it works', sign: Sign.info, more: 'Ratings, I’ve applied and the bell', onTap: () => openRules(context)),
-        Option('Share IPO Flag', sign: Sign.share, onTap: () => SharePlus.instance.share(ShareParams(text: 'IPO Flag\n$site', subject: 'IPO Flag'))),
+        Option('Share IPO Flag', sign: Sign.share, onTap: () => share(context, 'IPO Flag\n$site', about: 'IPO Flag')),
       ]),
       Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),

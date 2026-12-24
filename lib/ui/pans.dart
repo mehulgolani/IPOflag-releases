@@ -130,7 +130,7 @@ class _PansPageState extends State<PansPage> {
         Field('Name', _name, node: _first, next: true),
         Field('PAN', _pan, pan: true, max: 10, hint: 'ABCDE1234F', onDone: () => _add(app)),
         Wrong(_wrong),
-        Pill('Save on this phone', good: true, onTap: () => _add(app)),
+        Pill(app.phone.browser ? 'Save in this browser' : 'Save on this phone', good: true, onTap: () => _add(app)),
       ]),
       if (all.isNotEmpty)
         Panel(title: '${all.length} saved', children: [
@@ -162,8 +162,10 @@ class _PansPageState extends State<PansPage> {
               ]),
             ),
         ]),
-      const Small(
-        'Used only to check allotment. PANs are saved only on this phone. A PAN goes to the IPO’s official registrar when you check with it, and nowhere else, unless you add them to your Google backup. Anyone who can unlock your phone can open them, and they are lost if you clear the app’s data.',
+      Small(
+        app.phone.browser
+            ? 'Used only to check allotment. PANs are saved only in this browser. They leave it only when you copy one to paste it on the registrar’s page. Anyone who can unlock this device can open them, and they are lost if you clear the browser’s data.'
+            : 'Used only to check allotment. PANs are saved only on this phone. A PAN goes to the IPO’s official registrar when you check with it, and nowhere else, unless you add them to your Google backup. Anyone who can unlock your phone can open them, and they are lost if you clear the app’s data.',
       ),
     ]);
   }

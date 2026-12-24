@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -111,7 +112,7 @@ class Look {
 
   /// The phone's own signs are light on a green or dark header, and dark on a white one.
   SystemUiOverlayStyle get bars => (dark || green ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-        statusBarColor: Colors.transparent,
+        statusBarColor: kIsWeb ? top : Colors.transparent, // a browser colours its own bar with it
         systemNavigationBarColor: card,
         systemNavigationBarDividerColor: Colors.transparent,
         systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,

@@ -10,6 +10,7 @@ import 'package:ipoflag/app/desk.dart';
 import 'package:ipoflag/app/updates.dart';
 import 'package:ipoflag/core/ipo.dart';
 import 'package:ipoflag/core/lists.dart';
+import 'package:ipoflag/main.dart';
 import 'package:ipoflag/ui/card.dart';
 import 'package:ipoflag/ui/look.dart';
 import 'package:ipoflag/ui/parts.dart';
@@ -569,9 +570,9 @@ void main() {
       final all = await start(t, web: site(8, const []));
       await tab(t, 'Settings');
       expect(all.updates.step, Stand.newest);
-      expect(find.text('Version 2.1, the newest'), findsOne);
+      expect(find.text('Version $version, the newest'), findsOne);
       await tap(t, find.text('App update'));
-      expect(find.text('Version 2.1. Checked just now'), findsOne);
+      expect(find.text('Version $version. Checked just now'), findsOne);
     });
   });
 
@@ -632,5 +633,46 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await settle(t);
     expect(find.descendant(of: row, matching: find.byType(CircularProgressIndicator)), findsNothing);
+  });
+
+  group('the website', () {
+    for (final (size, text) in const [(Size(390, 844), 1.0), (Size(320, 568), 1.6)]) {
+      testWidgets('leaves out what a browser can’t do, ${size.width.round()} wide', (t) async {
+        final all = await start(t, size: size, text: text, phone: FakePhone()..browser = true, saved: {'pans': people});
+        await t.tap(find.text('Settings').last);
+        await settle(t);
+        for (final gone in ['Daily reminder', 'App update', 'Google backup']) {
+          expect(find.text(gone), findsNothing, reason: gone);
+        }
+        expect(find.text('Get the Android app'), findsOneWidget);
+        expect(find.text('3 saved in this browser'), findsOneWidget);
+        await t.tap(find.text('Allotment').last);
+        await settle(t);
+        await t.tap(find.text('Check').first);
+        await settle(t);
+        expect(find.text('Copy and open'), findsNWidgets(3));
+        expect(all.desk.asked, isEmpty);
+        expect(all.updates.step, Stand.newest);
+      });
+    }
+
+    testWidgets('opens at the IPO of a shared link, and another address leads there', (t) async {
+      t.platformDispatcher.defaultRouteNameTestValue = '/ipo/1882';
+      addTearDown(t.platformDispatcher.clearDefaultRouteNameTestValue);
+      await start(t, phone: FakePhone()..browser = true);
+      expect(find.text('IPO details'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await settle(t);
+      expect(find.text('IPO details'), findsNothing);
+      await t.binding.handlePushRoute('/ipo/1882');
+      await settle(t);
+      expect(find.text('IPO details'), findsOneWidget);
+    });
+
+    test('the bell fills in Google Calendar', () {
+      final x = Ipo(Figures.read(figures()).all.first), u = calendar(x);
+      expect(u.host, 'calendar.google.com');
+      expect(u.queryParameters['dates'], matches(r'^\d{8}T100000/\d{8}T103000$'));
+    });
   });
 }

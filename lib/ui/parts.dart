@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app/logos.dart';
 import '../core/ipo.dart';
@@ -142,6 +144,10 @@ class Bell extends StatelessWidget {
     final app = AppScope.of(context), l = Look.of(context), on = app.bell(ipo.id);
     final label = ipo.phase == Phase.upcoming ? 'Remind me when it opens' : 'Remind me on closing day';
     void tap() {
+      if (app.phone.browser) {
+        launchUrl(calendar(ipo), webOnlyWindowName: '_blank');
+        return;
+      }
       HapticFeedback.selectionClick();
       app.toggleBell(ipo.id);
       if (app.bell(ipo.id)) app.phone.mayRemind();
@@ -169,9 +175,31 @@ class Bell extends StatelessWidget {
   }
 }
 
+/// The website can't remind anyone by itself, so there the bell opens Google Calendar with the reminder filled in.
+Uri calendar(Ipo x) {
+  final soon = x.phase == Phase.upcoming, d = (soon ? x.facts.open : x.facts.close).replaceAll('-', '');
+  return Uri.https('calendar.google.com', '/calendar/render', {
+    'action': 'TEMPLATE',
+    'text': '${x.name} IPO ${soon ? 'opens' : 'closes'} today',
+    'dates': '${d}T100000/${d}T103000',
+    'ctz': 'Asia/Kolkata',
+    'details': soon ? 'Bidding is open from 10 am.' : 'Last day to apply. Approve the UPI request by 5 pm.',
+  });
+}
+
+/// Hands [text] to the phone's share menu. A browser without one copies it.
+Future<void> share(BuildContext context, String text, {String? about}) async {
+  try {
+    await SharePlus.instance.share(ShareParams(text: text, subject: about, mailToFallbackEnabled: false));
+  } catch (_) {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (context.mounted) say(context, 'Copied. Paste it where you want to share it.');
+  }
+}
+
 /// A few words about what a tap just did. They go away by themselves.
 void say(BuildContext context, String text) {
-  final l = Look.of(context, listen: false);
+  final l = Look.of(context, listen: false), wide = MediaQuery.sizeOf(context).width, side = wide > 560 ? (wide - 528) / 2 : 16.0;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
@@ -180,7 +208,7 @@ void say(BuildContext context, String text) {
       elevation: 3,
       duration: const Duration(seconds: 6),
       // Above the buttons at the bottom, so that they can be tapped again at once.
-      margin: EdgeInsets.fromLTRB(16, 0, 16, 92 + MediaQuery.viewPaddingOf(context).bottom),
+      margin: EdgeInsets.fromLTRB(side, 0, side, 92 + MediaQuery.viewPaddingOf(context).bottom),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       content: Text(text, style: txt(14, 20, w: 500, color: Colors.white)),
@@ -218,6 +246,8 @@ class Applied extends StatelessWidget {
             context,
             !app.applied(ipo.id)
                 ? 'No longer marked as applied.'
+                : app.phone.browser
+                ? 'Marked as applied.${days.isEmpty ? '' : ' Next: $days.'}'
                 : !app.reminds
                     ? 'Marked as applied. Turn on Daily reminder in Settings to hear about allotment and listing.'
                     : 'Marked as applied. You’ll get a reminder at about 10 am: $days.',
