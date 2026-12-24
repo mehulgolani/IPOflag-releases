@@ -45,6 +45,10 @@ class SettingsTab extends StatelessWidget {
             decoration: BoxDecoration(color: l.ownSoft, borderRadius: BorderRadius.circular(18)),
             child: Text(oclock(app.remindAt), style: txt(14, 20, w: 500, color: l.ownInk)),
           )),
+        if (!web) Option('New IPO and allotment', sign: Sign.horn, more: 'A notification when it is out', toggled: app.news, end: Flip(app.news), onTap: () {
+          app.news = !app.news;
+          if (app.news) app.phone.mayRemind();
+        }),
         if (!web)
           const _Update()
         else if (defaultTargetPlatform == TargetPlatform.android)

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ipoflag/ui/card.dart';
 import 'package:ipoflag/ui/parts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,10 +16,18 @@ void main() {
   const results = {'2381': {'ABCDE1234F': 118, 'FGHIJ5678K': 0, 'KLMNO9012P': 0}};
 
   void looks(String paint, String theme, String end, Set<String>? only) {
-    void board(String name, Future<void> Function(WidgetTester t, Everything all) run, {Map<String, Object> saved = const {}}) {
+    void board(String name, Future<void> Function(WidgetTester t, Everything all) run, {Map<String, Object> saved = const {}, bool news = false}) {
       if (only != null && !only.contains(name)) return;
       testWidgets('$name$end', (t) async {
         final h = half();
+        for (final x in [...h.data['ipos'] as List, ...h.listed].cast<Map<String, dynamic>>()) {
+          x.remove('newAt');
+          if (!news) continue;
+          // Two new IPOs, and two allotments with one of them at a known time
+          if (x['out'] == true) x['outAt'] = switch (x['id']) { 2040 => '2026-12-23T22:24+05:30', 2343 => '2026-12-22', _ => '2026-12-10' };
+          if (x['id'] == 2301) x['newAt'] = '2026-12-24T10:35+05:30';
+          if (x['id'] == 1863) x['newAt'] = '2026-12-22T18:05+05:30';
+        }
         final all = await start(t, at: '2026-12-24T05:55:00Z', data: h.data, listed: h.listed, saved: {'look': {'theme': theme, 'paint': paint}, ...saved});
         await run(t, all);
         for (var i = 0; i < 4; i++) {
@@ -64,12 +73,15 @@ void main() {
       }
       await Scrollable.ensureVisible(t.element(find.text('Sillverton Industries')), alignment: .16);
     });
-    board('CardOpen', (t, all) => tap(t, find.text('Closing today').first));
+    board('CardOpen', (t, all) => tap(t, find.byType(Countdown).first));
     board('CardListed', (t, all) async {
       await part(t, 'Closed');
       await tap(t, find.text('Carlsberg India').last);
     });
     board('Filter', (t, all) => tap(t, find.bySemanticsLabel('Filter and sort').first));
+
+    board('Banner', (t, all) async {}, news: true);
+    board('Notifications', (t, all) => tap(t, find.bySemanticsLabel(RegExp('^Notifications')).first), news: true);
 
     board('DetailsOpen', (t, all) => page(t, all, 'Supreet Chemicals', more: 104));
     board('DetailsUpcoming', (t, all) => page(t, all, 'Transline Technologies', more: 104));
@@ -120,7 +132,7 @@ void main() {
   }
 
   looks('White', 'Light', '', null);
-  const some = {'Open', 'Closed', 'CardListed', 'DetailsListedToday', 'Timeline', 'Allotment', 'AllotmentResult', 'Settings'};
+  const some = {'Open', 'Notifications', 'Closed', 'CardListed', 'DetailsListedToday', 'Timeline', 'Allotment', 'AllotmentResult', 'Settings'};
   looks('Green', 'Light', 'Green', some);
   looks('White', 'Dark', 'Dark', some);
 }

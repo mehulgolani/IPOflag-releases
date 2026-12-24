@@ -411,6 +411,11 @@ def main():
     lists = announced({x['check'].split('/')[2] for x in out + list(kept.values()) if x['check'] and x['close'] < today})
     for x in out:
         settle(x, lists, old.get(x['id']), now)
+        # Since when an upcoming IPO is known, for the notifications. Nobody can say that for those from before it was noted.
+        if x['id'] in old:
+            x['newAt'] = old[x['id']].get('newAt')
+        else:
+            x['newAt'] = now.isoformat(timespec='minutes') if old and x['open'] >= today else None
     # Listed before today. Only their price still changes, so each is read once.
     before = [r for r in dated if r['~Str_Listing'] < today and first(r)]
     if '--past' in sys.argv:

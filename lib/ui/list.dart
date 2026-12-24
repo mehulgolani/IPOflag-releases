@@ -9,6 +9,7 @@ import 'details.dart';
 import 'filter.dart';
 import 'icons.dart';
 import 'look.dart';
+import 'news.dart';
 import 'parts.dart';
 import 'rules.dart';
 import 'scope.dart';
@@ -199,10 +200,11 @@ class _Top extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text.rich(TextSpan(text: 'IPO ', style: txt(18, 22, w: 700, color: l.onTop, track: -.03).copyWith(fontFamily: 'Inter Name', fontVariations: []), children: [TextSpan(text: 'Flag', style: TextStyle(color: l.green ? l.onTop : l.own))])),
-              Text('Updated ${stamp(app.figures!.at)}', style: txt(12, 16, color: l.onTopDim)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text('Updated ${stamp(app.figures!.at)}', maxLines: 1, style: txt(12, 16, color: l.onTopDim))),
             ]),
           ),
           const Funnel(sort: true),
+          const NewsBell(),
           Transform.translate(offset: const Offset(12, 0), child: Turning(on: app.busy, child: SignButton(Sign.again, label: 'Refresh', size: 21, color: l.onTop, onTap: app.pull))),
         ]),
         const SizedBox(height: 10),

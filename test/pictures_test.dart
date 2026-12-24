@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipoflag/core/ipo.dart';
+import 'package:ipoflag/ui/card.dart';
 import 'package:ipoflag/ui/parts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,7 +42,7 @@ void main() {
   });
   shot('more', (t) async {
     await start(t);
-    await t.tap(find.text('Closing today').first);
+    await t.tap(find.byType(Countdown).first);
   });
   for (final color in ['White', 'Green']) {
     for (final theme in ['Light', 'Dark']) {
@@ -142,10 +143,10 @@ void main() {
       }
 
       await film(8);
-      await t.tap(find.text('Closing today').first);
+      await t.tap(find.byType(Countdown).first);
       await t.pump();
       await film(26);
-      await t.tap(find.text('Closing today').first);
+      await t.tap(find.byType(Countdown).first);
       await t.pump();
       await film(18);
     });
@@ -196,7 +197,7 @@ void main() {
   }
   shot('said', (t) async {
     await start(t);
-    await t.tap(find.text('Closing today').first);
+    await t.tap(find.byType(Countdown).first);
     await settle(t);
     await t.drag(find.byType(PageView), const Offset(0, -170));
     await settle(t);

@@ -61,12 +61,14 @@ class RulesPage extends StatelessWidget {
         for (final (i, r) in (web ? <Widget>[
           row(bold('I’ve applied'), 'Tap it after you apply in your broker app. It only marks the IPO here and does not place a bid'),
           row(bell, 'Opens Google Calendar with a reminder for this IPO, for the day it opens or closes'),
+          row(bold('Notifications'), 'The bell on top of the first screen shows new IPOs and allotments of the last 7 days'),
           row(bold('Android app'), 'Reminds you by itself at the time you choose, and checks allotment for all saved PANs with one tap'),
         ] : <Widget>[
           row(bold('I’ve applied'), 'Tap it after you apply in your broker app. It only marks the IPO here and does not place a bid. The closing reminder stops, and you get one on allotment day and on listing day instead'),
           row(bell, 'Reminds you about this IPO whatever its rating: on the day it opens, closes, is allotted and lists'),
           row(bold('No bell'), 'Must apply and Can apply IPOs still remind you when they open and close'),
           row(bold('When'), 'At ${oclock(app.remindAt)} on that day. You can change the time in Settings'),
+          row(bold('Notifications'), 'New IPOs and allotments, mostly within the hour. The bell on top of the first screen keeps those of the last 7 days'),
         ]).indexed) ...[if (i > 0) const SizedBox(height: 10), r],
       ]),
     ]);

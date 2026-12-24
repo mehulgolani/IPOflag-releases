@@ -177,13 +177,13 @@ void main() {
   testWidgets('at 5 pm a closing IPO turns to closed by itself', (t) async {
     final all = await begin(t, at: '2026-12-24T11:29:30Z'), n = all.app.all.where((x) => x.last).length;
     expect(n, greaterThan(0));
-    expect(find.text('Closing today'), findsWidgets);
+    expect(clocks(t), contains('00:00:30'));
     all.app.didChangeAppLifecycleState(AppLifecycleState.resumed); // so that the clock of the test drives it
     await settle(t);
     clock = () => DateTime.parse('2026-12-24T11:30:30Z');
     await t.pump(const Duration(minutes: 1));
     await settle(t);
-    expect(find.text('Closing today'), findsNothing);
+    expect(clocks(t), isEmpty);
     expect(all.app.all.where((x) => x.next == 'Closed today').length, n);
   });
 

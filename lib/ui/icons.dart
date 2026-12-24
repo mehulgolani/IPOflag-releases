@@ -5,6 +5,7 @@ import 'look.dart';
 /// The icons, as the same drawings the website has. They are lines in one colour, so they are painted here and need no files.
 enum Sign {
   bell(18, 1.4, 'M9 1.8a5 5 0 0 0-5 5v3.4L2.6 13h12.8L14 10.2V6.8a5 5 0 0 0-5-5zM7.2 15.6a2 2 0 0 0 3.6 0'),
+  horn(22, 1.7, 'M3.5 9v4.5h3.2l7.3 4V5l-7.3 4zM17 8.4a4 4 0 0 1 0 5.7M7.2 13.8v4h2.6v-2.6'),
   next(16, 1.6, 'm6 3.5 4.5 4.5L6 12.5'),
   back(20, 1.8, 'M12.5 4L6.5 10l6 6'),
   yes(20, 2, 'm4.5 10.5 3.7 3.7 7.3-8'),

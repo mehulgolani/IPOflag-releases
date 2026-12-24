@@ -13,6 +13,12 @@ String today() => dayOf(india());
 /// From 5 pm on the last day, bidding counts as closed.
 bool tooLate() => india().hour >= 17;
 
+/// The time until then, today.
+Duration left() {
+  final now = india(), end = DateTime.utc(now.year, now.month, now.day, 17);
+  return end.isAfter(now) ? end.difference(now) : Duration.zero;
+}
+
 DateTime at(String d) => DateTime.parse('${d}T00:00:00Z');
 int days(String from, String to) => at(to).difference(at(from)).inDays;
 String plus(String d, int n) => dayOf(at(d).add(Duration(days: n)));

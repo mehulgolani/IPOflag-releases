@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/ipo.dart';
 import '../core/lists.dart';
+import '../core/notes.dart' as told;
 import '../core/when.dart';
 import 'phone.dart';
 
@@ -74,6 +75,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         'kinds': {'Mainboard': false, 'SME': false},
         'bells': {},
       },
+      // New IPOs and allotments, which the phone looks for by itself, but not those that this app has shown already
+      if (news) ...{'news': kinds, 'told': load('read').keys.toList()},
     }));
   }
 
@@ -104,6 +107,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool get reminds => load('remind')['off'] != true;
   set reminds(bool on) => save('remind', {...load('remind'), 'off': !on});
 
+  /// The phone says when an IPO is new or an allotment is out.
+  bool get news => load('remind')['news'] != false;
+  set news(bool on) => save('remind', {...load('remind'), 'news': on});
+
   /// When the reminders of a day come, in India time, like 10:00. Bidding closes at 5 pm, so later than 4 pm would be too late.
   static const lastReminder = '16:00';
   String get remindAt => switch (load('remind')['at']) {
@@ -116,6 +123,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void toggleBell(int id) {
     if (!bell(id) && !reminds) reminds = true;
     save('bells', _flip(load('bells'), id, 1));
+  }
+
+  // --- Notifications inside the app ---
+
+  /// Those of the last seven days, the newest first.
+  List<told.Note> get notes => told.notes(ipos);
+
+  /// Not read yet. The ones that only slid in from the top are not read by that.
+  bool unread(told.Note n) => load('read')[n.key] != 1;
+
+  /// Has never been on the screen.
+  bool untold(told.Note n) => !load('read').containsKey(n.key);
+
+  /// Remembers what the person has [read], or only seen for a moment. What is older than the list is forgotten.
+  void mark(Iterable<told.Note> some, {required bool read}) {
+    final was = load('read'), now = {for (final n in notes) if (was.containsKey(n.key)) n.key: was[n.key], for (final n in some) n.key: read || was[n.key] == 1 ? 1 : 0};
+    if (now.length != was.length || now.entries.any((e) => was[e.key] != e.value)) save('read', now);
   }
 
   static Map<String, dynamic> _flip(Map<String, dynamic> m, int id, Object v) => m.containsKey('$id') ? ({...m}..remove('$id')) : {...m, '$id': v};
@@ -219,6 +243,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       saved.setString('past', jsonEncode({'v': v, 'all': all}));
     } catch (_) {/* the next time */}
   }
+
+  /// A clock on the screen has run out, so every status is looked at again.
+  void ranOut() => notifyListeners();
 
   /// The day and the hour. When it changes, a day may have begun or bidding may have closed, and every status is looked at again.
   String _hour() => dayOf(india()) + india().hour.toString();

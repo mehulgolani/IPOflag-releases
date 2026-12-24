@@ -1,0 +1,249 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ipoflag/app/state.dart';
+import 'package:ipoflag/core/notes.dart';
+import 'package:ipoflag/core/when.dart';
+import 'package:ipoflag/ui/card.dart';
+import 'package:ipoflag/ui/details.dart';
+import 'package:ipoflag/ui/news.dart';
+import 'package:ipoflag/ui/parts.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'stand.dart';
+
+/// The notifications inside the app, which are only about new IPOs and allotments: the bell with its page, and the banner.
+/// 24 December 2026, 11:15 am.
+void main() {
+  setUpAll(realFont);
+  tearDown(() => clock = DateTime.now);
+
+  /// Two IPOs are new, and one allotment came out last night at a known time.
+  ({Map<String, dynamic> data, List<Object?> listed}) sample({bool quiet = false}) {
+    final h = half();
+    for (final x in [...h.data['ipos'] as List, ...h.listed].cast<Map<String, dynamic>>()) {
+      x.remove('newAt');
+      if (x['out'] == true) x['outAt'] = '2026-12-10';
+      if (quiet) continue;
+      if (x['id'] == 2301) x['newAt'] = '2026-12-24T10:35+05:30';
+      if (x['id'] == 1863) x['newAt'] = '2026-12-22T18:05+05:30';
+      if (x['id'] == 2040) x['outAt'] = '2026-12-23T22:24+05:30';
+      if (x['id'] == 2343) x['outAt'] = '2026-12-22';
+    }
+    return h;
+  }
+
+  Future<Everything> begin(WidgetTester t, {String at = '2026-12-24T05:45:00Z', bool quiet = false, Map<String, Object> saved = const {}, FakePhone? phone, Size size = const Size(390, 844), double text = 1}) {
+    final h = sample(quiet: quiet);
+    return start(t, at: at, data: h.data, listed: h.listed, saved: saved, phone: phone, size: size, text: text);
+  }
+
+  List<String> titles(AppState app) => [for (final n in app.notes) '${n.day.substring(8)} ${n.title}'];
+  Finder bell(String label) => find.bySemanticsLabel(label);
+  final banner = find.descendant(of: find.byType(NewsBanner), matching: find.byType(InkWell));
+
+  testWidgets('tells only about new IPOs and allotments, the newest first, whether I applied or not', (t) async {
+    final all = await begin(t, saved: {'bells': {'1882': 1}, 'applied': {'1634': '2026-12-22'}});
+    expect(titles(all.app), [
+      '24 New IPO: Utazzo Services',
+      '23 Anjali Labtech allotment is out',
+      '22 Carlsberg India allotment is out',
+      '22 New IPO: Transline Technologies',
+    ]);
+    expect(all.app.notes[0].text, 'SME, bidding 28–30 Dec.');
+    expect(all.app.notes.map((n) => n.hour), [true, true, false, true]);
+    // A week later they are gone
+    clock = () => DateTime.parse('2026-12-31T05:30:00Z');
+    expect(titles(all.app), isNot(contains(contains('Anjali'))));
+  });
+
+  testWidgets('leaves out the kind I have hidden', (t) async {
+    final all = await begin(t);
+    all.app.toggleKind('SME');
+    expect(titles(all.app).where((n) => n.contains('Utazzo')), isEmpty);
+    expect(titles(all.app).where((n) => n.contains('Transline')), hasLength(1));
+  });
+
+  testWidgets('has nothing to say on a quiet week', (t) async {
+    final all = await begin(t, quiet: true);
+    expect(titles(all.app), isEmpty);
+    expect(banner, findsNothing);
+    await t.tap(bell('Notifications'));
+    await settle(t);
+    expect(find.text('Nothing new'), findsOne);
+  });
+
+  testWidgets('slides in once for the last day, and the bell keeps its mark until the page is read', (t) async {
+    await begin(t);
+    expect(find.text('New IPO: Utazzo Services'), findsOne);
+    expect(find.text('And 1 more. Tap to see all.'), findsOne);
+    expect(t.getRect(banner).top, greaterThanOrEqualTo(8));
+    await t.pump(NewsBanner.stays);
+    await settle(t);
+    expect(banner, findsNothing);
+
+    await t.tap(bell('Notifications, 4 new'));
+    await settle(t);
+    for (final s in ['Today', 'Yesterday', 'Tue 22 Dec', '10:35 am, SME', 'New IPO', '28–30 Dec']) {
+      expect(find.text(s), findsWidgets, reason: s);
+    }
+    expect(find.textContaining('10:24 pm, '), findsOne);
+    await t.tap(find.text('Utazzo Services').last);
+    await settle(t);
+    expect(find.byType(DetailsPage), findsOne);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(bell('Notifications'), findsOne);
+    expect(banner, findsNothing);
+  });
+
+  testWidgets('an allotment can be checked right there', (t) async {
+    await begin(t, saved: {'pans': people});
+    await t.pump(NewsBanner.stays);
+    await settle(t);
+    await t.tap(bell('Notifications, 4 new'));
+    await settle(t);
+    await t.tap(find.bySemanticsLabel(RegExp('^(Check|See) Anjali Labtech allotment')));
+    await settle(t);
+    expect(find.byType(BottomSheet), findsOne);
+  });
+
+  testWidgets('a banner about one IPO leads to it, and can be pushed away', (t) async {
+    final all = await begin(t, saved: {'read': {'2040-out': 1}});
+    expect(find.text('SME, bidding 28–30 Dec.'), findsOne);
+    await t.fling(banner, const Offset(0, -80), 900);
+    await settle(t);
+    expect(banner, findsNothing);
+    all.app.save('read', {'2040-out': 1});
+    await settle(t);
+    await t.tap(banner);
+    await settle(t);
+    expect(find.descendant(of: find.byType(DetailsPage), matching: find.text('Utazzo Services')), findsOne);
+  });
+
+  testWidgets('shows no banner once they are switched off, but the bell keeps them', (t) async {
+    final all = await begin(t, saved: {'remind': {'news': false}});
+    expect(all.app.news, false);
+    expect(banner, findsNothing);
+    expect(bell('Notifications, 4 new'), findsOne);
+    expect(all.phone.mine, isNot(contains('"news"')));
+    all.app.news = true;
+    await settle(t);
+    expect(all.phone.mine, contains('"news"'));
+    expect(all.app.reminds, true);
+  });
+
+  testWidgets('the phone does not repeat what the app has shown', (t) async {
+    final all = await begin(t);
+    expect(all.phone.mine, allOf(contains('"2301-new"'), contains('"2040-out"')));
+  });
+
+  testWidgets('a tap on the phone’s notification opens the IPO, and for an allotment the check too', (t) async {
+    final all = await begin(t, phone: FakePhone()..place = '#/check/2040');
+    expect(find.byType(DetailsPage), findsOne);
+    expect(find.byType(BottomSheet), findsOne);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(find.byType(BottomSheet), findsNothing);
+    all.phone.onGo!('#/ipo/2301');
+    await settle(t);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.descendant(of: find.byType(DetailsPage), matching: find.text('Utazzo Services')), findsWidgets);
+  });
+
+  testWidgets('the key dates say whether an IPO is open, upcoming or closed', (t) async {
+    final all = await begin(t, quiet: true);
+    for (final (id, word) in [(1882, 'Open'), (1863, 'Upcoming'), (2040, 'Closed'), (2343, 'Closed'), (2374, 'Closed')]) {
+      all.phone.onGo!('#/ipo/$id');
+      await settle(t);
+      final chip = find.descendant(of: find.byType(DetailsPage), matching: find.byType(PhaseChip));
+      expect(find.descendant(of: chip, matching: find.text(word)), findsOne, reason: '$id');
+      if (id != 2343 && id != 2374) await picture(t, 'chip-$word');
+    }
+  });
+
+  testWidgets('shares or crores is a small switch next to the total', (t) async {
+    final all = await begin(t, quiet: true, size: const Size(360, 780));
+    for (final id in [1882, 2040]) {
+      all.phone.onGo!('#/ipo/$id');
+      await settle(t);
+      final total = t.getRect(find.textContaining('in total', findRichText: true).last), cr = t.getRect(find.text('₹ Cr')), box = t.getRect(find.byType(SmallChoice<bool>));
+      expect((cr.center.dy - total.center.dy).abs(), lessThan(8), reason: '$id: on one line');
+      expect(box.height, 44);
+      expect(box.width, lessThan(130));
+      await Scrollable.ensureVisible(t.element(find.text('₹ Cr')), alignment: .4);
+      await settle(t);
+      await picture(t, 'switch-$id');
+      await t.tap(find.text('₹ Cr'));
+      await settle(t);
+      expect(find.textContaining('Value at ₹'), findsOne);
+      await picture(t, 'switched-$id');
+    }
+  });
+
+  group('the time left to bid', () {
+    testWidgets('runs second by second on the card and in full details', (t) async {
+      await begin(t, quiet: true, at: '2026-12-24T07:19:02Z');
+      expect(clocks(t).toSet(), {'04:10:58'});
+      expect(clocks(t).length, greaterThan(1));
+      clock = () => DateTime.parse('2026-12-24T07:19:03Z');
+      await t.pump(const Duration(milliseconds: 1010));
+      await t.pump(const Duration(milliseconds: 120));
+      await picture(t, 'timer-rolls');
+      await settle(t);
+      expect(clocks(t).toSet(), {'04:10:57'});
+      expect(find.bySemanticsLabel(RegExp('Closes in 4 hours 10 minutes')), findsWidgets);
+      openIpo(t.element(find.byType(IpoCard).first), 1882);
+      await settle(t);
+      expect(find.descendant(of: find.byType(DetailsPage), matching: find.byType(Countdown)), findsOne);
+      expect(clocks(t).toSet(), {'04:10:57'});
+    });
+
+    testWidgets('ends at 5 pm on the second', (t) async {
+      final all = await begin(t, quiet: true, at: '2026-12-24T11:29:59Z');
+      expect(clocks(t), contains('00:00:01'));
+      clock = () => DateTime.parse('2026-12-24T11:30:00Z');
+      await t.pump(const Duration(milliseconds: 1010));
+      await settle(t);
+      expect(clocks(t), isEmpty);
+      expect(all.app.all.where((x) => x.last), isEmpty);
+    });
+
+    testWidgets('is not shown to someone who has applied', (t) async {
+      await begin(t, quiet: true, saved: {'applied': {'1882': '2026-12-22'}});
+      final card = find.ancestor(of: find.text('Supreet Chemicals'), matching: find.byType(IpoCard));
+      expect(find.descendant(of: card, matching: find.textContaining('Applied. Closing today')), findsOne);
+      expect(find.descendant(of: card, matching: find.byType(Countdown)), findsNothing);
+    });
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final text in [1.0, 1.6]) {
+      testWidgets('fits a phone $width wide, text $text', (t) async {
+        await begin(t, size: Size(width, 700), text: text);
+        expect(t.getRect(banner).right, lessThanOrEqualTo(width - 12));
+        await t.pump(NewsBanner.stays);
+        await settle(t);
+        await t.tap(bell('Notifications, 4 new'));
+        await settle(t);
+        await t.drag(find.byType(ListView).last, const Offset(0, -1500));
+        await settle(t);
+        expect(find.textContaining('of the last 7 days'), findsOne);
+        if (text == 1) await picture(t, 'news-page-${width.round()}');
+      });
+    }
+  }
+
+  for (final (name, look) in const [('White', {'paint': 'White'}), ('Green', {'paint': 'Green'}), ('Dark', {'paint': 'White', 'theme': 'Dark'})]) {
+    testWidgets('picture $name', (t) async {
+      await begin(t, saved: {'look': look});
+      await picture(t, 'news-banner-$name');
+      await t.pump(NewsBanner.stays);
+      await settle(t);
+      await picture(t, 'news-bell-$name');
+      await t.tap(bell('Notifications, 4 new'));
+      await settle(t);
+      await picture(t, 'news-page-$name');
+    });
+  }
+}

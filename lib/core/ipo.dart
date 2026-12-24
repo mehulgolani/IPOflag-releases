@@ -77,6 +77,7 @@ class Facts {
         gmp2 = j['gmp2'] as num?,
         out = j['out'] == true,
         outAt = j['outAt'] as String?,
+        newAt = switch (j['newAt']) { final String t when t.length > 15 && DateTime.tryParse('${t.substring(0, 16)}:00Z') != null => t, _ => null },
         check = j['check'] as String?,
         logo = j['logo'] as String?,
         listed = j['listed'] as num?,
@@ -106,6 +107,9 @@ class Facts {
 
   /// When the allotment was first seen at the registrar, like 2026-12-24T21:47+05:30, or only the day.
   final String? outAt;
+
+  /// When it was first seen, like 2026-12-24T10:35+05:30. Not known for those that were there from the beginning.
+  final String? newAt;
 
   /// The price of the first trade on the listing day, and the last one now with its time. The day after the listing is the first
   /// with a price for now.

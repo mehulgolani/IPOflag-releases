@@ -309,6 +309,8 @@ void main() {
     final all = await start(t);
     await tab(t, 'Settings');
     await tap(t, find.text('Daily reminder'));
+    expect(jsonDecode(all.phone.mine), containsPair('news', {'Mainboard': true, 'SME': true})); // these have their own switch
+    await tap(t, find.text('New IPO and allotment'));
     expect(jsonDecode(all.phone.mine), {'at': '10:00', 'applied': {}, 'kinds': {'Mainboard': false, 'SME': false}, 'bells': {}});
     all.app.toggleBell(7);
     expect(all.app.reminds, true);

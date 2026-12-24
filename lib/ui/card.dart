@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ipo.dart';
@@ -6,6 +8,7 @@ import 'details.dart';
 import 'icons.dart';
 import 'look.dart';
 import 'parts.dart';
+import 'scope.dart';
 
 /// One IPO in the list. A tap opens the rest of the figures in place.
 class IpoCard extends StatelessWidget {
@@ -66,13 +69,12 @@ class Status extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), x = ipo, t = today();
-    final chip = x.last && !x.done
-        ? (l.badSoft, l.bad)
-        : x.over && x.facts.list == t
-            ? (l.goodSoft, l.goodInk)
-            : x.phase == Phase.closed && x.facts.close == t
-                ? (l.soft, l.mid)
-                : null;
+    if (x.last && !x.done) return Countdown(x);
+    final chip = x.over && x.facts.list == t
+        ? (l.goodSoft, l.goodInk)
+        : x.phase == Phase.closed && x.facts.close == t
+            ? (l.soft, l.mid)
+            : null;
     if (chip == null) return Padding(padding: const EdgeInsets.only(top: 3), child: Text(x.when, style: txt(12, 17, color: l.dim)));
     return Container(
       margin: const EdgeInsets.only(top: 4),
@@ -82,6 +84,80 @@ class Status extends StatelessWidget {
       child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(x.when, softWrap: false, style: txt(11, 13, w: 500, color: chip.$2))),
     );
   }
+}
+
+/// The time left to bid, second by second until 5 pm in India: hours, minutes and seconds on a red tile each.
+class Countdown extends StatefulWidget {
+  const Countdown(this.ipo, {super.key});
+  final Ipo ipo;
+  @override
+  State<Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<Countdown> {
+  Timer? _next;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait();
+  }
+
+  // Right after the next full second, so that it neither skips one nor drifts
+  void _wait() => _next = Timer(Duration(milliseconds: 1005 - clock().millisecond), () {
+        if (left() == Duration.zero) return AppScope.of(context, listen: false).ranOut();
+        setState(() {});
+        _wait();
+      });
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = (left().inMilliseconds / 1000).ceil(), h = s ~/ 3600, m = s ~/ 60 % 60, l = Look.of(context), scaled = MediaQuery.textScalerOf(context);
+    final colon = Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Text(':', style: txt(12, 16, w: 500, color: l.bad)));
+    Widget tile(int n) => Container(
+          constraints: BoxConstraints(minWidth: scaled.scale(24)),
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          decoration: BoxDecoration(color: Look.alarm, borderRadius: BorderRadius.circular(6)),
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [_Roll(n ~/ 10), _Roll(n % 10)]),
+        );
+    return Semantics(
+      label: 'Closes in ${h > 0 ? '$h hours ' : ''}$m minutes${widget.ipo.sme ? ', SME' : ''}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 5),
+        child: RepaintBoundary(
+          // One line, on the narrowest phones a touch smaller
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(children: [tile(h), colon, tile(m), colon, tile(s % 60), const SizedBox(width: 6), Text(widget.ipo.sme ? 'left, SME' : 'left', style: txt(12, 16, color: l.dim))]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One figure. The next one pushes it down and out.
+class _Roll extends StatelessWidget {
+  const _Roll(this.n);
+  final int n;
+  @override
+  Widget build(BuildContext context) => ClipRect(
+        child: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, a) => SlideTransition(position: Tween(begin: Offset(0, child.key == ValueKey(n) ? -1 : 1), end: Offset.zero).animate(a), child: child),
+          child: Text('$n', key: ValueKey(n), style: txt(12, 16, w: 500, color: Colors.white).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        ),
+      );
 }
 
 /// Opens downwards and closes again, and holds nothing while it is closed.

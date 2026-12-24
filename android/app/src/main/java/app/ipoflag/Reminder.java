@@ -1,15 +1,11 @@
 package app.ipoflag;
 
 import android.app.AlarmManager;
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.os.Build;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -65,6 +61,7 @@ public class Reminder extends BroadcastReceiver {
         Context c = context.getApplicationContext();
         if (!"app.ipoflag.CHECK".equals(intent.getAction())) {
             schedule(c);
+            News.schedule(c);
             if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) updated(c);
             return;
         }
@@ -88,47 +85,43 @@ public class Reminder extends BroadcastReceiver {
     private static void updated(Context c) {
         if (!store(c).getBoolean("updating", false)) return;
         store(c).edit().remove("updating").apply();
-        show(c, channel(c), new Rules.Note(0, "IPO Flag is updated", "Tap to open the new version."), 2);
+        Card.show(c, new Rules.Note(0, "IPO Flag is updated", "Tap to open the new version."), Card.DAYS, 2);
     }
 
-    private static NotificationManager channel(Context c) {
-        NotificationManager m = c.getSystemService(NotificationManager.class);
-        m.createNotificationChannel(new NotificationChannel("days", "IPO days", NotificationManager.IMPORTANCE_HIGH));
-        return m;
-    }
-
-    private static void check(Context c) throws Exception {
+    static JSONObject fetch() throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(SITE + "data.json?t=" + System.currentTimeMillis() / 60_000).openConnection();
         h.setConnectTimeout(4000);
         h.setReadTimeout(4000);
-        JSONObject data;
         try (InputStream in = h.getInputStream()) {
             ByteArrayOutputStream all = new ByteArrayOutputStream();
             byte[] part = new byte[8192];
             for (int n; (n = in.read(part)) > 0; ) all.write(part, 0, n);
-            data = new JSONObject(all.toString("UTF-8"));
+            return new JSONObject(all.toString("UTF-8"));
         } finally {
             h.disconnect();
         }
-        JSONObject mine = new JSONObject(store(c).getString("mine", "{}"));
-        ZonedDateTime time = ZonedDateTime.now(INDIA);
-        String today = time.toLocalDate().toString();
-        NotificationManager m = channel(c);
-        JSONArray ipos = data.getJSONArray("ipos");
-        List<Rules.Note> notes = Rules.today(ipos, mine, today, time.getHour() >= 10);
-        Set<String> known = store(c).getStringSet("known", null), now = new HashSet<>();
-        for (int i = 0; i < ipos.length(); i++) now.add(String.valueOf(ipos.getJSONObject(i).getInt("id")));
-        Rules.Note fresh = known == null ? null : Rules.fresh(ipos, mine, known);
-        store(c).edit().putStringSet("known", now).apply();
-        if (fresh != null) show(c, m, fresh, 1);
-        for (Rules.Note n : notes) show(c, m, n, n.id + 10);
     }
 
-    private static void show(Context c, NotificationManager m, Rules.Note n, int slot) {
-        Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(SITE + (n.id == 0 ? "#/calendar" : "#/ipo/" + n.id)));
-        PendingIntent tap = PendingIntent.getActivity(c, slot, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        m.notify(slot, new Notification.Builder(c, "days").setSmallIcon(R.drawable.bell).setColor(c.getColor(R.color.green))
-                .setContentTitle(n.title).setContentText(n.text).setStyle(new Notification.BigTextStyle().bigText(n.text))
-                .setContentIntent(tap).setAutoCancel(true).build());
+    private static void check(Context c) throws Exception {
+        JSONObject data = fetch(), mine = new JSONObject(store(c).getString("mine", "{}"));
+        ZonedDateTime time = ZonedDateTime.now(INDIA);
+        String today = time.toLocalDate().toString();
+        for (Rules.Note n : Rules.today(data.getJSONArray("ipos"), mine, today, time.getHour() >= 10)) Card.show(c, n, Card.DAYS, n.id + 10);
+        news(c, data);
+    }
+
+    /** New IPOs and allotments since the last look. The daily check and the one in the background both come here, one after the other. */
+    static synchronized void news(Context c, JSONObject data) throws Exception {
+        JSONArray ipos = data.getJSONArray("ipos");
+        SharedPreferences s = store(c);
+        Set<String> all = new HashSet<>(), outs = new HashSet<>();
+        for (int i = 0; i < ipos.length(); i++) {
+            JSONObject r = ipos.getJSONObject(i);
+            all.add(String.valueOf(r.getInt("id")));
+            if (r.optBoolean("out")) outs.add(String.valueOf(r.getInt("id")));
+        }
+        List<Rules.Note> notes = Rules.news(ipos, new JSONObject(s.getString("mine", "{}")), s.getStringSet("known", null), s.getStringSet("outs", null));
+        s.edit().putStringSet("known", all).putStringSet("outs", outs).apply();
+        for (Rules.Note n : notes) Card.show(c, n, Card.NEWS, n.id + (n.text.equals(Rules.OUT) ? 2_000_000 : 1_000_000));
     }
 }

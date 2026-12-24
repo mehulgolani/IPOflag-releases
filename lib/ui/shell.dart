@@ -6,6 +6,7 @@ import 'calendar.dart';
 import 'icons.dart';
 import 'list.dart';
 import 'look.dart';
+import 'news.dart';
 import 'parts.dart';
 import 'scope.dart';
 import 'settings.dart';
@@ -51,23 +52,26 @@ class ShellState extends State<Shell> {
         if (!gone) go(0);
       },
       child: Scaffold(
-        body: Column(children: [
-          top,
-          Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              removeBottom: true,
-              child: Stack(children: [
-                IndexedStack(index: _at, sizing: StackFit.expand, children: [
-                  for (var i = 0; i < 4; i++)
-                    if (!_seen.contains(i)) const SizedBox() else [ListTab(_scroll[0]), CalendarTab(_scroll[1]), AllotmentTab(_scroll[2]), SettingsTab(_scroll[3])][i],
+        body: Stack(children: [
+          Column(children: [
+            top,
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                removeBottom: true,
+                child: Stack(children: [
+                  IndexedStack(index: _at, sizing: StackFit.expand, children: [
+                    for (var i = 0; i < 4; i++)
+                      if (!_seen.contains(i)) const SizedBox() else [ListTab(_scroll[0]), CalendarTab(_scroll[1]), AllotmentTab(_scroll[2]), SettingsTab(_scroll[3])][i],
+                  ]),
+                  if (_at > 0) const Positioned(left: 0, right: 0, bottom: 0, child: _Faded()),
                 ]),
-                if (_at > 0) const Positioned(left: 0, right: 0, bottom: 0, child: _Faded()),
-              ]),
+              ),
             ),
-          ),
-          _Dock(at: _at, onGo: go, dot: UpdateScope.of(context).step != Stand.newest),
+            _Dock(at: _at, onGo: go, dot: UpdateScope.of(context).step != Stand.newest),
+          ]),
+          const Positioned(top: 0, left: 0, right: 0, child: NewsBanner()),
         ]),
       ),
     );

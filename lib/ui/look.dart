@@ -45,6 +45,12 @@ class Look {
   final Color line, rim, soft, track, edge;
   final Color good, goodSoft, goodInk, bad, badSoft, warn;
 
+  /// The time is running out. White stands on it.
+  static const alarm = Color(0xFFB8231B);
+
+  /// Words on [warn].
+  Color get warnInk => Color(dark ? 0xFFFFCB7D : 0xFF8A4300);
+
   /// The green of the app: buttons and links, what stands on them, and the soft one with its text.
   final Color own, onOwn, ownSoft, ownInk;
 

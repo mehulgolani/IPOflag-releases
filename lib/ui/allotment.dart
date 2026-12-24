@@ -60,7 +60,6 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = Look.of(context), app = AppScope.of(context), x = ipo;
     final known = [for (final p in app.people) ?app.result(x.id, p.pan)], won = known.where((n) => n > 0).length;
-    final off = x.facts.gone && known.isEmpty;
     return Container(
       constraints: const BoxConstraints(minHeight: 60),
       decoration: first ? null : BoxDecoration(border: Border(top: BorderSide(color: l.line))),
@@ -84,25 +83,35 @@ class _Row extends StatelessWidget {
             ),
           ),
         ),
-        if (off)
-          Padding(padding: const EdgeInsets.only(left: 12), child: Text('Taken down', style: txt(12, 18, color: l.dim)))
-        else if (x.facts.check != null)
-          Tap(
-            radius: 22,
-            label: '${known.isEmpty ? 'Check' : 'See'} ${x.name} allotment',
-            onTap: () => openCheck(context, x),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.only(left: 12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-                decoration: BoxDecoration(color: l.ownSoft, borderRadius: BorderRadius.circular(18)),
-                child: Text(known.isEmpty ? 'Check' : 'Result', style: txt(14, 20, w: 500, color: l.ownInk)),
-              ),
-            ),
-          ),
+        CheckButton(x),
       ]),
+    );
+  }
+}
+
+/// Asks the registrar, or shows what is known already.
+class CheckButton extends StatelessWidget {
+  const CheckButton(this.ipo, {super.key});
+  final Ipo ipo;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), app = AppScope.of(context), x = ipo, none = !app.people.any((p) => app.result(x.id, p.pan) != null);
+    if (x.facts.gone && none) return Padding(padding: const EdgeInsets.only(left: 12), child: Text('Taken down', style: txt(12, 18, color: l.dim)));
+    if (x.facts.check == null) return const SizedBox();
+    return Tap(
+      radius: 22,
+      label: '${none ? 'Check' : 'See'} ${x.name} allotment',
+      onTap: () => openCheck(context, x),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.only(left: 12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          decoration: BoxDecoration(color: l.ownSoft, borderRadius: BorderRadius.circular(18)),
+          child: Text(none ? 'Check' : 'Result', style: txt(14, 20, w: 500, color: l.ownInk)),
+        ),
+      ),
     );
   }
 }

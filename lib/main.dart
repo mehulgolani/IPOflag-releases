@@ -17,6 +17,7 @@ import 'app/logos.dart';
 import 'app/phone.dart';
 import 'app/state.dart';
 import 'app/updates.dart';
+import 'ui/check.dart';
 import 'ui/details.dart';
 import 'ui/look.dart';
 import 'ui/scope.dart';
@@ -78,7 +79,7 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
     widget.app.phone.onGo = _go;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await widget.app.phone.opened() case final to?) _go(to);
-      if (widget.app.reminds) unawaited(widget.app.phone.mayRemind());
+      if (widget.app.reminds || widget.app.news) unawaited(widget.app.phone.mayRemind());
     });
   }
 
@@ -107,14 +108,37 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
   }
 
   static Route<void> get _home => MaterialPageRoute(settings: const RouteSettings(name: '/'), builder: (_) => const Shell());
-  static int? _ipo(String place) => int.tryParse(RegExp(r'^#/ipo/(\d+)$').firstMatch(place)?[1] ?? '');
+  static int? _ipo(String place) => int.tryParse(RegExp(r'^#/(?:ipo|check)/(\d+)$').firstMatch(place)?[1] ?? '');
 
-  /// A reminder leads to its IPO.
+  /// A notification leads to its IPO, and one about an allotment also asks the registrar.
   void _go(String place) {
     final id = _ipo(place), pages = _pages.currentState;
     if (pages == null || id == null) return;
     pages.popUntil((r) => r.isFirst);
     pages.push(detailsRoute(id));
+    if (place.startsWith('#/check/')) _check(id);
+  }
+
+  /// Asks as soon as the figures are there. The first ones may still be on their way, and older ones may not know of the allotment.
+  void _check(int id) {
+    final app = widget.app, x = app.ipo(id);
+    if (app.busy || x == null) {
+      void again() {
+        if (app.busy) return;
+        app.removeListener(again);
+        if (mounted && app.ipo(id) != null) _check(id);
+      }
+
+      app.addListener(again);
+      return;
+    }
+    // Unless the person has gone somewhere else meanwhile
+    var there = false;
+    _pages.currentState?.popUntil((r) {
+      there = r.settings.name == detailsRoute(id).settings.name;
+      return true;
+    });
+    if (there && x.facts.check != null) openCheck(_pages.currentState!.context, x);
   }
 
   @override

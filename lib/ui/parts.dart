@@ -565,10 +565,51 @@ class Choice<T> extends StatelessWidget {
   }
 }
 
+/// The same for a detail: hardly higher than its words, though a finger finds it as easily.
+class SmallChoice<T> extends StatelessWidget {
+  const SmallChoice(this.all, this.chosen, this.onChoose, {super.key});
+  final Map<T, String> all;
+  final T chosen;
+  final ValueChanged<T> onChoose;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    return Stack(children: [
+      Positioned.fill(top: 8, bottom: 8, child: DecoratedBox(decoration: BoxDecoration(color: l.soft, borderRadius: BorderRadius.circular(20)))),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final (i, MapEntry(:key, :value)) in all.entries.indexed)
+          Semantics(
+            button: true,
+            selected: key == chosen,
+            inMutuallyExclusiveGroup: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChoose(key),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                padding: EdgeInsets.fromLTRB(i == 0 ? 2 : 0, 10, i == all.length - 1 ? 2 : 0, 10),
+                child: Container(
+                  alignment: Alignment.center,
+                  constraints: const BoxConstraints(minHeight: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2),
+                  decoration: BoxDecoration(color: key == chosen ? l.chosen : null, borderRadius: BorderRadius.circular(18)),
+                  child: Text(value, style: txt(12, 16, w: 500, color: key == chosen ? l.onChosen : l.mid)),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    ]);
+  }
+}
+
 /// A white card on a page, with its heading.
 class Panel extends StatelessWidget {
-  const Panel({super.key, this.title, this.side, required this.children, this.padding = const EdgeInsets.fromLTRB(24, 20, 24, 22)});
+  const Panel({super.key, this.title, this.side, this.chip, required this.children, this.padding = const EdgeInsets.fromLTRB(24, 20, 24, 22)});
   final String? title, side;
+
+  /// Stands at the end of the title.
+  final Widget? chip;
   final List<Widget> children;
   final EdgeInsets padding;
   @override
@@ -585,10 +626,31 @@ class Panel extends StatelessWidget {
             Row(children: [
               Expanded(child: Semantics(header: true, child: Text(title!, style: txt(16, 22, w: 500, color: l.ink)))),
               if (side != null) Padding(padding: const EdgeInsets.only(left: 12), child: Text(side!, style: txt(12, 16, color: l.dim))),
+              if (chip != null) Padding(padding: const EdgeInsets.only(left: 12), child: chip),
             ]),
           ...children,
         ]),
       ),
+    );
+  }
+}
+
+/// Whether one can bid, in a word and its colour.
+class PhaseChip extends StatelessWidget {
+  const PhaseChip(this.phase, {super.key});
+  final Phase phase;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    final (word, back, ink) = switch (phase) {
+      Phase.upcoming => ('Upcoming', l.warn, l.warnInk),
+      Phase.open => ('Open', l.goodSoft, l.goodInk),
+      Phase.closed || Phase.listed => ('Closed', l.soft, l.mid),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(11)),
+      child: Text(word, style: txt(12, 16, w: 500, color: ink)),
     );
   }
 }

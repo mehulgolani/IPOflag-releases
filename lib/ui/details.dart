@@ -90,6 +90,14 @@ class DetailsPage extends StatefulWidget {
 class _DetailsPageState extends State<DetailsPage> {
   bool _money = false;
 
+  /// Whoever sees the page of an IPO has read its notifications, also when the phone's own reminder led here.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context), told = [for (final n in app.notes) if (n.ipo.id == widget.id && app.unread(n)) n];
+    if (told.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => app.mark(told, read: true));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), x = AppScope.of(context).ipo(widget.id);
@@ -128,7 +136,7 @@ class _DetailsPageState extends State<DetailsPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Semantics(header: true, child: Text(x.name, style: txt(18, 24, w: 500, color: l.ink))),
               const SizedBox(height: 3),
-              if (x.debut) Status(x) else Text(x.about, style: txt(12, 18, color: l.dim)),
+              if (x.debut || x.last && !x.done) Status(x) else Text(x.about, style: txt(12, 18, color: l.dim)),
             ]),
           ),
           // After the listing the GMP stands next to the real prices below
@@ -226,7 +234,7 @@ class _DetailsPageState extends State<DetailsPage> {
       ('Allotment', f.allot),
       (x.phase == Phase.listed ? 'Listed' : 'Listing', f.list),
     ];
-    return Panel(title: 'Key dates', children: [
+    return Panel(title: 'Key dates', chip: PhaseChip(x.phase), children: [
       const SizedBox(height: 18),
       CustomPaint(size: const Size(double.infinity, 11), painter: _Steps(all, l.mark, l.track)),
       const SizedBox(height: 8),
@@ -248,9 +256,11 @@ class _DetailsPageState extends State<DetailsPage> {
       children: f.subAt == null
           ? const [Small('Starts when bidding opens.', top: 10)]
           : [
-              Large(total == null ? '–' : '${total.times.toStringAsFixed(2)}x', 'subscribed in total'),
-              const SizedBox(height: 16),
-              Choice(const {false: 'Shares', true: '₹ crore'}, _money, (v) => setState(() => _money = v)),
+              // Side by side, and below each other where the letters are large
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
+                Large(total == null ? '–' : '${total.times.toStringAsFixed(2)}x', 'in total'),
+                SmallChoice(const {false: 'Shares', true: '₹ Cr'}, _money, (v) => setState(() => _money = v)),
+              ]),
               Sheet(const ['Investor', 'Offered', 'Applied', 'Times'], const [28, 26, 26, 20], [
                 for (final (k, name) in _investors)
                   if (f.bids[k] case final b?) (cells: [name, part(b.offered), part(b.asked), '${b.times.toStringAsFixed(2)}x'], part: k == 'big' || k == 'small'),

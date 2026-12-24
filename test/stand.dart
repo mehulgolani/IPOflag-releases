@@ -16,6 +16,7 @@ import 'package:ipoflag/app/state.dart';
 import 'package:ipoflag/app/updates.dart';
 import 'package:ipoflag/core/when.dart';
 import 'package:ipoflag/main.dart';
+import 'package:ipoflag/ui/card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -198,6 +199,12 @@ Future<void> settle(WidgetTester t) async {
   }
 }
 
+/// What the clocks on the closing cards show, like 04:10:58.
+List<String> clocks(WidgetTester t) => [
+      for (final c in find.byType(Countdown).evaluate())
+        [for (final x in t.widgetList<Text>(find.descendant(of: find.byWidget(c.widget), matching: find.byType(Text)))) x.data!].join().substring(0, 8),
+    ];
+
 /// A picture of the whole phone, for looking at it.
 Future<void> picture(WidgetTester t, String name) async {
   final to = Platform.environment['PICTURES'];
@@ -207,7 +214,16 @@ Future<void> picture(WidgetTester t, String name) async {
       await precacheImage((e.widget as Image).image, e);
     }
   });
+  // Tests draw shadows as thick lines, unless they are told not to.
+  void again(RenderObject o) {
+    o.markNeedsPaint();
+    o.visitChildren(again);
+  }
+
+  debugDisableShadows = false;
+  again(t.firstRenderObject(find.byType(RepaintBoundary)));
   await t.pump();
+  debugDisableShadows = true;
   await t.runAsync(() async {
     final box = t.firstRenderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary));
     final img = await box.toImage(pixelRatio: t.view.devicePixelRatio);
