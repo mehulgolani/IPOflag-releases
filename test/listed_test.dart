@@ -222,6 +222,10 @@ void main() {
           fires++;
           final at = t.getRect(fire);
           expect([at.top, at.right], [t.getRect(card).top, t.getRect(card).right]);
+          final figures = find.descendant(of: find.descendant(of: card, matching: find.byType(Tile)), matching: find.byType(RichText));
+          for (final w in figures.evaluate()) {
+            expect(at.left - t.getRect(find.byElementPredicate((o) => o == w)).right, greaterThanOrEqualTo(12), reason: x.name);
+          }
           for (final w in find.descendant(of: card, matching: find.byType(RichText)).evaluate()) {
             expect(t.getRect(find.byElementPredicate((o) => o == w)).overlaps(at), false, reason: '${x.name}: ${(w.widget as RichText).text.toPlainText()}');
           }
@@ -230,12 +234,15 @@ void main() {
         await settle(t);
       }
       expect(fires, greaterThan(3));
-      all.phone.onGo!('#/ipo/${named(all, 'Carlsberg India').id}');
-      await settle(t);
-      expect(find.byType(Fire).hitTestable(), findsNothing); // a tap goes through it
-      expect(find.byType(Fire), findsWidgets);
-      await t.binding.handlePopRoute();
-      await settle(t);
+      // Full details do without it
+      for (final name in ['Carlsberg India', 'Anjali Labtech']) {
+        expect(named(all, name).hot, true);
+        all.phone.onGo!('#/ipo/${named(all, name).id}');
+        await settle(t);
+        expect(find.byType(Fire), findsNothing);
+        await t.binding.handlePopRoute();
+        await settle(t);
+      }
     });
   }
 

@@ -305,8 +305,8 @@ class Fire extends StatelessWidget {
   const Fire({super.key});
   static const size = 30.0;
 
-  /// The part of it that reaches further in than the [edge] of what is on the card, so that no text runs under it.
-  static double into(double edge) => size - edge + 4;
+  /// The free space between it and what stands next to it.
+  static const gap = 12.0;
 
   /// Puts it onto a card.
   static Widget on(Ipo x, {required Widget child}) => !x.hot ? child : Stack(children: [child, const Positioned(top: 0, right: 0, child: IgnorePointer(child: Fire()))]);
@@ -356,7 +356,9 @@ class Tile extends StatelessWidget {
     final tight = MediaQuery.sizeOf(context).width <= 350 || MediaQuery.textScalerOf(context).scale(10) > 12, gap = SizedBox(width: tight ? 6 : 8);
     // As wide as most amounts, so that it starts at the same place on every card.
     final least = BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(tight || big ? 0 : 57));
-    TableRow row(String name, String value, Color word, Color figure, {String? says, double end = 0}) => TableRow(children: [
+    // Room for the fire in the corner. The card itself keeps 17 free at its edge.
+    final end = ipo.hot && !big ? Fire.size + Fire.gap - 17 : 0.0;
+    TableRow row(String name, String value, Color word, Color figure, {String? says}) => TableRow(children: [
           Text(name, semanticsLabel: says, style: txt(12 + more, 20, color: word)),
           gap,
           Container(constraints: least, padding: EdgeInsets.only(right: end), child: Text(value, softWrap: false, style: txt(14 + more, 20, w: 500, color: figure))),
@@ -373,7 +375,7 @@ class Tile extends StatelessWidget {
         Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Mark(ipo.level, high: high * (ipo.gmp == null ? 1 : 2) - 6)),
         SizedBox(width: tight ? 8 : 10),
         table([
-          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP', end: ipo.hot ? Fire.into(16) : 0),
+          row('GMP', ipo.pct, c, c, says: '${ipo.level.word}, GMP'),
           if (ipo.gmp != null) row('Profit', rs(ipo.earn), c, c),
         ]),
       ]),

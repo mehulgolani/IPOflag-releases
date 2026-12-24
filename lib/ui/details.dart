@@ -120,7 +120,7 @@ class _DetailsPageState extends State<DetailsPage> {
       color: l.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: l.rim)),
       clipBehavior: Clip.antiAlias,
-      child: Fire.on(x, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           LogoBox(f),
           const SizedBox(width: 12),
@@ -132,7 +132,7 @@ class _DetailsPageState extends State<DetailsPage> {
             ]),
           ),
           // After the listing the GMP stands next to the real prices below
-          if (x.phase != Phase.listed) ...[const SizedBox(width: 12), Tile(x, big: true)] else if (x.hot) SizedBox(width: Fire.into(16)),
+          if (x.phase != Phase.listed) ...[const SizedBox(width: 12), Tile(x, big: true)],
         ]),
         const SizedBox(height: 18),
         Grid([
@@ -144,7 +144,7 @@ class _DetailsPageState extends State<DetailsPage> {
           x.phase == Phase.listed ? Kv('Type', f.type) : Kv('May list near', x.nearly),
         ]),
         if (x.phase != Phase.listed && Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
-      ]))),
+      ])),
     );
   }
 

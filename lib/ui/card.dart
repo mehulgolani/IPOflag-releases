@@ -78,7 +78,8 @@ class Status extends StatelessWidget {
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(color: chip.$1, borderRadius: BorderRadius.circular(8)),
-      child: Text(x.when, style: txt(11, 13, w: 500, color: chip.$2)),
+      // One line, on the narrowest phones a touch smaller
+      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(x.when, softWrap: false, style: txt(11, 13, w: 500, color: chip.$2))),
     );
   }
 }
