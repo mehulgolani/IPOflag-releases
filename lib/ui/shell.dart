@@ -152,7 +152,8 @@ class _Dock extends StatelessWidget {
                             ),
                         ]),
                         const SizedBox(height: 3),
-                        Text(name, maxLines: 1, style: txt(12, 16, w: 500, color: i != at ? l.dim : l.green ? l.ownInk : l.own)),
+                        // Four words have to fit side by side, so they grow with the letters of the phone only up to here
+                        MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: Text(name, maxLines: 1, style: txt(12, 16, w: 500, color: i != at ? l.dim : l.green ? l.ownInk : l.own))),
                       ]),
                     ),
                   ),

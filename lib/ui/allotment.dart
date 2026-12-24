@@ -5,6 +5,7 @@ import '../core/lists.dart';
 import '../core/when.dart';
 import 'check.dart';
 import 'details.dart';
+import 'empty.dart';
 import 'filter.dart';
 import 'icons.dart';
 import 'look.dart';
@@ -28,16 +29,20 @@ class AllotmentTab extends StatelessWidget {
       children: [
         const _Find(),
         if (recent.isEmpty && earlier.isEmpty)
-          Panel(title: only(app) == 'Nothing chosen' ? nothing : 'No allotment announced right now', children: const [])
+          only(app) == 'Nothing chosen'
+              ? Empty('Nothing chosen', text: nothing, sign: Sign.filter, action: 'Open filter', onTap: () => openFilter(context))
+              : const Empty('No allotment out right now', text: _late, sign: Sign.tick)
         else ...[
           _group(context, 'Recent', 'Last 24 hours', recent),
           if (earlier.isNotEmpty) _group(context, 'Earlier', '${earlier.length} IPO${earlier.length == 1 ? '' : 's'}', earlier),
         ],
-        const Small('An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening.'),
+        if (recent.isNotEmpty || earlier.isNotEmpty) const Small(_late),
         Lead(people == 0 ? 'Save PANs for faster checking' : 'Saved PANs, $people', onTap: () => openPans(context)),
       ],
     );
   }
+
+  static const _late = 'An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening.';
 
   Widget _group(BuildContext context, String title, String side, List<Ipo> all) => Panel(title: title, side: side, children: [
         const SizedBox(height: 12),

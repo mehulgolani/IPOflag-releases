@@ -6,6 +6,7 @@ import '../core/ipo.dart';
 import '../core/lists.dart';
 import '../core/when.dart';
 import 'details.dart';
+import 'empty.dart';
 import 'filter.dart';
 import 'icons.dart';
 import 'look.dart';
@@ -36,7 +37,9 @@ class _CalendarTabState extends State<CalendarTab> {
       children: [
         Choice(const {true: 'Timeline', false: 'IPO events'}, app.timeline, (v) => app.timeline = v, back: l.green ? l.card : l.line),
         if (ipos.isEmpty)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 40), child: Text(only(app) == 'Nothing chosen' ? nothing : 'No dates coming up.', style: txt(16, 22, color: l.ink)))
+          only(app) == 'Nothing chosen'
+              ? Empty('Nothing chosen', text: nothing, sign: Sign.filter, action: 'Open filter', onTap: () => openFilter(context))
+              : const Empty('No dates coming up', text: 'The days of a new IPO show up here by themselves.')
         else if (app.timeline) ...[
           _Brief(chosen, days[chosen] ?? const {}, () => app.timeline = false),
           _Timeline(lanes(ipos), chosen, _pick),
