@@ -27,6 +27,7 @@ class IpoCard extends StatelessWidget {
           expanded: open,
           child: InkWell(
             onTap: onTap,
+            hoverColor: Colors.transparent, // a mouse would turn only this part of an open card grey
             child: Padding(
               padding: const EdgeInsets.all(17),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
