@@ -265,6 +265,22 @@ def current(ipos, others, now):
                 x['now'], x['nowAt'] = num(p['ltp']), at
 
 
+def closing(ipos, now):
+    """Until Alphave has a new share: what it cost at the end of its first day, from InvestorGain."""
+    want = {x['id']: x for x in ipos if x['listed'] and not x.get('now')
+            and (now - timedelta(days=7)).date().isoformat() <= x['list'] and x['list'] + 'T15:30' <= now.strftime('%Y-%m-%dT%H:%M')}
+    if not want:
+        return
+    try:
+        rows = pick(payload(get(IG + '/report/ipo-gmp-performance-tracker/377/', tries=2)), 'reportTableData')
+    except Exception as e:
+        return print('closing prices:', e)
+    for r in rows:
+        x, price = want.get(int(r['~id'])), num(re.sub(r'\(.*', '', plain(r.get('Listing Day Close'))))
+        if x and price:
+            x['now'], x['nowAt'] = price, x['list'] + 'T15:30'
+
+
 def tracked(since):
     """Every IPO listed since that day, from InvestorGain's list of listing gains, in the form of the GMP list."""
     for r in pick(payload(get(IG + '/report/ipo-gmp-performance-tracker/377/')), 'reportTableData'):
@@ -459,6 +475,7 @@ def main():
     for x in out:
         x['now'], x['nowAt'] = (old.get(x['id'], {}).get(k) for k in ('now', 'nowAt'))
     current(past + [x for x in out if x['listed']], others or [], now)
+    closing(past + [x for x in out if x['listed']], now)
     keep = {os.path.basename(x['logo']) for x in out + past if x['logo']}
     for f in os.listdir(os.path.join(ROOT, 'logos')):
         if f not in keep and not f.startswith('.'):

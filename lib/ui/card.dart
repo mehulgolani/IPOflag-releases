@@ -35,7 +35,7 @@ class IpoCard extends StatelessWidget {
               padding: const EdgeInsets.all(17),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  LogoBox(x.facts, size: 40),
+                  LogoBox(x.facts, size: 38, kind: true),
                   SizedBox(width: wide <= 350 ? 9 : 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

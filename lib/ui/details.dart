@@ -130,13 +130,13 @@ class _DetailsPageState extends State<DetailsPage> {
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          LogoBox(f),
+          LogoBox(f, kind: true),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Semantics(header: true, child: Text(x.name, style: txt(18, 24, w: 500, color: l.ink))),
               const SizedBox(height: 3),
-              if (x.debut || x.last && !x.done) Status(x) else Text(x.about, style: txt(12, 18, color: l.dim)),
+              Status(x),
             ]),
           ),
           // After the listing the GMP stands next to the real prices below
@@ -166,7 +166,7 @@ class _DetailsPageState extends State<DetailsPage> {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(v != null ? rs(v) : guess ? 'No GMP' : x.debut ? 'Not yet' : 'Not known', softWrap: false, style: txt(18, 24, w: 500, color: v == null ? l.dim : l.ink)),
+              child: Text(v != null ? rs(v) : guess ? 'No GMP' : x.debut ? 'After close' : 'Not known', softWrap: false, style: txt(18, 24, w: 500, color: v == null ? l.dim : l.ink)),
             ),
             if (v != null) Text(percent(x.gain(v)), style: txt(14, 20, w: 500, color: guess ? l.mid : l.change(x.gain(v)))),
           ]),

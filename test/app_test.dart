@@ -63,10 +63,10 @@ void main() {
       expect(find.text('Reset'), findsNothing);
       expect(find.text('Maharaja Polyfab'), findsNothing);
       await tap(t, find.bySemanticsLabel('Filter and sort').first);
-      await tap(t, find.text('SME'));
+      await tap(t, find.text('SME').last);
       expect(all.app.kinds, {'Mainboard': true, 'SME': true});
       await tap(t, find.text('Mainboard'));
-      await tap(t, find.text('SME'));
+      await tap(t, find.text('SME').last);
       await tap(t, find.text('Done'));
       expect(find.text('Choose Mainboard or SME in the filter to see IPOs.'), findsOne);
       expect(find.text('No IPOs shown'), findsOne);

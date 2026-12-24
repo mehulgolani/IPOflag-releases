@@ -42,7 +42,7 @@ void main() {
       // 425 a share, first trade at 509, 35 shares in a lot
       Finder price(String s) => find.descendant(of: find.ancestor(of: find.text('Carlsberg India'), matching: find.byType(IpoCard)), matching: find.textContaining(s, findRichText: true));
       expect(on('Carlsberg India', 'Listed today'), findsOne);
-      for (final s in ['Listing price', '₹509  +19.8%', 'Current price', 'Not yet']) {
+      for (final s in ['Listing price', '₹509  +19.8%', 'Current price', 'After close']) {
         expect(price(s), findsOne, reason: s);
       }
       expect(on('Carlsberg India', 'GMP'), findsOne);

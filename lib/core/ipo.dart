@@ -218,14 +218,8 @@ class Ipo {
   /// Big investors want far more than there is for them.
   bool get hot => (facts.bids['qib']?.times ?? 0) > 50;
 
-  /// The line under the name on a card.
+  /// The line under the name.
   String get when => done ? 'Applied. $next' : next;
-
-  /// The line under the name on its own page.
-  String get about {
-    final w = done ? 'Applied. $next' : next;
-    return '${facts.type}, ${w[0].toLowerCase()}${w.substring(1)}';
-  }
 
   /// The registrar can be asked, or is about to say.
   bool get due => facts.allot.compareTo(today()) <= 0;
