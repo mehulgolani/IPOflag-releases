@@ -40,7 +40,7 @@ class WebDesk implements Desk {
   int _job = 0;
 
   static const _every = Duration(milliseconds: 600);
-  static const _fill = 70, _read = 120;
+  static const _fill = 70, _read = 120, _frozen = Duration(seconds: 6);
 
   @override
   Future<Answer> ask(Uri page, String ipo, String pan, {bool fill = false}) async {
@@ -62,7 +62,11 @@ class WebDesk implements Desk {
         said = 'fail';
         break;
       }
-      final word = await _run(web, page.host, script);
+      final word = await _run(web, page.host, script).timeout(_frozen, onTimeout: () {
+        left -= _frozen.inMilliseconds ~/ _every.inMilliseconds; // a page that doesn't react doesn't get longer than others
+        return 'wait';
+      });
+      if (job != _job) return fail;
       if (word == 'done' && !fill && !reading) {
         script = '$how;readAnswer()';
         left = _read;

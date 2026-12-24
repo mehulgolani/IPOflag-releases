@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipoflag/app/desk.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -5,7 +8,7 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 /// The one-tap check opens a registrar's page as a phone's browser does: it keeps a copy of every address it has opened.
 class _Browser extends WebViewPlatform {
   /// What the registrar's list says now, and the copies the phone keeps.
-  var list = '';
+  var list = '', frozen = false;
   final kept = <String, String>{}, opened = <Uri>[];
 
   @override
@@ -35,7 +38,8 @@ class _Page extends PlatformWebViewController {
   @override
   Future<String?> currentUrl() async => '$at';
   @override
-  Future<Object> runJavaScriptReturningResult(String script) async => shown.contains('NEPTUNE') ? '"hand"' : '"missing"';
+  Future<Object> runJavaScriptReturningResult(String script) =>
+      phone.frozen ? Completer<Object>().future : Future.value(shown.contains('NEPTUNE') ? '"hand"' : '"missing"');
 }
 
 class _Rules extends PlatformNavigationDelegate {
@@ -64,6 +68,21 @@ void main() {
       expect(u.path, page.path);
       expect('$u', isNot(contains('AAAPA1234A')));
     }
+  });
+
+  testWidgets('a page that freezes ends the check instead of keeping people waiting', (t) async {
+    WebViewPlatform.instance = _Browser()..frozen = true;
+    await t.runAsync(() => rootBundle.loadString('assets/fill.js')); // so that only the page is waited for
+    Answer? said;
+    unawaited(WebDesk().ask(page, 'Neptune Holidays', 'AAAPA1234A').then((a) => said = a));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump();
+    await t.pump(const Duration(seconds: 20));
+    expect(said, null);
+    for (var i = 0; i < 50; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(said?.word, 'hand');
   });
 
   test('a new address each time still leads to the same page', () {
