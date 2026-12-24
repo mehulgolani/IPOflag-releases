@@ -436,10 +436,10 @@ class _LogoBoxState extends State<LogoBox> {
       bottom: 0,
       height: 14,
       child: ColoredBox(
-        color: sme ? Color(l.dark ? 0xFF565C63 : 0xFF26282B) : const Color(0xFFEDEEF0),
+        color: sme ? Color(l.dark ? 0xFF3C4147 : 0xFF26282B) : const Color(0xFF666D75),
         child: Padding(
           padding: const EdgeInsets.only(bottom: 1),
-          child: Center(child: MediaQuery.withNoTextScaling(child: Text(sme ? 'SME' : 'Main', softWrap: false, style: txt(10, 12, w: 500, color: sme ? Colors.white : const Color(0xFF50555B))))),
+          child: Center(child: MediaQuery.withNoTextScaling(child: Text(sme ? 'SME' : 'Main', softWrap: false, style: txt(10, 12, w: 500, color: Colors.white)))),
         ),
       ),
     );
@@ -453,9 +453,8 @@ class _LogoBoxState extends State<LogoBox> {
         decoration: BoxDecoration(color: art == null ? l.chip : Colors.white, borderRadius: shape),
         child: Stack(alignment: Alignment.center, children: [
           Positioned.fill(bottom: kind ? 14 : 0, child: Center(child: logo)),
-          if (kind && !sme) strip,
           Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: shape, border: Border.all(color: l.line)))),
-          if (kind && sme) strip, // the dark one needs no outline
+          if (kind) strip, // over the outline
         ]),
       ),
     );
