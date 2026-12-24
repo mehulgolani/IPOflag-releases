@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IPO Flag</title>
+<meta name="description" content="See which IPOs to apply for, and never miss a closing day.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" id="flutterweb-theme" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<meta name="apple-mobile-web-app-title" content="IPO Flag">
+<script src="start.js"></script>
+<script src="theme.js"></script>
+<style>
+html,body{margin:0;height:100%;overscroll-behavior:none;background:#f4f5f6;color:#5c6268}
+#wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:14px/20px system-ui,sans-serif}
+#wait img{border-radius:20px}
+[data-theme=Dark],[data-theme=Dark] body{background:#121416;color:#a7adb3}
+</style>
+</head>
+<body>
+<div id="wait"><img src="icons/192.png" alt="" width="80" height="80">Loading IPOs…</div>
+<noscript>IPO Flag needs JavaScript turned on.</noscript>
+<script src="w-961219db/flutter_bootstrap.js" async></script>
+</body>
+</html>
