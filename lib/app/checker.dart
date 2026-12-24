@@ -23,7 +23,7 @@ class Checker extends ChangeNotifier {
   final _known = <(int, String), Answer>{};
   int _job = 0;
 
-  bool get reads => readable.contains(Uri.parse(ipo!.facts.check!).host);
+  bool get reads => !app.phone.browser && readable.contains(Uri.parse(ipo!.facts.check!).host);
 
   void open(Ipo x) {
     stop();

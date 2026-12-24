@@ -15,7 +15,9 @@ class Updates extends ChangeNotifier {
   Updates(this.phone, this.web, this.folder);
   final Phone phone;
   final http.Client web;
-  final Directory folder;
+  
+  /// Null on the website, which has no updates of its own.
+  final Directory? folder;
 
   /// The file itself, for a browser. GitHub hands it over as a download on every phone.
   static final page = Uri.parse('https://github.com/mehulgolani/IPOflag-releases/raw/main/site/IPO-Flag.apk');
@@ -38,10 +40,10 @@ class Updates extends ChangeNotifier {
   bool tried = false;
   bool get there => step != Stand.newest;
   bool get busy => step == Stand.asking || step == Stand.fetching || step == Stand.installing;
-  File get _file => File('${folder.path}/IPO-Flag.apk');
+  File get _file => File('${folder!.path}/IPO-Flag.apk');
 
   /// Some phones close the app when the person allows it to install apps. This remembers that an update was going on.
-  File get _mark => File('${folder.path}/going');
+  File get _mark => File('${folder!.path}/going');
 
   /// Asks the website for the newest version. Quietly: without internet there is just no news.
   Future<bool> look() async {
@@ -55,7 +57,7 @@ class Updates extends ChangeNotifier {
       if (busy) return true;
       if (code <= now) {
         step = Stand.newest;
-        if (await folder.exists()) await folder.delete(recursive: true);
+        if (await folder!.exists()) await folder!.delete(recursive: true);
       } else if (step == Stand.newest || code != _code) {
         step = Stand.waiting;
       }
@@ -98,7 +100,7 @@ class Updates extends ChangeNotifier {
     try {
       if (!await phone.mayInstall()) {
         _go(Stand.asking);
-        await folder.create(recursive: true);
+        await folder!.create(recursive: true);
         await _mark.writeAsString('$_code');
         final ok = await phone.allowInstall();
         if (await _mark.exists()) await _mark.delete();
@@ -129,7 +131,7 @@ class Updates extends ChangeNotifier {
   }
 
   Future<void> _fetch() async {
-    await folder.create(recursive: true);
+    await folder!.create(recursive: true);
     final r = await web.send(http.Request('GET', Uri.parse('${site}IPO-Flag.apk?v=$_code'))).timeout(const Duration(seconds: 20));
     if (r.statusCode != 200) throw http.ClientException('${r.statusCode}');
     final to = _file.openWrite();

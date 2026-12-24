@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/state.dart';
@@ -13,7 +12,10 @@ import 'pans.dart';
 import 'parts.dart';
 import 'scope.dart';
 
-void openIpo(BuildContext context, int id) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DetailsPage(id)));
+void openIpo(BuildContext context, int id) => Navigator.push(context, detailsRoute(id));
+
+/// Its name is what the website shows in the address bar.
+Route<void> detailsRoute(int id) => MaterialPageRoute(settings: RouteSettings(name: '/ipo/$id'), builder: (_) => DetailsPage(id));
 
 /// A bar with an arrow back, for everything that opens over the four main screens.
 class TopBar extends StatelessWidget {
@@ -96,7 +98,7 @@ class _DetailsPageState extends State<DetailsPage> {
     return CardPage(
       top: TopBar(
         'IPO details',
-        end: SignButton(Sign.share, label: 'Share this IPO', color: l.onTop, onTap: () => SharePlus.instance.share(ShareParams(text: '${x.name} IPO\n$site#/ipo/${x.id}', subject: '${x.name} IPO'))),
+        end: SignButton(Sign.share, label: 'Share this IPO', color: l.onTop, onTap: () => share(context, '${x.name} IPO\n$site#/ipo/${x.id}', about: '${x.name} IPO')),
       ),
       foot: closed ? null : x.phase == Phase.open ? Row(children: [Expanded(child: Applied(x)), const SizedBox(width: 8), Bell(x)]) : Row(children: [Expanded(child: Bell(x, wide: true))]),
       children: [

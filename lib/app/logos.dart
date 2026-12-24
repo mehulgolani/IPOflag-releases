@@ -14,7 +14,9 @@ typedef Art = ({ui.Image image, ui.Rect part});
 class Logos {
   Logos(this.web, this.folder);
   final http.Client web;
-  final Directory folder;
+
+  /// Null on the website, where the browser keeps them.
+  final Directory? folder;
   final _had = <String, Future<Art?>>{}, _now = <String, Art>{};
 
   /// The logo if it is already in memory, so that a list never flickers.
@@ -23,21 +25,7 @@ class Logos {
 
   Future<Art?> _get(String at) async {
     try {
-      final f = File('${folder.path}/${at.replaceAll('/', '_')}');
-      Uint8List? all = await f.exists() && DateTime.now().difference(await f.lastModified()).inDays < 14 ? await f.readAsBytes() : null;
-      if (all == null) {
-        try {
-          final r = await web.get(Uri.parse('$site$at')).timeout(const Duration(seconds: 20));
-          if (r.statusCode != 200) throw http.ClientException('${r.statusCode}');
-          all = r.bodyBytes;
-          await folder.create(recursive: true);
-          await f.writeAsBytes(all);
-        } catch (_) {
-          if (!await f.exists()) rethrow;
-          all = await f.readAsBytes(); // an old one is better than none
-        }
-      }
-      final image = (await (await ui.instantiateImageCodec(all)).getNextFrame()).image;
+      final image = (await (await ui.instantiateImageCodec(await _file(at))).getNextFrame()).image;
       return _now[at] = (image: image, part: await symbol(image));
     } catch (_) {
       _had.remove(at); // try again the next time it is on screen
@@ -45,11 +33,35 @@ class Logos {
     }
   }
 
+  Future<Uint8List> _file(String at) async {
+    Future<Uint8List> fetch() async {
+      final r = await web.get(Uri.parse('$site$at')).timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) throw http.ClientException('${r.statusCode}');
+      return r.bodyBytes;
+    }
+
+    final here = folder;
+    if (here == null) return fetch();
+    final f = File('${here.path}/${at.replaceAll('/', '_')}');
+    if (await f.exists() && DateTime.now().difference(await f.lastModified()).inDays < 14) return f.readAsBytes();
+    try {
+      final all = await fetch();
+      await here.create(recursive: true);
+      await f.writeAsBytes(all);
+      return all;
+    } catch (_) {
+      if (!await f.exists()) rethrow;
+      return f.readAsBytes(); // an old one is better than none
+    }
+  }
+
   /// Logos of IPOs that are gone don't stay on the phone.
   Future<void> tidy(Iterable<String> wanted) async {
     final names = {for (final w in wanted) w.replaceAll('/', '_')};
+    final here = folder;
+    if (here == null) return;
     try {
-      await for (final f in folder.list()) {
+      await for (final f in here.list()) {
         if (f is File && !names.contains(f.uri.pathSegments.last)) await f.delete();
       }
     } on FileSystemException {/* no folder yet */}

@@ -22,6 +22,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Stands in for the phone: remembers what it was asked, and answers what the test wants.
 class FakePhone implements Phone {
   final asked = <String>[];
+  @override
+  bool browser = false;
   String mine = '';
   bool dark = false;
   String? place;
@@ -162,7 +164,7 @@ Future<Everything> start(
   final prefs = await SharedPreferences.getInstance(), p = phone ?? FakePhone(), desk = FakeDesk(), app = AppState(prefs, p, web: web);
   final folder = Directory.systemTemp.createTempSync('ipoflag');
   addTearDown(() => folder.deleteSync(recursive: true));
-  final updates = Updates(p, web, Directory('${folder.path}/update'))..mine = '2.2', backup = Backup(app);
+  final updates = Updates(p, web, Directory('${folder.path}/update'))..mine = version, backup = Backup(app);
   await t.runAsync(() async {
     await t.pumpWidget(RepaintBoundary(child: IpoFlag(app: app, checker: Checker(app, desk), backup: backup, updates: updates, logos: Logos(web!, Directory('${folder.path}/logos')))));
     await Future<void>.delayed(const Duration(milliseconds: 30));

@@ -158,7 +158,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (r.statusCode != 200) throw http.ClientException('${r.statusCode}');
       final text = utf8.decode(r.bodyBytes);
       figures = Figures.read(jsonDecode(text));
-      failed = false;
+      failed = r.headers['x-saved'] == '1'; // without internet, the website's sw.js hands out the last ones
       saved.setString('figures', text);
       onFresh?.call();
     } catch (_) {

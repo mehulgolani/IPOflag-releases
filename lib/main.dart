@@ -31,8 +31,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Schibsted Grotesk'], await rootBundle.loadString('assets/fonts/SchibstedGrotesk-OFL.txt'));
     yield LicenseEntryWithLineBreaks(const ['Inter'], await rootBundle.loadString('assets/fonts/Inter-OFL.txt'));
   });
-  final saved = await SharedPreferences.getInstance(), cache = await getApplicationCacheDirectory();
-  final web = http.Client(), phone = Phone(), app = AppState(saved, phone, web: web);
+  final saved = await SharedPreferences.getInstance(), cache = kIsWeb ? null : await getApplicationCacheDirectory();
+  final web = http.Client(), phone = kIsWeb ? Browser() : Phone(), app = AppState(saved, phone, web: web);
   final page = ValueNotifier<WebViewController?>(null);
   // Version 1 showed the website and kept everything in there. That comes over while the first screen is already up.
   if (saved.getBool('moved') != true) {
@@ -43,8 +43,8 @@ Future<void> main() async {
     app: app,
     checker: Checker(app, WebDesk(onPage: (w) => page.value = w)),
     backup: Backup(app),
-    updates: Updates(phone, web, Directory('${cache.path}/update'))..mine = version,
-    logos: Logos(web, Directory('${cache.path}/logos')),
+    updates: Updates(phone, web, cache == null ? null : Directory('${cache.path}/update'))..mine = version,
+    logos: Logos(web, cache == null ? null : Directory('${cache.path}/logos')),
     behind: page,
   ));
   if (app.moving) unawaited(WidgetsBinding.instance.endOfFrame.then((_) => Carry.over(app)));
@@ -72,7 +72,7 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
     super.initState();
     widget.app.onFresh = () => widget.logos.tidy([for (final x in widget.app.all) ?x.facts.logo]);
     widget.app.begin();
-    widget.updates.look();
+    _look();
     WidgetsBinding.instance.addObserver(this);
     widget.app.phone.onGo = _go;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -83,7 +83,20 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.updates.look();
+    if (state == AppLifecycleState.resumed) _look();
+  }
+
+  /// The website is always the newest version.
+  void _look() {
+    if (!widget.app.phone.browser) widget.updates.look();
+  }
+
+  /// On the website, another address was put in the browser's address bar.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation to) async {
+    if (!widget.app.phone.browser) return super.didPushRouteInformation(to);
+    _go('#${to.uri.path}');
+    return true;
   }
 
   @override
@@ -92,13 +105,15 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  static Route<void> get _home => MaterialPageRoute(settings: const RouteSettings(name: '/'), builder: (_) => const Shell());
+  static int? _ipo(String place) => int.tryParse(RegExp(r'^#/ipo/(\d+)$').firstMatch(place)?[1] ?? '');
+
   /// A reminder leads to its IPO.
   void _go(String place) {
-    final id = int.tryParse(RegExp(r'^#/ipo/(\d+)$').firstMatch(place)?[1] ?? '');
-    final pages = _pages.currentState;
+    final id = _ipo(place), pages = _pages.currentState;
     if (pages == null || id == null) return;
     pages.popUntil((r) => r.isFirst);
-    pages.push(MaterialPageRoute<void>(builder: (_) => DetailsPage(id)));
+    pages.push(detailsRoute(id));
   }
 
   @override
@@ -121,6 +136,7 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
                       navigatorKey: _pages,
                       debugShowCheckedModeBanner: false,
                       theme: look.theme,
+                      color: kIsWeb ? look.top : null, // of the browser's own bar
                       builder: (context, child) => AnnotatedRegion(
                         value: look.bars,
                         child: MediaQuery.withClampedTextScaling(
@@ -140,7 +156,12 @@ class _IpoFlagState extends State<IpoFlag> with WidgetsBindingObserver {
                           ]),
                         ),
                       ),
-                      home: const Shell(),
+                      // The website can be opened at an IPO, from a shared link.
+                      onGenerateInitialRoutes: (place) => [
+                        _home,
+                        if (_ipo('#$place') case final id?) detailsRoute(id),
+                      ],
+                      onGenerateRoute: (_) => _home,
                     ),
                   );
                 }),

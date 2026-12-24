@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../app/checker.dart';
@@ -30,16 +30,26 @@ class _Result extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CheckerScope.of(context), app = AppScope.of(context), l = Look.of(context), people = app.people;
     final page = Uri.parse(ipo.facts.check!), host = page.host;
-    void show(Person? p) => Navigator.push(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => RegistrarPage(ipo, p)));
+    void show(Person? p) {
+      if (app.phone.browser) {
+        // The registrar's page opens in a new tab. The PAN is ready to paste there.
+        if (p != null) app.phone.copy(p.pan);
+        launchUrl(page, webOnlyWindowName: '_blank');
+        return;
+      }
+      Navigator.push(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => RegistrarPage(ipo, p)));
+    }
+
+    final go = app.phone.browser ? 'Copy and open' : 'Open page';
     Widget open(Person p) => Tap(
           radius: 10,
-          label: 'Open page for ${p.name}',
+          label: app.phone.browser ? 'Copy PAN of ${p.name} and open page' : 'Open page for ${p.name}',
           onTap: () => show(p),
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
             padding: const EdgeInsets.only(left: 12),
-            child: Text('Open page', style: txt(14, 20, w: 500, color: l.own)),
+            child: Text(go, style: txt(14, 20, w: 500, color: l.own)),
           ),
         );
     Widget words(String t, Color color, {int w = 500}) => Text(t, style: txt(14, 20, w: w, color: color));
@@ -85,7 +95,7 @@ class _Result extends StatelessWidget {
               Expanded(child: Pill('Check again', color: l.card, onTap: c.again)),
               if (answered > 0) ...[
                 const SizedBox(width: 10),
-                Expanded(child: Pill('Share', color: l.card, onTap: () => SharePlus.instance.share(ShareParams(text: '${c.summary}\n$site')))),
+                Expanded(child: Pill('Share', color: l.card, onTap: () => share(context, '${c.summary}\n$site'))),
               ],
             ]),
           ),

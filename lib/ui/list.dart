@@ -213,7 +213,7 @@ class _Top extends StatelessWidget {
             ]),
           ),
         if (app.failed)
-          const Padding(padding: EdgeInsets.only(top: 4, bottom: 6), child: Warn('Couldn’t reach the internet. These are the last figures saved on your phone.'))
+          const Padding(padding: EdgeInsets.only(top: 4, bottom: 6), child: Warn('Couldn’t reach the internet. These are the last figures saved here.'))
         else if (app.figures!.old)
           const Padding(padding: EdgeInsets.only(top: 4, bottom: 6), child: Warn('These figures are older than usual. Check your broker app before you apply.')),
       ]),

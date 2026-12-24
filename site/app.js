@@ -333,7 +333,7 @@ const version = new URL(document.currentScript.src).search;
 async function renew() {
   if (!version) return;
   try {
-    const now = (await (await fetch('./', { cache: 'no-cache' })).text()).match(/app\.js(\?v=\w+)/)?.[1];
+    const now = (await (await fetch('v1.html', { cache: 'no-cache' })).text()).match(/app\.js(\?v=\w+)/)?.[1];
     if (!now || now === version || sessionStorage.getItem('renewed') === now || busy || document.querySelector('dialog[open], #app form')) return;
     sessionStorage.setItem('renewed', now); // once per version, so it can never go round in circles
     location.reload();
