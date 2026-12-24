@@ -144,8 +144,8 @@ class _DetailsPageState extends State<DetailsPage> {
         ]),
         const SizedBox(height: 18),
         Grid([
-          Kv(x.phase == Phase.listed ? 'It cost' : 'You pay', rs(x.pay)),
-          Kv('Minimum', '${inr(f.qty)} shares'),
+          Kv(x.phase == Phase.listed ? 'It cost' : 'Minimum amount', rs(x.pay)),
+          Kv('Minimum shares', inr(f.qty)),
           Kv('Retail chance', x.chance),
           Kv('Price', x.band),
           Kv('Issue size', x.size),

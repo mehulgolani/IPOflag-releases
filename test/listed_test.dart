@@ -232,7 +232,7 @@ void main() {
           if (width > 350 && x.gmp != null && t.getSize(profit).width <= 57 && x.raw < 100) expect((at.right - t.getRect(profit).left).round(), 74, reason: x.name);
           // The right half of the figures starts where the box below them does
           if (x.phase == Phase.listed) {
-            final pay = t.getRect(find.descendant(of: card, matching: find.text('You pay'))).left, now = t.getRect(find.descendant(of: card, matching: find.text('Current price'))).left - 10;
+            final pay = t.getRect(find.descendant(of: card, matching: find.text('Issue size'))).left, now = t.getRect(find.descendant(of: card, matching: find.text('Current price'))).left - 10;
             expect(pay, moreOrLessEquals(now, epsilon: 2), reason: '${x.name}, ${x.chance}');
           }
           if (fires == 1) await picture(t, 'fire-${width.round()}');

@@ -30,7 +30,7 @@ class RulesPage extends StatelessWidget {
       level(Level.can, '$canAt% to under $mustAt%'),
       level(Level.risky, '$riskyAt% to under $canAt%, or only one site shows GMP'),
       level(Level.ignore, 'Under $riskyAt% on both sites'),
-      row(bold('You pay'), 'The smallest bid you can place, at the top price'),
+      row(bold('Minimum amount'), 'The smallest bid you can place, at the top price'),
       row(bold('Profit'), 'The lower GMP on that bid, if you get the shares'),
       row(bold('QIB'), 'How many times over big investors like mutual funds and banks asked for their part. Most of them bid on the last day'),
       row(const Align(alignment: Alignment.centerLeft, child: Fire()), 'In the corner of a card: QIB is more than 50 times subscribed'),
