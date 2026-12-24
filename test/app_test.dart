@@ -367,9 +367,11 @@ void main() {
       expect(all.desk.asked.length, 7);
     });
 
-    testWidgets('stops when the registrar has no result yet', (t) async {
+    testWidgets('stops when the registrar does not show the IPO', (t) async {
       final all = await open(t, {'ABCDE1234F': (word: 'missing', shares: 0)});
-      expect(find.text('Result not out yet'), findsOne);
+      expect(find.text('Not on the registrar’s page'), findsOne); // never "not out", when the app itself says that it is out
+      expect(find.text('Result not out yet'), findsNothing);
+      expect(find.text('Check again'), findsOne);
       expect(all.desk.asked.length, 1);
     });
 

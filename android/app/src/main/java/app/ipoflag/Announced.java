@@ -121,7 +121,9 @@ final class Announced {
         if (host.startsWith("in.mpms")) {
             said = new JSONObject(said).getString("d");
             how = "<companyname>(.*?)</companyname>";
-        } else if (host.startsWith("ipostatus")) how = "\"clientId\":\"[^\"]*\",\"name\":\"([^\"]*)\"";
+        } else if (!host.startsWith("ipostatus")) {
+            said = said.replaceAll("(?s)<!--.*?-->", ""); // Bigshare hides old companies in a comment: nobody can choose those
+        } else how = "\"clientId\":\"[^\"]*\",\"name\":\"([^\"]*)\"";
         List<String> all = new ArrayList<>();
         Pattern other = Pattern.compile("(?i)\\b(ncds?|rights?|buy ?back|bonds?)\\b");
         for (Matcher m = Pattern.compile(how).matcher(said); m.find(); ) {

@@ -22,6 +22,8 @@ public class AnnouncedTest {
         assertEquals("[neptune holidays, a and b foods]", Announced.names(BIG, "<select><option value=\"\">Pick</option><option value=\"1\">ENGLISH</option></select><select><option value=\"7\">NEPTUNE HOLIDAYS LIMITED</option><option value=\"8\">A &amp; B Foods Pvt Ltd - SME IPO</option><option value=\"9\">OLD LTD RIGHTS ISSUE</option></select>").toString());
         assertEquals("[ujin pharma]", Announced.names(KFIN, "x=[{\"clientId\":\"1\",\"name\":\"UJIN PHARMA LIMITED\"},{\"clientId\":\"2\",\"name\":\"PAISALO DIGITAL LIMITED NCDS DECEMBER 2026\"}]").toString());
         assertEquals("[carlsberg india]", Announced.names("in.mpms.mufg.com", "{\"d\":\"\\u003cTable\\u003e\\u003ccompanyname\\u003eCarlsberg India Limited - IPO\\u003c/companyname\\u003e\"}").toString());
+        // What Bigshare hides in its page can't be chosen there, so it isn't out
+        assertEquals("[neptune holidays]", Announced.names(BIG, "<select><option value=\"7\">NEPTUNE HOLIDAYS LIMITED</option>\n<!--<option value=\"6\">SOBO FILMS LIMITED</option>\n<option value=\"5\">SHELLZ LIMITED</option>-->\n</select>").toString());
         assertEquals("[]", Announced.names(BIG, "<html>Forbidden</html>").toString());
     }
 
