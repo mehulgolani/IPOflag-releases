@@ -183,17 +183,19 @@ void main() {
   });
 
   for (final (name, look) in const [('White', {'paint': 'White'}), ('Green', {'paint': 'Green'}), ('Dark', {'paint': 'White', 'theme': 'Dark'})]) {
-    testWidgets('the website names its maker clearly on the first screen, in $name', (t) async {
+    testWidgets('the website names its maker the same way on every screen, in $name', (t) async {
       Shell.website = true;
       addTearDown(() => Shell.website = false);
       await begin(t, quiet: true, saved: {'look': look}, size: name == 'Dark' ? const Size(320, 568) : const Size(390, 844));
+      Rect? place;
       for (final tab in ['IPOs', 'Calendar', 'Allotment', 'Settings']) {
         await t.tap(find.text(tab).last);
         await settle(t);
         final all = t.widgetList<Credit>(find.byType(Credit)).toList();
         expect(all.length, 1, reason: tab);
-        expect(all.single.clear, tab == 'IPOs', reason: tab);
-        expect(t.getRect(find.byType(Credit)).bottom, lessThan(t.getRect(find.text('Settings').last).top), reason: tab);
+        expect(all.single.clear, true, reason: tab);
+        expect(t.getRect(find.byType(Credit)), place ??= t.getRect(find.byType(Credit)), reason: tab);
+        expect(place.bottom, lessThan(t.getRect(find.text('Settings').last).top), reason: tab);
         await picture(t, 'credit-$name-$tab');
       }
     });

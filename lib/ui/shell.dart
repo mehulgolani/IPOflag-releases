@@ -17,9 +17,10 @@ class Shell extends StatefulWidget {
   const Shell({super.key});
 
   /// Empty space at the end of each screen but the first, so that its last line can be scrolled out from under the credit.
-  static const room = 64.0;
+  static double get room => website ? 20 : 64;
 
-  /// The website names its maker on the first screen too, on a line of its own above the menu. The app does not.
+  /// The website names its maker on every screen in one way, on a line of its own above the menu. The app has a faded line, and none on
+  /// its first screen.
   static bool website = kIsWeb;
   @override
   State<Shell> createState() => ShellState();
@@ -69,11 +70,11 @@ class ShellState extends State<Shell> {
                     for (var i = 0; i < 4; i++)
                       if (!_seen.contains(i)) const SizedBox() else [ListTab(_scroll[0]), CalendarTab(_scroll[1]), AllotmentTab(_scroll[2]), SettingsTab(_scroll[3])][i],
                   ]),
-                  if (_at > 0) const Positioned(left: 0, right: 0, bottom: 0, child: _Faded()),
+                  if (_at > 0 && !Shell.website) const Positioned(left: 0, right: 0, bottom: 0, child: _Faded()),
                 ]),
               ),
             ),
-            if (Shell.website && _at == 0)
+            if (Shell.website)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 16),
@@ -198,7 +199,7 @@ class MainPage extends StatelessWidget {
     final wide = MediaQuery.sizeOf(context).width, side = (wide < 375 ? 12.0 : 20.0) + (wide > 560 ? (wide - 560) / 2 : 0);
     final list = ListView(
       controller: scroll,
-      padding: const EdgeInsets.only(bottom: Shell.room),
+      padding: EdgeInsets.only(bottom: Shell.room),
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         bar,
