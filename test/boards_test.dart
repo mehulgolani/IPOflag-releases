@@ -28,7 +28,11 @@ void main() {
           if (x['id'] == 2301) x['newAt'] = '2026-12-24T10:35+05:30';
           if (x['id'] == 1863) x['newAt'] = '2026-12-22T18:05+05:30';
         }
-        final all = await start(t, at: '2026-12-24T05:55:00Z', data: h.data, listed: h.listed, saved: {'look': {'theme': theme, 'paint': paint}, ...saved});
+        final all = await start(t, at: '2026-12-24T05:55:00Z', data: h.data, listed: h.listed, saved: {
+          'look': {'theme': theme, 'paint': paint},
+          if (!news) 'read': {for (final x in h.data['ipos'] as List) '${(x as Map)['id']}-out': 1},
+          ...saved,
+        });
         await run(t, all);
         for (var i = 0; i < 4; i++) {
           await settle(t);
