@@ -150,8 +150,11 @@ List<Ipo> search(Iterable<Ipo> all, String words) {
   ]);
 }
 
-/// Announced allotments, the newest first: those of the last 24 hours, and those before.
-({List<Ipo> recent, List<Ipo> earlier}) announced(Iterable<Ipo> all) {
-  final out = sorted(allotments(all).out, [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
+/// Announced allotments, the newest first: those of the last 24 hours, and those before. They stay for a week after the listing,
+/// unless the registrar has taken the result down and it is not [known] here.
+({List<Ipo> recent, List<Ipo> earlier}) announced(Iterable<Ipo> all, {bool Function(Ipo)? known}) {
+  final since = plus(today(), -7);
+  final here = all.where((x) => x.over && x.due && x.facts.out && x.facts.list.compareTo(since) >= 0 && (!x.facts.gone || (known?.call(x) ?? false)));
+  final out = sorted(here, [(a, b) => b.announced.compareTo(a.announced), (a, b) => _first(a.name.toLowerCase(), b.name.toLowerCase())]);
   return (recent: out.where((x) => x.fresh).toList(), earlier: out.where((x) => !x.fresh).toList());
 }

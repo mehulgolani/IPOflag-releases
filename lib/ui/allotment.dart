@@ -14,14 +14,14 @@ import 'parts.dart';
 import 'scope.dart';
 import 'shell.dart';
 
-/// Fills itself: an IPO is here from the moment its registrar has published the result until it lists.
+/// Fills itself: an IPO is here from the moment its registrar has published the result until a week after it lists.
 class AllotmentTab extends StatelessWidget {
   const AllotmentTab(this.scroll, {super.key});
   final ScrollController scroll;
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final (:recent, :earlier) = announced(app.ipos);
+    final (:recent, :earlier) = announced(app.ipos, known: (x) => app.people.any((p) => app.result(x.id, p.pan) != null));
     final people = app.people.length;
     return MainPage(
       scroll: scroll,
@@ -42,7 +42,7 @@ class AllotmentTab extends StatelessWidget {
     );
   }
 
-  static const _late = 'An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening.';
+  static const _late = 'An IPO appears here by itself as soon as its registrar publishes the result, often late in the evening. It stays for a week after listing. Search finds older ones.';
 
   Widget _group(BuildContext context, String title, String side, List<Ipo> all) => Panel(title: title, side: side, children: [
         const SizedBox(height: 12),
