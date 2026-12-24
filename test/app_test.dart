@@ -621,9 +621,11 @@ void main() {
     ]) {
       expect(allowed(Uri.parse(u)), ok, reason: u);
     }
-    // The same list as the one that decides which links reach the app at all.
+    // The same list as the one that decides which links reach the app at all, and the other servers of the same registrar.
+    final spare = {for (final h in registrars) for (final u in servers(Uri.https(h)).skip(1)) u.host};
     final py = RegExp(r"REGISTRARS\s*=\s*[\{\[\(]([^\}\]\)]*)").firstMatch(File('tools/update.py').readAsStringSync())![1]!;
-    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars);
+    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars.difference(spare));
+    expect(spare, {'ipo1.bigshareonline.com', 'ipo2.bigshareonline.com'});
     expect(File('assets/fill.js').readAsStringSync(), File('site/fill.js').readAsStringSync());
   });
 

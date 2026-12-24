@@ -4,7 +4,7 @@ import '../core/ipo.dart';
 import 'desk.dart';
 import 'state.dart';
 
-/// The allotment popup: asks the registrar about every saved PAN, one after the other, and sorts the people by the answer.
+/// The allotment popup: asks the registrar about every saved PAN, one after the other on the same page, and sorts the people by the answer.
 class Checker extends ChangeNotifier {
   Checker(this.app, this.desk);
   final AppState app;
@@ -48,13 +48,14 @@ class Checker extends ChangeNotifier {
       final p = app.people.where((p) => !got.containsKey(p.pan)).firstOrNull;
       now = p?.pan;
       notifyListeners();
-      if (p == null) return;
+      if (p == null) return desk.stop(); // the page is not needed any more
       final a = await desk.ask(Uri.parse(x.facts.check!), x.name, p.pan);
       if (job != _job) return;
       if (a.word == 'missing') {
         got.addAll(_known());
         missing = true;
         now = null;
+        desk.stop();
       } else {
         got[p.pan] = a;
         if (a.word == 'yes' || a.word == 'no') app.keepResult(x.id, p.pan, a.shares);
