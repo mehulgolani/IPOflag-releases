@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T10:47+05:30",
+ "at": "2026-12-25T11:02+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -16,7 +16,7 @@
    "big": 4800,
    "size": 20.01,
    "gmp": 50.0,
-   "gmpAt": "2026-12-25T10:02",
+   "gmpAt": "2026-12-25T10:37",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": null,
@@ -45,6 +45,60 @@
    "newAt": null
   },
   {
+   "id": 1942,
+   "name": "Oswal Cables",
+   "type": "Mainboard",
+   "open": "2026-12-28",
+   "close": "2026-12-30",
+   "allot": "2026-12-31",
+   "list": "2027-01-04",
+   "low": 100.0,
+   "price": 106.0,
+   "qty": 141,
+   "hni": 1974,
+   "big": 9447,
+   "size": 435.0,
+   "gmp": 6.0,
+   "gmpAt": "2026-12-25T10:37",
+   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
+   "out": false,
+   "sub": null,
+   "share": {
+    "anchor": 12311365,
+    "qib": 0,
+    "hni": 0,
+    "big": 0,
+    "small": 0,
+    "retail": 0,
+    "staff": 0,
+    "holders": 0,
+    "maker": 0,
+    "other": 0,
+    "total": 12311365
+   },
+   "reviews": [
+    {
+     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
+    },
+    {
+     "name": "Swastika Investmart Ltd.",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswalcableslimitediponote.pdf"
+    }
+   ],
+   "logo": "logos/1942.jpg",
+   "symbol": null,
+   "listed": null,
+   "now": null,
+   "nowAt": null,
+   "gmp2": 0.0,
+   "gmp2At": "2026-12-25T10:30",
+   "outAt": null,
+   "newAt": null
+  },
+  {
    "id": 1863,
    "name": "Transline Technologies",
    "type": "Mainboard",
@@ -59,7 +113,7 @@
    "big": 3808,
    "size": 429.07,
    "gmp": 14.0,
-   "gmpAt": "2026-12-25T10:02",
+   "gmpAt": "2026-12-25T10:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": null,
@@ -104,60 +158,6 @@
    "newAt": null
   },
   {
-   "id": 1942,
-   "name": "Oswal Cables",
-   "type": "Mainboard",
-   "open": "2026-12-28",
-   "close": "2026-12-30",
-   "allot": "2026-12-31",
-   "list": "2027-01-04",
-   "low": 100.0,
-   "price": 106.0,
-   "qty": 141,
-   "hni": 1974,
-   "big": 9447,
-   "size": 435.0,
-   "gmp": 6.0,
-   "gmpAt": "2026-12-25T10:02",
-   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": false,
-   "sub": null,
-   "share": {
-    "anchor": 12311365,
-    "qib": 0,
-    "hni": 0,
-    "big": 0,
-    "small": 0,
-    "retail": 0,
-    "staff": 0,
-    "holders": 0,
-    "maker": 0,
-    "other": 0,
-    "total": 12311365
-   },
-   "reviews": [
-    {
-     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
-    },
-    {
-     "name": "Swastika Investmart Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswalcableslimitediponote.pdf"
-    }
-   ],
-   "logo": "logos/1942.jpg",
-   "symbol": null,
-   "listed": null,
-   "now": null,
-   "nowAt": null,
-   "gmp2": 0.0,
-   "gmp2At": "2026-12-25T10:30",
-   "outAt": null,
-   "newAt": null
-  },
-  {
    "id": 1893,
    "name": "Shriram Food Industry",
    "type": "Mainboard",
@@ -172,7 +172,7 @@
    "big": 17680,
    "size": 150.43,
    "gmp": 0.0,
-   "gmpAt": "2026-12-25T09:54",
+   "gmpAt": "2026-12-25T10:29",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": null,
@@ -215,7 +215,7 @@
    "big": 7140,
    "size": 400.0,
    "gmp": 7.0,
-   "gmpAt": "2026-12-25T10:02",
+   "gmpAt": "2026-12-25T10:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -343,7 +343,7 @@
    "big": 4800,
    "size": 42.9,
    "gmp": 0.0,
-   "gmpAt": "2026-12-25T09:53",
+   "gmpAt": "2026-12-25T10:33",
    "check": "https://www.purvashare.com/investor-service/ipo-query",
    "out": false,
    "sub": {
@@ -411,7 +411,7 @@
    "big": 7370,
    "size": 134.64,
    "gmp": 2.0,
-   "gmpAt": "2026-12-25T10:02",
+   "gmpAt": "2026-12-25T10:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -494,7 +494,7 @@
    "big": 10251,
    "size": 3409.29,
    "gmp": 0.45,
-   "gmpAt": "2026-12-25T10:02",
+   "gmpAt": "2026-12-25T10:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -628,83 +628,6 @@
    "newAt": null
   },
   {
-   "id": 1634,
-   "name": "Ecofuel Systems India",
-   "type": "SME",
-   "open": "2026-12-21",
-   "close": "2026-12-23",
-   "allot": "2026-12-24",
-   "list": "2026-12-29",
-   "low": 102.0,
-   "price": 108.0,
-   "qty": 2400,
-   "hni": 3600,
-   "big": 3600,
-   "size": 61.57,
-   "gmp": 12.0,
-   "gmpAt": "2026-12-25T10:02",
-   "check": "https://www.skylinerta.com/ipo.php",
-   "out": false,
-   "sub": {
-    "at": "2026-12-23T17:56",
-    "rows": {
-     "qib": [
-      58800,
-      255600,
-      4.35
-     ],
-     "hni": [
-      1994400,
-      5661600,
-      2.84
-     ],
-     "big": [
-      1329600,
-      3534000,
-      2.66
-     ],
-     "small": [
-      664800,
-      2127600,
-      3.2
-     ],
-     "retail": [
-      3648000,
-      16286400,
-      4.46
-     ],
-     "total": [
-      5701200,
-      22203600,
-      3.89
-     ]
-    }
-   },
-   "share": {
-    "anchor": 0,
-    "qib": 58800,
-    "hni": 1994400,
-    "big": 1329600,
-    "small": 664800,
-    "retail": 3648000,
-    "staff": 0,
-    "holders": 0,
-    "maker": 301200,
-    "other": 0,
-    "total": 5701200
-   },
-   "reviews": [],
-   "logo": "logos/1634.jpg",
-   "symbol": "ECOFUEL",
-   "listed": null,
-   "now": null,
-   "nowAt": null,
-   "gmp2": 17.0,
-   "gmp2At": "2026-12-23T21:20",
-   "outAt": null,
-   "newAt": null
-  },
-  {
    "id": 1629,
    "name": "Neptune Holidays",
    "type": "SME",
@@ -719,7 +642,7 @@
    "big": 4800,
    "size": 30.53,
    "gmp": 0.0,
-   "gmpAt": "2026-12-25T09:55",
+   "gmpAt": "2026-12-25T10:32",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": true,
    "sub": {
@@ -782,136 +705,79 @@
    "newAt": null
   },
   {
-   "id": 2350,
-   "name": "Apar Advertisers",
+   "id": 1634,
+   "name": "Ecofuel Systems India",
    "type": "SME",
-   "open": "2026-12-18",
-   "close": "2026-12-22",
-   "allot": "2026-12-23",
-   "list": "2026-12-28",
-   "low": 71.0,
-   "price": 75.0,
-   "qty": 3200,
-   "hni": 4800,
-   "big": 4800,
-   "size": 17.86,
-   "gmp": 0.0,
-   "gmpAt": "2026-12-25T10:02",
-   "check": "https://ipo.bigshareonline.com/IPO_Status.html",
-   "out": true,
-   "sub": {
-    "at": "2026-12-22T17:56",
-    "rows": {
-     "qib": [
-      475200,
-      2340800,
-      4.93
-     ],
-     "hni": [
-      360000,
-      5635200,
-      15.65
-     ],
-     "big": [
-      240000,
-      4155200,
-      17.31
-     ],
-     "small": [
-      120000,
-      1480000,
-      12.33
-     ],
-     "retail": [
-      835200,
-      8867200,
-      10.62
-     ],
-     "total": [
-      1670400,
-      16843200,
-      10.08
-     ]
-    }
-   },
-   "share": {
-    "anchor": 710400,
-    "qib": 475200,
-    "hni": 360000,
-    "big": 240000,
-    "small": 120000,
-    "retail": 835200,
-    "staff": 0,
-    "holders": 0,
-    "maker": 126400,
-    "other": 0,
-    "total": 2380800
-   },
-   "reviews": [],
-   "logo": "logos/2350.png",
-   "symbol": "APARADVT",
-   "listed": null,
-   "now": null,
-   "nowAt": null,
-   "gmp2": 0.0,
-   "gmp2At": "2026-12-22T21:20",
-   "outAt": "2026-12-23",
-   "newAt": null
-  },
-  {
-   "id": 2390,
-   "name": "NDR InvIT Trust InvIT",
-   "type": "Mainboard",
-   "open": "2026-12-18",
-   "close": "2026-12-22",
-   "allot": "2026-12-28",
-   "list": "2026-12-31",
-   "low": 144.0,
-   "price": 145.0,
-   "qty": 103,
-   "hni": 1442,
-   "big": 6901,
-   "size": 750.0,
-   "gmp": 0.0,
-   "gmpAt": "2026-12-25T09:54",
-   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
+   "open": "2026-12-21",
+   "close": "2026-12-23",
+   "allot": "2026-12-24",
+   "list": "2026-12-29",
+   "low": 102.0,
+   "price": 108.0,
+   "qty": 2400,
+   "hni": 3600,
+   "big": 3600,
+   "size": 61.57,
+   "gmp": 12.0,
+   "gmpAt": "2026-12-25T10:37",
+   "check": "https://www.skylinerta.com/ipo.php",
    "out": false,
    "sub": {
-    "at": "2026-12-22T17:02",
+    "at": "2026-12-23T17:56",
     "rows": {
      "qib": [
-      15624997,
-      26419191,
-      1.69
+      58800,
+      255600,
+      4.35
      ],
      "hni": [
-      13020848,
-      10516712,
-      0.81
+      1994400,
+      5661600,
+      2.84
+     ],
+     "big": [
+      1329600,
+      3534000,
+      2.66
+     ],
+     "small": [
+      664800,
+      2127600,
+      3.2
+     ],
+     "retail": [
+      3648000,
+      16286400,
+      4.46
+     ],
+     "total": [
+      5701200,
+      22203600,
+      3.89
      ]
     }
    },
    "share": {
-    "anchor": 23275734,
-    "qib": 15624997,
-    "hni": 13020848,
-    "big": 0,
-    "small": 0,
-    "retail": 0,
+    "anchor": 0,
+    "qib": 58800,
+    "hni": 1994400,
+    "big": 1329600,
+    "small": 664800,
+    "retail": 3648000,
     "staff": 0,
     "holders": 0,
-    "maker": 0,
+    "maker": 301200,
     "other": 0,
-    "total": 51921579
+    "total": 5701200
    },
    "reviews": [],
-   "logo": "logos/2390.png",
-   "symbol": "NDRINVIT",
+   "logo": "logos/1634.jpg",
+   "symbol": "ECOFUEL",
    "listed": null,
    "now": null,
    "nowAt": null,
-   "gmp2": 0.0,
-   "gmp2At": "2026-12-22T21:20",
+   "gmp2": 17.0,
+   "gmp2At": "2026-12-23T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -930,7 +796,7 @@
    "big": 1863,
    "size": 1100.0,
    "gmp": 258.0,
-   "gmpAt": "2026-12-25T10:02",
+   "gmpAt": "2026-12-25T10:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
@@ -1009,6 +875,140 @@
    "now": null,
    "nowAt": null,
    "gmp2": 271.0,
+   "gmp2At": "2026-12-22T21:20",
+   "outAt": "2026-12-23",
+   "newAt": null
+  },
+  {
+   "id": 2390,
+   "name": "NDR InvIT Trust InvIT",
+   "type": "Mainboard",
+   "open": "2026-12-18",
+   "close": "2026-12-22",
+   "allot": "2026-12-28",
+   "list": "2026-12-31",
+   "low": 144.0,
+   "price": 145.0,
+   "qty": 103,
+   "hni": 1442,
+   "big": 6901,
+   "size": 750.0,
+   "gmp": 0.0,
+   "gmpAt": "2026-12-25T10:29",
+   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
+   "out": false,
+   "sub": {
+    "at": "2026-12-22T17:02",
+    "rows": {
+     "qib": [
+      15624997,
+      26419191,
+      1.69
+     ],
+     "hni": [
+      13020848,
+      10516712,
+      0.81
+     ]
+    }
+   },
+   "share": {
+    "anchor": 23275734,
+    "qib": 15624997,
+    "hni": 13020848,
+    "big": 0,
+    "small": 0,
+    "retail": 0,
+    "staff": 0,
+    "holders": 0,
+    "maker": 0,
+    "other": 0,
+    "total": 51921579
+   },
+   "reviews": [],
+   "logo": "logos/2390.png",
+   "symbol": "NDRINVIT",
+   "listed": null,
+   "now": null,
+   "nowAt": null,
+   "gmp2": 0.0,
+   "gmp2At": "2026-12-22T21:20",
+   "outAt": null,
+   "newAt": null
+  },
+  {
+   "id": 2350,
+   "name": "Apar Advertisers",
+   "type": "SME",
+   "open": "2026-12-18",
+   "close": "2026-12-22",
+   "allot": "2026-12-23",
+   "list": "2026-12-28",
+   "low": 71.0,
+   "price": 75.0,
+   "qty": 3200,
+   "hni": 4800,
+   "big": 4800,
+   "size": 17.86,
+   "gmp": 0.0,
+   "gmpAt": "2026-12-25T10:37",
+   "check": "https://ipo.bigshareonline.com/IPO_Status.html",
+   "out": true,
+   "sub": {
+    "at": "2026-12-22T17:56",
+    "rows": {
+     "qib": [
+      475200,
+      2340800,
+      4.93
+     ],
+     "hni": [
+      360000,
+      5635200,
+      15.65
+     ],
+     "big": [
+      240000,
+      4155200,
+      17.31
+     ],
+     "small": [
+      120000,
+      1480000,
+      12.33
+     ],
+     "retail": [
+      835200,
+      8867200,
+      10.62
+     ],
+     "total": [
+      1670400,
+      16843200,
+      10.08
+     ]
+    }
+   },
+   "share": {
+    "anchor": 710400,
+    "qib": 475200,
+    "hni": 360000,
+    "big": 240000,
+    "small": 120000,
+    "retail": 835200,
+    "staff": 0,
+    "holders": 0,
+    "maker": 126400,
+    "other": 0,
+    "total": 2380800
+   },
+   "reviews": [],
+   "logo": "logos/2350.png",
+   "symbol": "APARADVT",
+   "listed": null,
+   "now": null,
+   "nowAt": null,
+   "gmp2": 0.0,
    "gmp2At": "2026-12-22T21:20",
    "outAt": "2026-12-23",
    "newAt": null
