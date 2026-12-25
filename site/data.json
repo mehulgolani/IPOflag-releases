@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T05:47+05:30",
+ "at": "2026-12-25T06:02+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -685,7 +685,7 @@
    "big": 3600,
    "size": 61.57,
    "gmp": 12.0,
-   "gmpAt": "2026-12-24T21:37",
+   "gmpAt": "2026-12-24T23:37",
    "check": "https://www.skylinerta.com/ipo.php",
    "out": false,
    "sub": {
@@ -973,7 +973,7 @@
    "big": 1863,
    "size": 1100.0,
    "gmp": 258.0,
-   "gmpAt": "2026-12-24T21:37",
+   "gmpAt": "2026-12-24T23:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
