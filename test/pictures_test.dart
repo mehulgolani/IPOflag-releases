@@ -85,7 +85,7 @@ void main() {
     shot('soon-$color', (t) async {
       await start(t, saved: {'look': {'theme': 'Light', 'paint': color}});
       await t.tap(find.text('Upcoming').first);
-      await t.pumpAndSettle();
+      await settle(t);
     });
   }
   // What came with 2.3, with the figures of the morning of 24 December
@@ -209,7 +209,7 @@ void main() {
   });
   shot('in', (t) async {
     await start(t);
-    await t.tap(find.text('Best open now'));
+    await t.tap(find.text('Search any IPO, new or past'));
     await whole(t);
   });
   shot('inclosed', (t) async {

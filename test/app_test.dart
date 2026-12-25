@@ -14,6 +14,8 @@ import 'package:ipoflag/main.dart';
 import 'package:ipoflag/ui/card.dart';
 import 'package:ipoflag/ui/look.dart';
 import 'package:ipoflag/ui/parts.dart';
+import 'package:ipoflag/ui/settings.dart';
+import 'package:ipoflag/ui/ticker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'stand.dart';
@@ -50,10 +52,6 @@ void main() {
       await settle(t);
       await tap(t, find.text('Applied, tap to undo'));
       expect(jsonDecode(all.app.saved.getString('applied')!), isEmpty);
-      all.app.toggleApplied(id);
-      await t.drag(find.byType(PageView), const Offset(0, 3000));
-      await settle(t);
-      expect(t.widget<Text>(find.text('Krishna Buildspace').first).style!.fontSize, greaterThan(16)); // the best one left, on top
     });
 
     testWidgets('the filter keeps its choice, and the sections follow it', (t) async {
@@ -69,7 +67,8 @@ void main() {
       await tap(t, find.text('SME').last);
       await tap(t, find.text('Done'));
       expect(find.text('Choose Mainboard or SME in the filter to see IPOs.'), findsOne);
-      expect(find.text('No IPOs shown'), findsOne);
+      expect(find.byType(GmpTicker), findsOne); // empty then, and without height
+      expect(t.getSize(find.byType(GmpTicker)).height, 0);
     });
 
     testWidgets('a swipe leads from Open to Upcoming, Closed and back', (t) async {
@@ -170,7 +169,7 @@ void main() {
       expect(find.text('Recent'), findsOne);
       await t.binding.handlePopRoute();
       await settle(t);
-      expect(find.text('Best open now').hitTestable(), findsOne);
+      expect(find.text('Search any IPO, new or past').hitTestable(), findsOne);
     });
 
     testWidgets('a reminder opens its IPO, once', (t) async {
@@ -652,9 +651,16 @@ void main() {
         final all = await start(t, size: size, text: text, phone: FakePhone()..browser = true, saved: {'pans': people});
         await t.tap(find.text('Settings').last);
         await settle(t);
-        for (final gone in ['Daily reminder', 'App update', 'Google backup']) {
-          expect(find.text(gone), findsNothing, reason: gone);
+        void none() {
+          for (final gone in ['Daily reminder', 'App update', 'Google backup']) {
+            expect(find.text(gone), findsNothing, reason: gone);
+          }
         }
+
+        none();
+        await t.scrollUntilVisible(find.text('3 saved in this browser'), 100, scrollable: find.descendant(of: find.byType(SettingsTab), matching: find.byType(Scrollable)).first);
+        await settle(t);
+        none();
         expect(find.text('Get the Android app'), findsOneWidget);
         expect(find.text('3 saved in this browser'), findsOneWidget);
         await t.tap(find.text('Allotment').last);

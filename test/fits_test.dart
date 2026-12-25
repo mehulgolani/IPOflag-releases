@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipoflag/ui/parts.dart';
+import 'package:ipoflag/ui/settings.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'stand.dart';
@@ -19,6 +20,12 @@ void main() {
   Future<void> back(WidgetTester t) async {
     await t.binding.handlePopRoute();
     await settle(t);
+  }
+
+  /// Rolls the settings to one of the rows, and taps it.
+  Future<void> setting(WidgetTester t, String row) async {
+    await t.scrollUntilVisible(find.text(row), 150, scrollable: find.descendant(of: find.byType(SettingsTab), matching: find.byType(Scrollable)).first);
+    await tap(t, find.text(row));
   }
 
   /// Rolls through a page from top to bottom, because only what is seen is laid out.
@@ -94,6 +101,14 @@ void main() {
           await roll(t);
           await back(t);
         }
+        await t.drag(find.byType(PageView), const Offset(0, 9000));
+        await settle(t);
+        await t.tap(find.text('Search any IPO, new or past'));
+        await settle(t);
+        inView(t, find.byType(TextField), bars);
+        inView(t, find.text('Close'), bars);
+        await roll(t);
+        await back(t);
         await t.tap(find.text('Allotment').last);
         await settle(t);
         await tap(t, find.text('Search past IPOs'));
@@ -101,12 +116,12 @@ void main() {
         await t.enterText(find.byType(TextField), all.app.ipo(gone)!.name);
         await settle(t);
         await tap(t, find.text('Result').last);
-        inView(t, find.text('Close'), bars);
-        await tap(t, find.text('Close'));
+        inView(t, find.text('Close').last, bars);
+        await tap(t, find.text('Close').last);
         await back(t);
         await t.tap(find.text('Settings').last);
         await settle(t);
-        await tap(t, find.text('Reminder time'));
+        await setting(t, 'Reminder time');
         inView(t, find.text('Set'), bars);
         await tap(t, find.text('Cancel'));
         expect(all.app.remindAt, '10:00');
@@ -129,7 +144,7 @@ void main() {
         await t.tap(find.text('Settings').last);
         await settle(t);
         for (final row in ['Saved PANs', 'How it works', 'Google backup']) {
-          await tap(t, find.text(row));
+          await setting(t, row);
           await roll(t);
           await back(t);
         }

@@ -32,6 +32,12 @@ class SettingsTab extends StatelessWidget {
           Expanded(child: _look(l, 'Green', Look(dark: app.dark, green: true), app.green, () => app.green = true)),
         ]),
       ]),
+      Panel(title: 'Top of home screen', children: [
+        const SizedBox(height: 16),
+        Choice({for (final h in Head.values) h: h.word}, app.head, (h) => app.head = h),
+        const SizedBox(height: 10),
+        Text(switch (app.head) { Head.both => 'Search bar and moving GMP ticker', Head.search => 'Search bar only', Head.ticker => 'Moving GMP ticker only', Head.none => 'Only the app name and the buttons' }, style: txt(12, 18, color: l.dim)),
+      ]),
       Panel(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6), children: [
         if (!web) Option('Daily reminder', sign: Sign.bell, more: 'Closing, allotment and listing days', first: true, toggled: app.reminds, end: Flip(app.reminds), onTap: () {
           app.reminds = !app.reminds;

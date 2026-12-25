@@ -43,8 +43,6 @@ void main() {
       List<int> ids(Iterable<Ipo> l) => [for (final x in l) x.id];
       final order = Order.named(c['order']);
       expect({for (final p in Phase.values) if (part(all, p, order) case final l when l.isNotEmpty) p.word: ids(l)}, c['tabs'], reason: where);
-      final h = headline(all, mainboard: c['kinds']['Mainboard'], sme: c['kinds']['SME']);
-      expect([h.label, h.ipo?.id], c['head'], reason: where);
       expect(ids(lanes(all)), c['lanes'], reason: where);
       const words = {Happens.closes: 'Closes', Happens.opens: 'Opens', Happens.allotment: 'Allotment', Happens.lists: 'Lists'};
       expect(

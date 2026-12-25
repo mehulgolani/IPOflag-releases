@@ -7,15 +7,16 @@ import '../core/ipo.dart';
 import '../core/lists.dart';
 import '../core/when.dart';
 import 'card.dart';
-import 'details.dart';
 import 'empty.dart';
 import 'filter.dart';
+import 'find.dart';
 import 'icons.dart';
 import 'look.dart';
 import 'news.dart';
 import 'parts.dart';
 import 'rules.dart';
 import 'scope.dart';
+import 'ticker.dart';
 
 /// The first screen: which IPOs to apply for.
 class ListTab extends StatefulWidget {
@@ -45,7 +46,7 @@ class _ListTabState extends State<ListTab> {
     final app = AppScope.of(context), ipos = app.ipos.toList();
     final parts = {for (final p in tabs) p: part(ipos, p, app.order)};
     final wide = MediaQuery.sizeOf(context).width, side = 20 + (wide > 1160 ? (wide - 1160) / 2 : 0.0);
-    // The name and the best IPO roll away, the sections stay on top. Left and right leads to the next section.
+    // The name, the search and the GMP line roll away, the sections stay on top. Left and right leads to the next section.
     return NestedScrollView(
       controller: widget.scroll,
       headerSliverBuilder: (context, _) => [
@@ -150,28 +151,26 @@ class _End extends StatelessWidget {
     final l = Look.of(context);
     return Tap(
       onTap: () => openRules(context),
-      child: Text.rich(TextSpan(text: 'GMP is unofficial and can be wrong. Ratings are not financial advice. ', style: txt(12, 18, color: l.dim), children: [
+      child: Text.rich(TextSpan(text: 'GMP is unofficial and can be wrong. Not financial advice.\n', style: txt(12, 18, color: l.dim), children: [
         TextSpan(text: 'How it works', style: txt(12, 18, w: 500, color: l.own)),
       ])),
     );
   }
 }
 
-/// Name, freshness, and the best IPO of the moment.
+/// Name, freshness, the search, and the GMP of all IPOs.
 class _Top extends StatelessWidget {
   const _Top({required this.side});
   final double side;
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context), l = Look.of(context), wide = MediaQuery.sizeOf(context).width;
-    final size = wide <= 350 ? 16.0 : 18.0;
-    final (:label, :ipo) = headline(app.ipos, mainboard: app.kinds['Mainboard']!, sme: app.kinds['SME']!);
-    return Container(
-      padding: EdgeInsets.fromLTRB(side, 14, side, 0),
+    final app = AppScope.of(context), l = Look.of(context);
+    Widget inside(double top, Widget child) => Padding(padding: EdgeInsets.fromLTRB(side, top, side, 0), child: child);
+    return ColoredBox(
       color: l.top,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
+        inside(14, Row(children: [
           Container(
             foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: l.green ? null : Border.all(color: l.line)),
             child: ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.asset('assets/icon.png', width: 40, height: 40, excludeFromSemantics: true, filterQuality: FilterQuality.medium)),
@@ -192,33 +191,14 @@ class _Top extends StatelessWidget {
               Turning(on: app.busy, child: SignButton(Sign.again, label: 'Refresh', size: 21, color: l.onTop, onTap: app.pull)),
             ]),
           ),
-        ]),
-        const SizedBox(height: 10),
-        if (ipo == null)
-          Container(constraints: const BoxConstraints(minHeight: 44), alignment: Alignment.centerLeft, child: Text(label, style: txt(size, 24, w: 500, color: l.onTop)))
-        else
-          Tap(
-            radius: 8,
-            onTap: () => openIpo(context, ipo.id),
-            child: Row(children: [
-              Text(wide <= 350 ? label.replaceFirst('open ', '') : label, style: txt(14, 44, color: l.onTopDim)),
-              const SizedBox(width: 8),
-              Flexible(child: Text(ipo.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(size, 44, w: 500, color: l.onTop))),
-              const SizedBox(width: 8),
-              if (!l.green)
-                Text(ipo.pct, style: txt(size, 44, w: 500, color: l.tone(ipo.level)))
-              else // On white, because the colour of the rating has to be told apart from the header
-                Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: l.card, borderRadius: BorderRadius.circular(10)),
-                child: Text(ipo.pct, style: txt(16, 20, w: 500, color: l.tone(ipo.level))),
-              ),
-            ]),
-          ),
+        ])),
+        if (app.head.searches) inside(12, Align(alignment: Alignment.centerLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: const FindBar('Search any IPO, new or past', top: true)))),
+        SizedBox(height: app.head.moves ? 10 : 4),
+        if (app.head.moves) GmpTicker(side: side),
         if (app.failed)
-          const Padding(padding: EdgeInsets.only(top: 4, bottom: 6), child: Warn('Couldn’t reach the internet. These are the last figures saved here.'))
+          inside(8, const Warn('Couldn’t reach the internet. These are the last figures saved here.'))
         else if (app.figures!.old)
-          const Padding(padding: EdgeInsets.only(top: 4, bottom: 6), child: Warn('These figures are older than usual. Check your broker app before you apply.')),
+          inside(8, const Warn('These figures are older than usual. Check your broker app before you apply.')),
       ]),
     );
   }
