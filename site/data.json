@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T01:47+05:30",
+ "at": "2026-12-27T02:02+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -16,7 +16,7 @@
    "big": 4800,
    "size": 20.01,
    "gmp": 50.0,
-   "gmpAt": "2026-12-26T21:37",
+   "gmpAt": "2026-12-26T22:37",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": null,
@@ -59,7 +59,7 @@
    "big": 9447,
    "size": 435.0,
    "gmp": 8.0,
-   "gmpAt": "2026-12-26T21:37",
+   "gmpAt": "2026-12-26T22:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": null,
@@ -113,7 +113,7 @@
    "big": 3808,
    "size": 429.07,
    "gmp": 11.0,
-   "gmpAt": "2026-12-26T21:37",
+   "gmpAt": "2026-12-26T23:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": null,
@@ -718,8 +718,8 @@
    "hni": 3600,
    "big": 3600,
    "size": 61.57,
-   "gmp": 12.0,
-   "gmpAt": "2026-12-26T21:37",
+   "gmp": 6.0,
+   "gmpAt": "2026-12-26T23:37",
    "check": "https://www.skylinerta.com/ipo.php",
    "out": false,
    "sub": {
@@ -796,7 +796,7 @@
    "big": 1863,
    "size": 1100.0,
    "gmp": 255.0,
-   "gmpAt": "2026-12-26T21:37",
+   "gmpAt": "2026-12-26T23:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
@@ -894,7 +894,7 @@
    "big": 6901,
    "size": 750.0,
    "gmp": 0.0,
-   "gmpAt": "2026-12-26T21:28",
+   "gmpAt": "2026-12-26T22:32",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
