@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T20:32+05:30",
+ "at": "2026-12-26T20:47+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -40,7 +40,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 50.0,
-   "gmp2At": "2026-12-26T19:15",
+   "gmp2At": "2026-12-26T20:30",
    "outAt": null,
    "newAt": null
   },
@@ -94,7 +94,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 5.47,
-   "gmp2At": "2026-12-26T19:15",
+   "gmp2At": "2026-12-26T20:30",
    "outAt": null,
    "newAt": null
   },
@@ -196,7 +196,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-26T19:15",
+   "gmp2At": "2026-12-26T20:30",
    "outAt": null,
    "newAt": null
   },
@@ -392,7 +392,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-26T19:15",
+   "gmp2At": "2026-12-26T20:30",
    "outAt": null,
    "newAt": null
   },
@@ -700,7 +700,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-26T19:15",
+   "gmp2At": "2026-12-26T20:30",
    "outAt": "2026-12-24T21:23+05:30",
    "newAt": null
   },
@@ -777,7 +777,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 12.0,
-   "gmp2At": "2026-12-26T19:15",
+   "gmp2At": "2026-12-26T20:30",
    "outAt": null,
    "newAt": null
   },
@@ -1009,7 +1009,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-26T19:15",
+   "gmp2At": "2026-12-26T20:30",
    "outAt": "2026-12-23",
    "newAt": null
   }
