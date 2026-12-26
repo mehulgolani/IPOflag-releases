@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T18:17+05:30",
+ "at": "2026-12-26T18:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -153,7 +153,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 14.5,
-   "gmp2At": "2026-12-26T17:10",
+   "gmp2At": "2026-12-26T18:25",
    "outAt": null,
    "newAt": null
   },
@@ -324,7 +324,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 6.0,
-   "gmp2At": "2026-12-26T17:10",
+   "gmp2At": "2026-12-26T18:25",
    "outAt": null,
    "newAt": null
   },
@@ -475,7 +475,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 3.0,
-   "gmp2At": "2026-12-26T17:10",
+   "gmp2At": "2026-12-26T18:25",
    "outAt": null,
    "newAt": null
   },
@@ -623,7 +623,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.25,
-   "gmp2At": "2026-12-26T17:10",
+   "gmp2At": "2026-12-26T18:25",
    "outAt": null,
    "newAt": null
   },
@@ -875,7 +875,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 264.5,
-   "gmp2At": "2026-12-26T17:10",
+   "gmp2At": "2026-12-26T18:25",
    "outAt": "2026-12-23",
    "newAt": null
   },
