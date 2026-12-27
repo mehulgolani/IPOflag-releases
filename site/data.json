@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T14:17+05:30",
+ "at": "2026-12-27T14:30+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -40,7 +40,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 50.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -94,7 +94,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 5.47,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -137,6 +137,11 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
     },
     {
+     "name": "Capital Market",
+     "view": "Avoid",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=34155"
+    },
+    {
      "name": "SBICAP Securities Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_sbi-securities-ltd_ipo-note_subscribe.pdf"
@@ -153,7 +158,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 14.25,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -189,14 +194,20 @@
     "other": 0,
     "total": 0
    },
-   "reviews": [],
+   "reviews": [
+    {
+     "name": "Capital Market",
+     "view": "Avoid",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=79736"
+    }
+   ],
    "logo": "logos/1893.jpg",
    "symbol": null,
    "listed": null,
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -324,7 +335,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 6.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -392,7 +403,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -475,7 +486,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 3.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -623,7 +634,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -700,7 +711,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": "2026-12-24T21:23+05:30",
    "newAt": null
   },
@@ -777,7 +788,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 6.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": null,
    "newAt": null
   },
@@ -875,7 +886,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 263.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": "2026-12-23",
    "newAt": null
   },
@@ -1009,7 +1020,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-27T13:00",
+   "gmp2At": "2026-12-27T14:15",
    "outAt": "2026-12-23",
    "newAt": null
   }
