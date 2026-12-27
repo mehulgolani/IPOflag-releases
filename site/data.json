@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T13:17+05:30",
+ "at": "2026-12-27T13:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -137,6 +137,11 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
     },
     {
+     "name": "Capital Market",
+     "view": "Avoid",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=34155"
+    },
+    {
      "name": "SBICAP Securities Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_sbi-securities-ltd_ipo-note_subscribe.pdf"
@@ -189,7 +194,13 @@
     "other": 0,
     "total": 0
    },
-   "reviews": [],
+   "reviews": [
+    {
+     "name": "Capital Market",
+     "view": "Avoid",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=79736"
+    }
+   ],
    "logo": "logos/1893.jpg",
    "symbol": null,
    "listed": null,
