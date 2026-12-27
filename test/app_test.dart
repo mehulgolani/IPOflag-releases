@@ -361,9 +361,32 @@ void main() {
       await tap(t, find.text('Close'));
       expect(find.text('1 of 2 allotted'), findsOne);
       await tap(t, find.text('Result').first);
-      expect(all.desk.asked.length, 4); // only the unclear one is asked again
+      expect(find.text('No application found  1'), findsOne);
+      expect(all.desk.asked.length, 3); // opening it again asks nobody again
       await tap(t, find.text('Check again'));
-      expect(all.desk.asked.length, 7);
+      expect(all.desk.asked.length, 4); // only the one without a result
+      all.desk.answers['KLMNO9012P'] = (word: 'no', shares: 0);
+      await tap(t, find.text('Recheck'));
+      expect(all.desk.asked.length, 5);
+      expect(find.text('Not allotted  2'), findsOne);
+      expect(find.text('Recheck'), findsNothing);
+      await tap(t, find.text('Check again'));
+      expect(all.desk.asked.length, 8); // everyone has a result: all of them
+    });
+
+    testWidgets('one person is rechecked, the others keep their results', (t) async {
+      final all = await open(t, {'ABCDE1234F': (word: 'yes', shares: 35), 'FGHIJ5678K': (word: 'busy', shares: 0), 'KLMNO9012P': (word: 'fail', shares: 0)});
+      expect(find.text('Couldn’t check  2'), findsOne);
+      expect(find.text('Open page'), findsNothing);
+      expect(find.text('Open the registrar’s page'), findsOne);
+      all.desk.asked.clear();
+      all.desk.answers['KLMNO9012P'] = (word: 'yes', shares: 70);
+      await tap(t, find.bySemanticsLabel('Recheck ${people.last['name']}'));
+      expect(all.desk.asked.single, endsWith('KLMNO9012P'));
+      expect(find.text('Allotted  2'), findsOne);
+      expect(find.text('Couldn’t check  1'), findsOne);
+      await t.pump(const Duration(minutes: 5));
+      expect(all.desk.asked.length, 1); // nothing goes on by itself
     });
 
     testWidgets('stops when the registrar does not show the IPO', (t) async {

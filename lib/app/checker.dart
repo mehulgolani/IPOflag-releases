@@ -20,26 +20,44 @@ class Checker extends ChangeNotifier {
   bool missing = false;
   int _job = 0;
 
+  /// Those without an application, by IPO. They are not asked about each time the popup opens, only on a tap, or after a new start of the app.
+  final _none = <int, Set<String>>{};
+
   bool get reads => !app.phone.browser && readable.contains(Uri.parse(ipo!.facts.check!).host);
 
   /// Clear answers don't change any more, so they are kept on the phone.
   Map<String, Answer> _known() => {
         for (final p in app.people)
-          if (app.result(ipo!.id, p.pan) case final n?) p.pan: (word: n > 0 ? 'yes' : 'no', shares: n),
+          if (app.result(ipo!.id, p.pan) case final n?) p.pan: (word: n > 0 ? 'yes' : 'no', shares: n)
+          else if (_none[ipo!.id]?.contains(p.pan) ?? false) p.pan: (word: 'none', shares: 0),
       };
 
-  void open(Ipo x) => _open(x, known: true);
-
-  /// Asks about everyone again. What is known stays until there is a new answer.
-  void again() => _open(ipo!, known: false);
-
-  void _open(Ipo x, {required bool known}) {
+  void open(Ipo x) {
     stop();
     ipo = x;
     missing = false;
-    got.clear();
-    if (known) got.addAll(_known());
+    got
+      ..clear()
+      ..addAll(_known());
     if (reads && !x.facts.gone) _run();
+  }
+
+  /// Asks again about those without a clear result. Only when everyone has one, about everyone.
+  void again() {
+    final open = [for (final p in app.people) if (!const {'yes', 'no'}.contains(got[p.pan]?.word)) p.pan];
+    stop();
+    missing = false;
+    open.isEmpty ? got.clear() : open.forEach(got.remove);
+    _run();
+  }
+
+  /// Asks again about one person, right away or after those who are waiting already.
+  void recheck(Person p) {
+    got.remove(p.pan);
+    if (now != null) return notifyListeners();
+    stop();
+    missing = false;
+    _run();
   }
 
   Future<void> _run() async {
@@ -58,6 +76,8 @@ class Checker extends ChangeNotifier {
         desk.stop();
       } else {
         got[p.pan] = a;
+        final none = _none[x.id] ??= {};
+        a.word == 'none' ? none.add(p.pan) : none.remove(p.pan);
         if (a.word == 'yes' || a.word == 'no') app.keepResult(x.id, p.pan, a.shares);
       }
     }
