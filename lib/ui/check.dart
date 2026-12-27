@@ -40,18 +40,19 @@ class _Result extends StatelessWidget {
       Navigator.push(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => RegistrarPage(ipo, p)));
     }
 
-    final go = app.phone.browser ? 'Copy and open' : 'Open page';
-    Widget open(Person p) => Tap(
+    Widget button(String word, String label, VoidCallback tap) => Tap(
           radius: 10,
-          label: app.phone.browser ? 'Copy PAN of ${p.name} and open page' : 'Open page for ${p.name}',
-          onTap: () => show(p),
+          label: label,
+          onTap: tap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
             padding: const EdgeInsets.only(left: 12),
-            child: Text(go, style: txt(14, 20, w: 500, color: l.own)),
+            child: Text(word, style: txt(14, 20, w: 500, color: l.own)),
           ),
         );
+    Widget open(Person p) => app.phone.browser ? button('Copy and open', 'Copy PAN of ${p.name} and open page', () => show(p)) : button('Open page', 'Open page for ${p.name}', () => show(p));
+    Widget recheck(Person p) => button('Recheck', 'Recheck ${p.name}', () => c.recheck(p));
     Widget words(String t, Color color, {int w = 500}) => Text(t, style: txt(14, 20, w: w, color: color));
 
     final List<Widget> body;
@@ -91,8 +92,8 @@ class _Result extends StatelessWidget {
         _Sum(c),
         if (c.won.isNotEmpty) _Group('Allotted', c.won, (p) => words('${inr(c.got[p.pan]!.shares)} share${c.got[p.pan]!.shares == 1 ? '' : 's'}', l.goodInk), dot: l.good, won: true),
         if (c.lost.isNotEmpty) _Group('Not allotted', c.lost, (_) => words('Not allotted', l.bad, w: 500), dot: l.bad),
-        if (c.none.isNotEmpty) _Group('No application found', c.none, null),
-        if (c.unclear.isNotEmpty) _Group('Couldn’t check', c.unclear, open),
+        if (c.none.isNotEmpty) _Group('No application found', c.none, ipo.facts.gone ? null : recheck),
+        if (c.unclear.isNotEmpty) _Group('Couldn’t check', c.unclear, recheck),
         if (c.waiting.isNotEmpty) _Group(c.now != null ? 'Waiting' : 'Not checked', c.waiting, null),
         if (c.now == null)
           Padding(
@@ -105,6 +106,8 @@ class _Result extends StatelessWidget {
               ],
             ]),
           ),
+        // For when it doesn't work again and again. With one person left, the PAN is filled in there.
+        if (c.now == null && c.unclear.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Lead('Open the registrar’s page', onTap: () => show(c.unclear.length == 1 ? c.unclear.first : null))),
         Small(ipo.facts.gone || c.missing ? 'Saved earlier. $host has taken this result down.' : 'From $host, the official registrar.', top: 10),
       ];
     }
