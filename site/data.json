@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T17:32+05:30",
+ "at": "2026-12-28T17:47+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -67,7 +67,13 @@
     "other": 0,
     "total": 2470400
    },
-   "reviews": [],
+   "reviews": [
+    {
+     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/conceptia-technologies-ipo-report-beaconcaps.pdf"
+    }
+   ],
    "logo": "logos/2488.png",
    "symbol": "CONCEPTIA",
    "listed": null,
@@ -491,7 +497,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 9.0,
-   "gmp2At": "2026-12-28T16:20",
+   "gmp2At": "2026-12-28T17:35",
    "outAt": null,
    "newAt": null
   },
@@ -944,7 +950,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 3.0,
-   "gmp2At": "2026-12-28T16:20",
+   "gmp2At": "2026-12-28T17:35",
    "outAt": null,
    "newAt": null
   },
