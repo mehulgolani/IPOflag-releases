@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T21:17+05:30",
+ "at": "2026-12-28T21:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -80,7 +80,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 47.5,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -193,7 +193,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 4.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -316,7 +316,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 5.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -404,7 +404,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -532,7 +532,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 9.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -600,7 +600,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -683,7 +683,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 2.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -831,7 +831,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.5,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -908,7 +908,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": "2026-12-24T21:23+05:30",
    "newAt": null
   },
@@ -985,7 +985,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 3.0,
-   "gmp2At": "2026-12-28T20:05",
+   "gmp2At": "2026-12-28T21:20",
    "outAt": null,
    "newAt": null
   },
@@ -1137,8 +1137,8 @@
    "logo": "logos/2040.png",
    "symbol": "ANJALILAB",
    "listed": 807.4,
-   "now": null,
-   "nowAt": null,
+   "now": 837.35,
+   "nowAt": "2026-12-28T15:30",
    "gmp2": 258.0,
    "gmp2At": "2026-12-28T09:40",
    "outAt": "2026-12-23",
@@ -1214,8 +1214,8 @@
    "logo": "logos/2350.png",
    "symbol": "APARADVT",
    "listed": 80.0,
-   "now": null,
-   "nowAt": null,
+   "now": 80.64,
+   "nowAt": "2026-12-28T15:30",
    "gmp2": 0.0,
    "gmp2At": "2026-12-28T09:15",
    "outAt": "2026-12-23",
