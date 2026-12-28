@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T16:17+05:30",
+ "at": "2026-12-28T16:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -491,7 +491,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 9.0,
-   "gmp2At": "2026-12-28T15:05",
+   "gmp2At": "2026-12-28T16:20",
    "outAt": null,
    "newAt": null
   },
@@ -789,8 +789,8 @@
    "listed": null,
    "now": null,
    "nowAt": null,
-   "gmp2": 0.0,
-   "gmp2At": "2026-12-28T15:55",
+   "gmp2": 1.0,
+   "gmp2At": "2026-12-28T16:20",
    "outAt": null,
    "newAt": null
   },
@@ -944,7 +944,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 3.0,
-   "gmp2At": "2026-12-28T15:05",
+   "gmp2At": "2026-12-28T16:20",
    "outAt": null,
    "newAt": null
   },
