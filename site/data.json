@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T22:17+05:30",
+ "at": "2026-12-28T22:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -621,7 +621,7 @@
    "gmp": null,
    "gmpAt": "2026-12-28T21:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-24T17:56",
     "rows": {
@@ -684,7 +684,7 @@
    "nowAt": null,
    "gmp2": 2.0,
    "gmp2At": "2026-12-28T21:20",
-   "outAt": null,
+   "outAt": "2026-12-28T22:32+05:30",
    "newAt": null
   },
   {
@@ -704,7 +704,7 @@
    "gmp": null,
    "gmpAt": "2026-12-28T21:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-24T17:56",
     "rows": {
@@ -832,7 +832,7 @@
    "nowAt": null,
    "gmp2": 0.5,
    "gmp2At": "2026-12-28T21:20",
-   "outAt": null,
+   "outAt": "2026-12-28T22:32+05:30",
    "newAt": null
   },
   {
