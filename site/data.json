@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T20:02+05:30",
+ "at": "2026-12-28T20:17+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -16,7 +16,7 @@
    "big": 4800,
    "size": 20.01,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": {
@@ -67,14 +67,20 @@
     "other": 0,
     "total": 2470400
    },
-   "reviews": [],
+   "reviews": [
+    {
+     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/conceptia-technologies-ipo-report-beaconcaps.pdf"
+    }
+   ],
    "logo": "logos/2488.png",
    "symbol": "CONCEPTIA",
    "listed": null,
    "now": null,
    "nowAt": null,
    "gmp2": 47.5,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -93,7 +99,7 @@
    "big": 9447,
    "size": 435.0,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -167,7 +173,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 4.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -186,7 +192,7 @@
    "big": 3808,
    "size": 429.07,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": {
@@ -275,7 +281,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 5.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -294,7 +300,7 @@
    "big": 17680,
    "size": 150.43,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -363,7 +369,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -382,7 +388,7 @@
    "big": 7140,
    "size": 400.0,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -491,7 +497,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 9.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -510,7 +516,7 @@
    "big": 4800,
    "size": 42.9,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:29",
+   "gmpAt": "2026-12-28T19:53",
    "check": "https://www.purvashare.com/investor-service/ipo-query",
    "out": false,
    "sub": {
@@ -559,7 +565,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -578,7 +584,7 @@
    "big": 7370,
    "size": 134.64,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -642,7 +648,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 2.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -661,7 +667,7 @@
    "big": 10251,
    "size": 3409.5,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -790,7 +796,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.5,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -809,7 +815,7 @@
    "big": 4800,
    "size": 30.53,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:29",
+   "gmpAt": "2026-12-28T20:01",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": true,
    "sub": {
@@ -867,7 +873,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": "2026-12-24T21:23+05:30",
    "newAt": null
   },
@@ -886,7 +892,7 @@
    "big": 3600,
    "size": 61.57,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:37",
+   "gmpAt": "2026-12-28T20:02",
    "check": "https://www.skylinerta.com/ipo.php",
    "out": false,
    "sub": {
@@ -944,7 +950,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 3.0,
-   "gmp2At": "2026-12-28T19:05",
+   "gmp2At": "2026-12-28T20:05",
    "outAt": null,
    "newAt": null
   },
@@ -963,7 +969,7 @@
    "big": 6901,
    "size": 750.0,
    "gmp": null,
-   "gmpAt": "2026-12-28T19:35",
+   "gmpAt": "2026-12-28T19:53",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
