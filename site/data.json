@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T17:02+05:30",
+ "at": "2026-12-28T17:17+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -16,11 +16,11 @@
    "big": 4800,
    "size": 20.01,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": {
-    "at": "2026-12-28T16:41",
+    "at": "2026-12-28T17:11",
     "rows": {
      "qib": [
       492800,
@@ -29,28 +29,28 @@
      ],
      "hni": [
       374400,
-      20315200,
-      54.26
+      21344000,
+      57.01
      ],
      "big": [
       249600,
-      14825600,
-      59.4
+      15646400,
+      62.69
      ],
      "small": [
       124800,
-      5489600,
-      43.99
+      5697600,
+      45.65
      ],
      "retail": [
       867200,
-      41804800,
-      48.21
+      43168000,
+      49.78
      ],
      "total": [
       1734400,
-      62124800,
-      35.82
+      64516800,
+      37.2
      ]
     }
    },
@@ -99,11 +99,11 @@
    "big": 9447,
    "size": 435.0,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
-    "at": "2026-12-28T16:41",
+    "at": "2026-12-28T17:11",
     "rows": {
      "qib": [
       12311365,
@@ -112,7 +112,7 @@
      ],
      "hni": [
       6155682,
-      2508249,
+      2518119,
       0.41
      ],
      "big": [
@@ -122,17 +122,17 @@
      ],
      "small": [
       2051894,
-      1009842,
-      0.49
+      1019712,
+      0.5
      ],
      "retail": [
       14363260,
-      7762050,
-      0.54
+      7857789,
+      0.55
      ],
      "total": [
       32830307,
-      10746033,
+      10851642,
       0.33
      ]
     }
@@ -173,7 +173,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 4.0,
-   "gmp2At": "2026-12-28T15:55",
+   "gmp2At": "2026-12-28T17:10",
    "outAt": null,
    "newAt": null
   },
@@ -192,11 +192,11 @@
    "big": 3808,
    "size": 429.07,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": {
-    "at": "2026-12-28T16:42",
+    "at": "2026-12-28T17:12",
     "rows": {
      "qib": [
       3238300,
@@ -205,28 +205,28 @@
      ],
      "hni": [
       2428725,
-      11942000,
-      4.92
+      12124280,
+      4.99
      ],
      "big": [
       1619150,
-      11026344,
-      6.81
+      11201568,
+      6.92
      ],
      "small": [
       809575,
-      915656,
-      1.13
+      922712,
+      1.14
      ],
      "retail": [
       5667025,
-      3288544,
-      0.58
+      3338160,
+      0.59
      ],
      "total": [
       11334050,
-      17368400,
-      1.53
+      17600296,
+      1.55
      ]
     }
    },
@@ -281,7 +281,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 5.0,
-   "gmp2At": "2026-12-28T15:55",
+   "gmp2At": "2026-12-28T17:10",
    "outAt": null,
    "newAt": null
   },
@@ -300,46 +300,46 @@
    "big": 17680,
    "size": 150.43,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
-    "at": "2026-12-28T16:41",
+    "at": "2026-12-28T17:11",
     "rows": {
      "qib": [
       263000,
-      3998020,
-      15.2
+      4015700,
+      15.27
      ],
      "hni": [
       7627000,
-      56561440,
-      7.42
+      59370480,
+      7.78
      ],
      "big": [
       5084667,
-      53977560,
-      10.62
+      56717960,
+      11.15
      ],
      "small": [
       2542333,
-      2583880,
-      1.02
+      2652520,
+      1.04
      ],
      "retail": [
       18410000,
-      7776600,
-      0.42
+      7982260,
+      0.43
      ],
      "staff": [
       100000,
-      120380,
-      1.2
+      120900,
+      1.21
      ],
      "total": [
       26400000,
-      68456440,
-      2.59
+      71489340,
+      2.71
      ]
     }
    },
@@ -369,7 +369,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-28T15:55",
+   "gmp2At": "2026-12-28T17:10",
    "outAt": null,
    "newAt": null
   },
@@ -388,7 +388,7 @@
    "big": 7140,
    "size": 400.0,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -516,7 +516,7 @@
    "big": 4800,
    "size": 42.9,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://www.purvashare.com/investor-service/ipo-query",
    "out": false,
    "sub": {
@@ -584,7 +584,7 @@
    "big": 7370,
    "size": 134.64,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -648,7 +648,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 2.0,
-   "gmp2At": "2026-12-28T15:55",
+   "gmp2At": "2026-12-28T17:10",
    "outAt": null,
    "newAt": null
   },
@@ -667,7 +667,7 @@
    "big": 10251,
    "size": 3409.5,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -795,8 +795,8 @@
    "listed": null,
    "now": null,
    "nowAt": null,
-   "gmp2": 1.0,
-   "gmp2At": "2026-12-28T16:20",
+   "gmp2": 0.5,
+   "gmp2At": "2026-12-28T17:10",
    "outAt": null,
    "newAt": null
   },
@@ -815,7 +815,7 @@
    "big": 4800,
    "size": 30.53,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:36",
+   "gmpAt": "2026-12-28T16:55",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": true,
    "sub": {
@@ -892,7 +892,7 @@
    "big": 3600,
    "size": 61.57,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T17:02",
    "check": "https://www.skylinerta.com/ipo.php",
    "out": false,
    "sub": {
@@ -969,7 +969,7 @@
    "big": 6901,
    "size": 750.0,
    "gmp": null,
-   "gmpAt": "2026-12-28T16:37",
+   "gmpAt": "2026-12-28T16:55",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
