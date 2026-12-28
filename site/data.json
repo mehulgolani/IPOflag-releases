@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T23:32+05:30",
+ "at": "2026-12-28T23:47+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -553,7 +553,7 @@
    "gmp": null,
    "gmpAt": "2026-12-28T21:32",
    "check": "https://www.purvashare.com/investor-service/ipo-query",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-24T17:56",
     "rows": {
@@ -601,7 +601,7 @@
    "nowAt": null,
    "gmp2": 0.0,
    "gmp2At": "2026-12-28T21:20",
-   "outAt": null,
+   "outAt": "2026-12-28T23:47+05:30",
    "newAt": null
   },
   {
