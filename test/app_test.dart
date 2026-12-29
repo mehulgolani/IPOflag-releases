@@ -389,6 +389,38 @@ void main() {
       expect(all.desk.asked.length, 1); // nothing goes on by itself
     });
 
+    /// The figures with the first announced IPO at another registrar.
+    Map<String, dynamic> at(String page) {
+      final all = figures();
+      for (final x in all['ipos'] as List) {
+        if ((x as Map)['out'] == true) x['check'] = page;
+      }
+      return all;
+    }
+
+    for (final page in ['https://www.skylinerta.com/ipo.php', 'https://maashitla.com/allotment-status/public-issues', 'https://www.purvashare.com/investor-service/ipo-query']) {
+      testWidgets('nobody has to open the page of ${Uri.parse(page).host}', (t) async {
+        final all = await start(t, saved: {'pans': people}, data: at(page));
+        all.desk.answers['ABCDE1234F'] = (word: 'yes', shares: 1600);
+        await tab(t, 'Allotment');
+        await tap(t, find.text('Check').first);
+        expect(all.desk.asked.length, 3);
+        expect(find.text('1,600 shares'), findsOne);
+        expect(find.text('No application found  2'), findsOne);
+        expect(find.textContaining('Open'), findsNothing);
+      });
+    }
+
+    testWidgets('where a small sum is asked, only that is left for the person', (t) async {
+      final all = await start(t, saved: {'pans': people}, data: at('https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1'));
+      await tab(t, 'Allotment');
+      await tap(t, find.text('Check').first);
+      expect(find.textContaining('asks each person a small sum'), findsOne);
+      expect(find.text('Open page'), findsNothing);
+      expect(find.bySemanticsLabel('Check ${people.first['name']}'), findsOne);
+      expect(all.desk.asked, isEmpty);
+    });
+
     testWidgets('stops when the registrar does not show the IPO', (t) async {
       final all = await open(t, {'ABCDE1234F': (word: 'missing', shares: 0)});
       expect(find.text('Not on the registrar’s page'), findsOne); // never "not out", when the app itself says that it is out
@@ -646,8 +678,9 @@ void main() {
     // The same list as the one that decides which links reach the app at all, and the other servers of the same registrar.
     final spare = {for (final h in registrars) for (final u in servers(Uri.https(h)).skip(1)) u.host};
     final py = RegExp(r"REGISTRARS\s*=\s*[\{\[\(]([^\}\]\)]*)").firstMatch(File('tools/update.py').readAsStringSync())![1]!;
-    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars.difference(spare));
+    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars.difference({...spare, for (final n in [1, 2, 3]) 'ipostatus$n.cameoindia.com'})); // Cameo's own page only leads to these
     expect(spare, {'ipo1.bigshareonline.com', 'ipo2.bigshareonline.com'});
+    expect(registrars.containsAll(readable) && registrars.containsAll(asksSum), true);
     expect(File('assets/fill.js').readAsStringSync(), File('site/fill.js').readAsStringSync());
   });
 

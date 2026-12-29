@@ -26,7 +26,7 @@ def get(url, binary=False, tries=3, post=None):
         try:
             head = {'User-Agent': UA}
             if post is not None:
-                head['Content-Type'] = 'application/json; charset=utf-8'
+                head['Content-Type'] = 'application/json; charset=utf-8' if post.startswith(b'{') else 'application/x-www-form-urlencoded'
             req = urllib.request.Request(url, headers=head, data=post)
             with urllib.request.urlopen(req, timeout=40) as r:
                 body = r.read()
@@ -185,12 +185,19 @@ def bigshare():
             print('bigshare', n or 'first', e)
 
 
+def integrated():
+    page = get('https://www.integratedregistry.in/IRMS_V2/RegistrarsToListingAjax.aspx', post=b'Req=1&Comp=IPO')
+    return [plain(x) for x in re.findall(r"<option value='?[^'0>][^>]*>([^<]*)", page)]
+
+
 LISTS = {
     'in.mpms.mufg.com': mufg,
     'ipostatus.kfintech.com': kfin,
     'ipo.bigshareonline.com': bigshare,
     'www.skylinerta.com': lambda: options(get('https://www.skylinerta.com/ipo.php')),
     'www.purvashare.com': lambda: options(get('https://www.purvashare.com/investor-service/ipo-query')),
+    'maashitla.com': lambda: [x['company_name'] for x in json.loads(get('https://api.maashitla.com/api/company-directory'))['companies']],
+    'www.integratedregistry.in': integrated,
 }
 
 
@@ -210,7 +217,7 @@ def announced(hosts):
         except Exception as e:
             print('registrar', host, e)
     hosts = [h for h in LISTS if h in hosts]
-    with ThreadPoolExecutor(5) as pool:
+    with ThreadPoolExecutor(7) as pool:
         return dict(zip(hosts, pool.map(ask, hosts)))
 
 
@@ -221,8 +228,9 @@ def words(name):
 
 
 def listed(name, names):
+    """Without a look at the spaces: ECO FUEL is Ecofuel"""
     want = words(name)
-    return any(w == want or w.startswith(want + ' ') or (len(w) > 5 and want.startswith(w + ' ')) for w in names)
+    return any(w.replace(' ', '') == want.replace(' ', '') or w.startswith(want + ' ') or (len(w) > 5 and want.startswith(w + ' ')) for w in names)
 
 
 def taken(ipos, lists):

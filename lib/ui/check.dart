@@ -55,6 +55,7 @@ class _Result extends StatelessWidget {
     Widget recheck(Person p) => button('Recheck', 'Recheck ${p.name}', () => c.recheck(p));
     Widget words(String t, Color color, {int w = 500}) => Text(t, style: txt(14, 20, w: w, color: color));
 
+    final sum = !app.phone.browser && asksSum.contains(host);
     final List<Widget> body;
     if (people.isEmpty) {
       body = [
@@ -68,8 +69,8 @@ class _Result extends StatelessWidget {
       ];
     } else if (!c.reads) {
       body = [
-        _People(people, open),
-        Small('Copies the PAN and opens $host. Choose the IPO there and paste the PAN.', top: 10),
+        _People(people, sum ? (p) => button('Check', 'Check ${p.name}', () => show(p)) : open),
+        Small(sum ? 'This registrar asks each person a small sum. The app fills in the rest on $host.' : 'Copies the PAN and opens $host. Choose the IPO there and paste the PAN.', top: 10),
       ];
     } else if ((c.missing || ipo.facts.gone) && c.got.isEmpty) {
       final past = ipo.phase == Phase.listed;
@@ -262,6 +263,7 @@ class _RegistrarPageState extends State<RegistrarPage> {
     if (a.word == 'hand') unawaited(phone.copy(p.pan));
     setState(() => _said = switch (a.word) {
           'done' => 'PAN filled in. The registrar’s answer shows below.',
+          'sum' => 'Filled in. Answer the small sum, then tap Submit.',
           'missing' => widget.ipo.facts.out ? '${widget.ipo.name} isn’t in the list on this page right now.' : '${widget.ipo.name} isn’t on this page yet, so the result is probably not out.',
           'fail' => 'Couldn’t open the page. Check your internet, or try again later.',
           _ => 'PAN copied. Choose the IPO below and paste it.',

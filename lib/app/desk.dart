@@ -10,18 +10,27 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 const registrars = {
   'in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', 'ipo.cameoindia.com', //
   'www.skylinerta.com', 'www.purvashare.com', 'maashitla.com', 'www.integratedregistry.in',
-  ..._bigshare,
+  ..._bigshare, ..._cameo,
 };
 
 /// The other two servers of Bigshare, which its own page leads to. All three have the same list and the same answers. An IPO is
 /// with one registrar only, so another registrar can't stand in.
 const _bigshare = ['ipo1.bigshareonline.com', 'ipo2.bigshareonline.com'];
 
+/// Where the three links on Cameo's own page lead to.
+const _cameo = ['ipostatus1.cameoindia.com', 'ipostatus2.cameoindia.com', 'ipostatus3.cameoindia.com'];
+
 /// The page, and where else the same registrar has it.
 List<Uri> servers(Uri page) => [page, if (page.host == 'ipo.bigshareonline.com') for (final h in _bigshare) page.replace(host: h)];
 
 /// Those whose page fill.js can fill in and read by itself.
-const readable = {'in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', 'www.purvashare.com'};
+const readable = {
+  'in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', 'www.purvashare.com', //
+  'www.skylinerta.com', 'maashitla.com',
+};
+
+/// Those that ask a small sum, to be sure of a person. fill.js fills in the rest, never the sum.
+const asksSum = {'www.integratedregistry.in'};
 
 bool allowed(Uri u) => u.scheme == 'https' && registrars.contains(u.host) && u.userInfo.isEmpty && !u.hasPort;
 
@@ -30,7 +39,7 @@ bool allowed(Uri u) => u.scheme == 'https' && registrars.contains(u.host) && u.u
 Uri fresh(Uri page) => page.replace(queryParameters: {...page.queryParameters, 't': '${DateTime.now().millisecondsSinceEpoch}'});
 
 /// The answer about one PAN: yes with the number of shares, no (applied, got none), none (no application), missing (this IPO
-/// isn't on the page yet), busy (try later), odd (can't tell), hand (the person has to fill it in) or fail.
+/// hand (the person has to fill it in), sum (only the sum is left for the person) or fail. (try later), odd (can't tell), hand (the person has to fill it in) or fail.
 typedef Answer = ({String word, int shares});
 
 /// Opens a registrar's official page and does on it what a person would: choose the IPO, type the PAN, press the button, read the answer.
