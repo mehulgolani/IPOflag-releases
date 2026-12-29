@@ -27,7 +27,7 @@ class _Page extends PlatformWebViewController {
   _Page(this.phone, super.params) : super.implementation();
   final _Browser phone;
   Uri? at;
-  String shown = '', answer = 'wait';
+  String shown = '', answer = 'wait', typed = '';
   _Rules? rules;
 
   @override
@@ -55,6 +55,8 @@ class _Page extends PlatformWebViewController {
       return Future.value(answer == 'wait' ? '"ready"' : '"wait"');
     }
     if (call.startsWith('readAnswer')) return Future.value('"$answer"');
+    if (call.startsWith('sameAs')) return Future.value(pan == typed ? '"$answer"' : '"other"');
+    typed = pan ?? '';
     if (!shown.contains('NEPTUNE')) return Future.value('"missing"');
     if (phone.says[pan] == null) return Future.value('"hand"');
     phone.asked.add('${at!.host} $pan');
@@ -130,7 +132,24 @@ void main() {
     });
   });
 
-  test('only Bigshare has other servers', () {
+  testWidgets('what a person gets after typing the code is kept for the right one only', (t) async {
+    final phone = full()..says[asha] = 'yes 1600', desk = WebDesk();
+    await t.runAsync(() async {
+      expect(await desk.glance(asha), null); // no page yet
+      await desk.ask(page, 'Neptune Holidays', asha, fill: true);
+      expect(await desk.glance(asha), (word: 'yes', shares: 1600));
+      expect((await desk.glance(ravi))?.word, 'other');
+    });
+    expect(phone.opened, hasLength(1));
+  });
+
+  test('Cameo has three pages with the same list, behind one with links', () {
+    final all = servers(Uri.parse('https://ipo.cameoindia.com/'));
+    expect([for (final u in all) '$u'], [for (final n in [1, 2, 3]) 'https://ipostatus$n.cameoindia.com/']);
+    expect(all.every(allowed), true);
+  });
+
+  test('MUFG has no other server, Bigshare has two', () {
     expect(servers(page), hasLength(3));
     expect(servers(Uri.parse('https://in.mpms.mufg.com/Initial_Offer/public-issues.html')), hasLength(1));
   });
