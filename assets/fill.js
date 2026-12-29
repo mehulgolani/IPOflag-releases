@@ -1,7 +1,7 @@
 /* Fills in a registrar's allotment form the way a person would. The Android app runs this inside the registrar's own page,
    again and again until it answers something other than "wait":
    done = submitted, missing = the IPO isn't in the registrar's list, hand = the person has to fill in the page,
-   sum = all filled in but the sum that only a person may answer. */
+   sum = all filled in but the sum or the code from a picture, which only a person may answer, fail = the page is empty. */
 function fillForm(pan, ipo) {
   const words = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/\b(limited|ltd|ipo|sme|the|private|pvt)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   const want = words(ipo), tight = (s) => s.replace(/ /g, '');
@@ -20,6 +20,7 @@ function fillForm(pan, ipo) {
   };
   const past = Date.now() - at.since, slow = past > 15000, host = location.hostname;
   if (document.readyState !== 'complete' && past < 7000) return 'wait'; // the page's own buttons may not work yet
+  if (past > 6000 && !document.body.innerText.trim()) return 'fail';
   const plain = (list, before, box, button) => {
     const ok = pick($(list));
     if (ok === null) return slow ? 'hand' : 'wait';
@@ -27,12 +28,19 @@ function fillForm(pan, ipo) {
     before?.();
     if (!seen($(box))) return slow ? 'hand' : 'wait';
     if (!at.step++) return 'wait'; // give the page a moment after choosing
-    type($(box), pan); $(button).click();
+    type($(box), pan);
+    if (!button) return 'sum';
+    $(button).click();
     return 'done';
   };
   if (host === 'in.mpms.mufg.com') return plain('#ddlCompany', () => { if (!at.step) $('input[name=gender][value=PAN]').click(); }, '#txtStat', '#btnsearc');
   if (/^ipo[12]?\.bigshareonline\.com$/.test(host)) return plain('#ddlCompany', () => { if ($('#SelectionType').value !== 'PN') type($('#SelectionType'), 'PN'); }, '#txtpan', '#btn_Search');
-  if (host === 'www.purvashare.com') return plain('#company_id', null, 'input[name=panNumber]', '#ipo-query button[type=submit]');
+  const left = (code, said) => { if (said === 'sum') $(code).scrollIntoView({ block: 'center' }); return said; };
+  if (host === 'www.purvashare.com') return left('#captcha', plain('#company_id', null, 'input[name=panNumber]', null));
+  if (/^ipostatus[123]\.cameoindia\.com$/.test(host)) {
+    if (!$('#drpCompany')) return past > 6000 ? 'fail' : 'wait';
+    return left('#txt_phy_captcha', plain('#drpCompany', () => { if ($('#ddlUserTypes').value !== 'PAN NO') type($('#ddlUserTypes'), 'PAN NO'); }, '#txtfolio', null));
+  }
   if (host === 'www.skylinerta.com') { // the IPO on one page, the PAN on the next one, which also has the answer
     const form = $('#display_application');
     if (form) {
@@ -68,8 +76,7 @@ function fillForm(pan, ipo) {
     if ($('#ChoiceDdl2').value !== '3') type($('#ChoiceDdl2'), '3');
     if (!seen($('#Pan_txt2'))) return slow ? 'hand' : 'wait';
     type($('#Pan_txt2'), pan);
-    $('#Captcha_Txt').scrollIntoView({ block: 'center' });
-    return 'sum';
+    return left('#Captcha_Txt', 'sum');
   }
   if (host === 'ipostatus.kfintech.com') {
     const menu = [...document.querySelectorAll('[role=option]')], box = $('[role=combobox]');
@@ -88,6 +95,12 @@ function fillForm(pan, ipo) {
     return 'done';
   }
   return 'hand';
+}
+
+/* Whether the page a person goes on with is still about this PAN, so that the answer can be kept for the right one. */
+function sameAs(pan) {
+  const box = document.querySelector('input[name=panNumber]');
+  return !box || !box.value || box.value.trim().toUpperCase() === pan;
 }
 
 /* Makes the open page ready for the next person, so that it need not be loaded again. The answer of the person before has to be

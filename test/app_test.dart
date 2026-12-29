@@ -366,7 +366,8 @@ void main() {
       await tap(t, find.text('Check again'));
       expect(all.desk.asked.length, 4); // only the one without a result
       all.desk.answers['KLMNO9012P'] = (word: 'no', shares: 0);
-      await tap(t, find.text('Recheck'));
+      expect(find.text('Recheck'), findsNothing);
+      await tap(t, find.text('Check again'));
       expect(all.desk.asked.length, 5);
       expect(find.text('Not allotted  2'), findsOne);
       expect(find.text('Recheck'), findsNothing);
@@ -444,6 +445,20 @@ void main() {
       expect(all.desk.asked.length, 1);
     });
 
+    testWidgets('a page that is down is not tried for one person after the other', (t) async {
+      final all = await open(t, {for (final p in people) '${p['pan']}': (word: 'fail', shares: 0)});
+      expect(all.desk.asked.length, 1);
+      expect(find.text('No answer yet  1'), findsOne);
+      expect(find.text('Waiting  2'), findsOne);
+      expect(find.textContaining('isn’t responding. Checks again by itself in '), findsOne);
+      all.desk.answers.clear();
+      await seconds(t, 5);
+      expect(all.desk.asked.length, 4);
+      expect(find.text('No application found  3'), findsOne);
+      expect(find.text('Not applied'), findsNWidgets(3));
+      expect(find.text('Recheck'), findsNothing); // that is an answer
+    });
+
     testWidgets('waits for an IPO that is not on the page yet', (t) async {
       final all = await open(t, {'ABCDE1234F': (word: 'missing', shares: 0)});
       expect(find.textContaining('Checks again by itself in '), findsOne);
@@ -462,7 +477,7 @@ void main() {
       return all;
     }
 
-    for (final page in ['https://www.skylinerta.com/ipo.php', 'https://maashitla.com/allotment-status/public-issues', 'https://www.purvashare.com/investor-service/ipo-query']) {
+    for (final page in ['https://www.skylinerta.com/ipo.php', 'https://maashitla.com/allotment-status/public-issues']) {
       testWidgets('nobody has to open the page of ${Uri.parse(page).host}', (t) async {
         final all = await start(t, saved: {'pans': people}, data: at(page));
         all.desk.answers['ABCDE1234F'] = (word: 'yes', shares: 1600);
@@ -475,15 +490,20 @@ void main() {
       });
     }
 
-    testWidgets('where a small sum is asked, only that is left for the person', (t) async {
-      final all = await start(t, saved: {'pans': people}, data: at('https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1'));
-      await tab(t, 'Allotment');
-      await tap(t, find.text('Check').first);
-      expect(find.textContaining('asks each person a small sum'), findsOne);
-      expect(find.text('Open page'), findsNothing);
-      expect(find.bySemanticsLabel('Check ${people.first['name']}'), findsOne);
-      expect(all.desk.asked, isEmpty);
-    });
+    for (final (page, what) in [('https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1', 'the answer to a small sum'), ('https://www.purvashare.com/investor-service/ipo-query', 'the code from a picture'), ('https://ipo.cameoindia.com/', 'the code from a picture')]) {
+      testWidgets('only $what is left for the person at ${Uri.parse(page).host}', (t) async {
+        final all = await start(t, data: at(page), saved: {'pans': people});
+        final x = all.app.all.firstWhere((x) => x.facts.out && x.facts.check == page);
+        all.app.keepResult(x.id, 'FGHIJ5678K', 1600);
+        await tab(t, 'Allotment');
+        await tap(t, find.text('Result').first);
+        expect(find.textContaining('This registrar wants $what from you each time.'), findsOne);
+        expect(find.textContaining('Open page'), findsNothing);
+        expect(find.bySemanticsLabel('Check ${people.first['name']}'), findsOne);
+        expect(find.text('1,600 shares'), findsOne); // what is known already stays
+        expect(all.desk.asked, isEmpty);
+      });
+    }
 
     testWidgets('stops when the registrar does not show the IPO', (t) async {
       final all = await open(t, {'ABCDE1234F': (word: 'missing', shares: 0)});
@@ -743,8 +763,8 @@ void main() {
     final spare = {for (final h in registrars) for (final u in servers(Uri.https(h)).skip(1)) u.host};
     final py = RegExp(r"REGISTRARS\s*=\s*[\{\[\(]([^\}\]\)]*)").firstMatch(File('tools/update.py').readAsStringSync())![1]!;
     expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars.difference({...spare, for (final n in [1, 2, 3]) 'ipostatus$n.cameoindia.com'})); // Cameo's own page only leads to these
-    expect(spare, {'ipo1.bigshareonline.com', 'ipo2.bigshareonline.com'});
-    expect(registrars.containsAll(readable) && registrars.containsAll(asksSum), true);
+    expect(spare, {'ipo1.bigshareonline.com', 'ipo2.bigshareonline.com', 'ipostatus2.cameoindia.com', 'ipostatus3.cameoindia.com'});
+    expect(registrars.containsAll(readable) && registrars.containsAll(asks.keys), true);
     expect(File('assets/fill.js').readAsStringSync(), File('site/fill.js').readAsStringSync());
   });
 

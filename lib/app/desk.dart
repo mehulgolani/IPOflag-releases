@@ -21,16 +21,24 @@ const _bigshare = ['ipo1.bigshareonline.com', 'ipo2.bigshareonline.com'];
 const _cameo = ['ipostatus1.cameoindia.com', 'ipostatus2.cameoindia.com', 'ipostatus3.cameoindia.com'];
 
 /// The page, and where else the same registrar has it.
-List<Uri> servers(Uri page) => [page, if (page.host == 'ipo.bigshareonline.com') for (final h in _bigshare) page.replace(host: h)];
+List<Uri> servers(Uri page) => switch (page.host) {
+      'ipo.bigshareonline.com' => [page, for (final h in _bigshare) page.replace(host: h)],
+      'ipo.cameoindia.com' => [for (final h in _cameo) Uri.https(h, '/')],
+      _ => [page],
+    };
 
 /// Those whose page fill.js can fill in and read by itself.
 const readable = {
-  'in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', 'www.purvashare.com', //
+  'in.mpms.mufg.com', 'ipostatus.kfintech.com', 'ipo.bigshareonline.com', //
   'www.skylinerta.com', 'maashitla.com',
 };
 
-/// Those that ask a small sum, to be sure of a person. fill.js fills in the rest, never the sum.
-const asksSum = {'www.integratedregistry.in'};
+/// Those that want to be sure of a person, and what they ask. fill.js fills in the rest, never this.
+const asks = {
+  'www.integratedregistry.in': 'the answer to a small sum', //
+  'www.purvashare.com': 'the code from a picture',
+  'ipo.cameoindia.com': 'the code from a picture',
+};
 
 bool allowed(Uri u) => u.scheme == 'https' && registrars.contains(u.host) && u.userInfo.isEmpty && !u.hasPort;
 
@@ -149,6 +157,15 @@ class WebDesk implements Desk {
     }
     final [word, ...n] = said.split(' ');
     return (word: word, shares: n.isEmpty ? 0 : int.parse(n.first));
+  }
+
+  /// What the page says after the person has gone on with it, or null. "other" when it is about another PAN by now.
+  Future<Answer?> glance(String pan) async {
+    final web = _web, how = await rootBundle.loadString('assets/fill.js');
+    final host = Uri.tryParse(await web?.currentUrl() ?? '')?.host;
+    if (web == null || web != _web || !registrars.contains(host)) return null;
+    final [word, ...n] = (await _run(web, host!, '$how;sameAs(${jsonEncode(pan)}) ? readAnswer() : "other"')).split(' ');
+    return const {'yes', 'no', 'none', 'other'}.contains(word) ? (word: word, shares: n.isEmpty ? 0 : int.parse(n.first)) : null;
   }
 
   static Future<String> _run(WebViewController web, String host, String script) async {

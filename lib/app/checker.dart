@@ -94,6 +94,10 @@ class Checker extends ChangeNotifier {
       final none = _none[x.id] ??= {};
       a.word == 'none' ? none.add(p.pan) : none.remove(p.pan);
       if (a.word == 'yes' || a.word == 'no') app.keepResult(x.id, p.pan, a.shares);
+      if (a.word == 'fail' || a.word == 'hand') { // the page doesn't work, so the others needn't wait for it one by one
+        now = null;
+        break;
+      }
     }
     desk.stop(); // the page is not needed any more
     _later();
@@ -115,8 +119,13 @@ class Checker extends ChangeNotifier {
     });
   }
 
+  /// Not the first round any more.
+  bool get later => _round > 0;
+
   /// Goes on after a stop with those who have no answer yet.
   void carryOn() {
+    got.addAll(_known());
+    notifyListeners();
     if (!reads || ipo!.facts.gone) return;
     _due.addAll([for (final p in unclear) p.pan]);
     if (_due.isNotEmpty || waiting.isNotEmpty) _run();

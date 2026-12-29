@@ -54,7 +54,12 @@ class _ResultState extends State<_Result> {
       if (mounted) c.carryOn();
     }
 
-    final rest = c.now == null || c.waiting.isEmpty; // everyone had a turn
+    final rest = c.now == null || c.later;
+    final why = switch (c.got[c.unclear.firstOrNull?.pan]?.word) {
+      'busy' => 'is too busy to answer',
+      'odd' => 'gave an answer the app can’t read',
+      _ => 'isn’t responding',
+    };
     final next = c.left != null ? 'Checks again by itself in ${c.left} s.' : c.now != null ? 'Checking again now.' : null;
 
     Widget button(String word, String label, VoidCallback tap) => Tap(
@@ -68,11 +73,9 @@ class _ResultState extends State<_Result> {
             child: Text(word, style: txt(14, 20, w: 500, color: l.own)),
           ),
         );
-    Widget open(Person p) => app.phone.browser ? button('Copy and open', 'Copy PAN of ${p.name} and open page', () => show(p)) : button('Open page', 'Open page for ${p.name}', () => show(p));
+    Widget copy(Person p) => button('Copy and open', 'Copy PAN of ${p.name} and open page', () => show(p));
     Widget recheck(Person p) => button('Recheck', 'Recheck ${p.name}', () => c.recheck(p));
-    Widget words(String t, Color color, {int w = 500}) => Text(t, style: txt(14, 20, w: w, color: color));
 
-    final sum = !app.phone.browser && asksSum.contains(host);
     final List<Widget> body;
     if (people.isEmpty) {
       body = [
@@ -86,8 +89,13 @@ class _ResultState extends State<_Result> {
       ];
     } else if (!c.reads) {
       body = [
-        _People(people, sum ? (p) => button('Check', 'Check ${p.name}', () => show(p)) : open),
-        Small(sum ? 'This registrar asks each person a small sum. The app fills in the rest on $host.' : 'Copies the PAN and opens $host. Choose the IPO there and paste the PAN.', top: 10),
+        _People(people, app.phone.browser ? copy : (p) => _word(c, p, l) ?? button('Check', 'Check ${p.name}', () => show(p))),
+        Small(
+          app.phone.browser
+              ? 'Copies the PAN and opens $host. Choose the IPO there and paste the PAN.'
+              : 'This registrar wants ${asks[host] ?? 'more'} from you each time. The app fills in the rest on $host.',
+          top: 10,
+        ),
       ];
     } else if ((c.missing || ipo.facts.gone) && c.got.isEmpty) {
       final past = ipo.phase == Phase.listed;
@@ -108,12 +116,12 @@ class _ResultState extends State<_Result> {
       final answered = c.won.length + c.lost.length;
       body = [
         _Sum(c),
-        if (c.won.isNotEmpty) _Group('Allotted', c.won, (p) => words('${inr(c.got[p.pan]!.shares)} share${c.got[p.pan]!.shares == 1 ? '' : 's'}', l.goodInk), dot: l.good, won: true),
-        if (c.lost.isNotEmpty) _Group('Not allotted', c.lost, (_) => words('Not allotted', l.bad, w: 500), dot: l.bad),
-        if (c.none.isNotEmpty) _Group('No application found', c.none, ipo.facts.gone ? null : recheck),
+        if (c.won.isNotEmpty) _Group('Allotted', c.won, (p) => _word(c, p, l)!, dot: l.good, won: true),
+        if (c.lost.isNotEmpty) _Group('Not allotted', c.lost, (p) => _word(c, p, l)!, dot: l.bad),
+        if (c.none.isNotEmpty) _Group('No application found', c.none, (_) => Text('Not applied', style: txt(14, 20, color: l.dim))),
         if (c.unclear.isNotEmpty) _Group('No answer yet', c.unclear, recheck),
-        if (c.waiting.isNotEmpty) _Group(c.now != null ? 'Waiting' : 'Not checked', c.waiting, null),
-        if (next != null && (c.unclear.isNotEmpty || c.missing)) Small(c.missing ? '$host doesn’t show ${ipo.name} right now. $next' : '$host didn’t give a clear answer. $next', top: 8),
+        if (c.waiting.isNotEmpty) _Group(c.now != null || c.left != null ? 'Waiting' : 'Not checked', c.waiting, null),
+        if (next != null && (c.unclear.isNotEmpty || c.missing)) Small(c.missing ? '$host doesn’t show ${ipo.name} right now. $next' : '$host $why. $next', top: 8),
         if (rest)
           Padding(
             padding: const EdgeInsets.only(top: 16),
@@ -136,6 +144,13 @@ class _ResultState extends State<_Result> {
     ]);
   }
 }
+
+/// The final answer about one person.
+Widget? _word(Checker c, Person p, Look l) => switch (c.got[p.pan]) {
+      (word: 'yes', :final shares) => Text('${inr(shares)} share${shares == 1 ? '' : 's'}', style: txt(14, 20, w: 500, color: l.goodInk)),
+      (word: 'no', shares: _) => Text('Not allotted', style: txt(14, 20, w: 500, color: l.bad)),
+      _ => null,
+    };
 
 /// How many accounts, how many applied, how many got shares.
 class _Sum extends StatelessWidget {
@@ -177,7 +192,7 @@ class _Sum extends StatelessWidget {
                   child: Row(children: [
                     Turning(on: true, child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(value: .25, strokeWidth: 2, color: l.own, backgroundColor: l.track))),
                     const SizedBox(width: 10),
-                    Text(c.waiting.isEmpty ? 'Checking again' : 'Checking ${all - c.waiting.length + 1} of $all', style: txt(14, 20, w: 500, color: l.mid)),
+                    Text(c.waiting.every((p) => p.pan != c.now) ? 'Checking again' : 'Checking ${all - c.waiting.length + 1} of $all', style: txt(14, 20, w: 500, color: l.mid)),
                   ]),
                 )
               : Row(children: [
@@ -281,15 +296,34 @@ class _RegistrarPageState extends State<RegistrarPage> {
     if (a.word == 'hand') unawaited(phone.copy(p.pan));
     setState(() => _said = switch (a.word) {
           'done' => 'PAN filled in. The registrar’s answer shows below.',
-          'sum' => 'Filled in. Answer the small sum, then tap Submit.',
+          'sum' => 'Filled in. Type ${asks[_page.host]}, then tap the button below it.',
           'missing' => widget.ipo.facts.out ? '${widget.ipo.name} isn’t in the list on this page right now.' : '${widget.ipo.name} isn’t on this page yet, so the result is probably not out.',
           'fail' => 'Couldn’t open the page. Check your internet, or try again later.',
           _ => 'PAN copied. Choose the IPO below and paste it.',
         });
+    if (a.word == 'sum') _clock = Timer.periodic(const Duration(seconds: 1), (_) => _look(p));
+  }
+
+  Timer? _clock;
+
+  /// Keeps the result that shows up after the person has typed the code.
+  Future<void> _look(Person p) async {
+    final a = await _desk.glance(p.pan);
+    if (!mounted || a == null || !_clock!.isActive) return;
+    _clock!.cancel();
+    if (a.word == 'yes' || a.word == 'no') AppScope.of(context, listen: false).keepResult(widget.ipo.id, p.pan, a.shares);
+    if (a.word != 'other') {
+      setState(() => _said = switch (a.word) {
+            'yes' => '${inr(a.shares)} share${a.shares == 1 ? '' : 's'} allotted. Saved in the app.',
+            'no' => 'Not allotted. Saved in the app.',
+            _ => 'No application with this PAN.',
+          });
+    }
   }
 
   @override
   void dispose() {
+    _clock?.cancel();
     _desk.stop();
     super.dispose();
   }
