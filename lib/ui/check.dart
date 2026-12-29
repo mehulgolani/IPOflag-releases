@@ -18,27 +18,44 @@ import 'scope.dart';
 /// The popup with everyone's result. It only asks while it is open.
 Future<void> openCheck(BuildContext context, Ipo x) async {
   final checker = CheckerScope.of(context, listen: false)..open(x);
-  await showSheet(context, (_) => _Result(x));
-  checker.stop();
+  await showSheet(context, (_) => _Result(x, checker));
 }
 
-class _Result extends StatelessWidget {
-  const _Result(this.ipo);
+class _Result extends StatefulWidget {
+  const _Result(this.ipo, this.checker);
   final Ipo ipo;
+  final Checker checker;
+  @override
+  State<_Result> createState() => _ResultState();
+}
+
+class _ResultState extends State<_Result> {
+  Ipo get ipo => widget.ipo;
+
+  @override
+  void dispose() {
+    widget.checker.stop();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = CheckerScope.of(context), app = AppScope.of(context), l = Look.of(context), people = app.people;
     final page = Uri.parse(ipo.facts.check!), host = page.host;
-    void show(Person? p) {
+    Future<void> show(Person? p) async {
       if (app.phone.browser) {
         // The registrar's page opens in a new tab. The PAN is ready to paste there.
         if (p != null) app.phone.copy(p.pan);
         launchUrl(fresh(page), webOnlyWindowName: '_blank');
         return;
       }
-      Navigator.push(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => RegistrarPage(ipo, p)));
+      c.stop(); // not two at once
+      await Navigator.push(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => RegistrarPage(ipo, p)));
+      if (mounted) c.carryOn();
     }
+
+    final rest = c.now == null || c.waiting.isEmpty; // everyone had a turn
+    final next = c.left != null ? 'Checks again by itself in ${c.left} s.' : c.now != null ? 'Checking again now.' : null;
 
     Widget button(String word, String label, VoidCallback tap) => Tap(
           radius: 10,
@@ -81,8 +98,8 @@ class _Result extends StatelessWidget {
           past
               ? 'Registrars take a result down some time after the listing. Results you check while they are there stay in this app.'
               : ipo.facts.out
-                  ? '$host doesn’t show ${ipo.name} right now. Try again in a few minutes.'
-                  : '${ipo.name} isn’t on the registrar’s page. Try again later.',
+                  ? '$host doesn’t show ${ipo.name} right now. ${next ?? 'Try again in a few minutes.'}'
+                  : '${ipo.name} isn’t on the registrar’s page. ${next ?? 'Try again later.'}',
           style: txt(14, 20, color: l.mid),
         ),
         if (!past) ...[const SizedBox(height: 16), Pill('Check again', color: l.card, onTap: c.again)],
@@ -94,9 +111,10 @@ class _Result extends StatelessWidget {
         if (c.won.isNotEmpty) _Group('Allotted', c.won, (p) => words('${inr(c.got[p.pan]!.shares)} share${c.got[p.pan]!.shares == 1 ? '' : 's'}', l.goodInk), dot: l.good, won: true),
         if (c.lost.isNotEmpty) _Group('Not allotted', c.lost, (_) => words('Not allotted', l.bad, w: 500), dot: l.bad),
         if (c.none.isNotEmpty) _Group('No application found', c.none, ipo.facts.gone ? null : recheck),
-        if (c.unclear.isNotEmpty) _Group('Couldn’t check', c.unclear, recheck),
+        if (c.unclear.isNotEmpty) _Group('No answer yet', c.unclear, recheck),
         if (c.waiting.isNotEmpty) _Group(c.now != null ? 'Waiting' : 'Not checked', c.waiting, null),
-        if (c.now == null)
+        if (next != null && (c.unclear.isNotEmpty || c.missing)) Small(c.missing ? '$host doesn’t show ${ipo.name} right now. $next' : '$host didn’t give a clear answer. $next', top: 8),
+        if (rest)
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: Row(children: [
@@ -108,8 +126,8 @@ class _Result extends StatelessWidget {
             ]),
           ),
         // For when it doesn't work again and again. With one person left, the PAN is filled in there.
-        if (c.now == null && c.unclear.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Lead('Open the registrar’s page', onTap: () => show(c.unclear.length == 1 ? c.unclear.first : null))),
-        Small(ipo.facts.gone || c.missing ? 'Saved earlier. $host has taken this result down.' : 'From $host, the official registrar.', top: 10),
+        if (rest && c.unclear.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Lead('Open the registrar’s page', onTap: () => show(c.unclear.length == 1 ? c.unclear.first : null))),
+        Small(ipo.facts.gone || c.missing && ipo.phase == Phase.listed ? 'Saved earlier. $host has taken this result down.' : 'From $host, the official registrar.', top: 10),
       ];
     }
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -159,7 +177,7 @@ class _Sum extends StatelessWidget {
                   child: Row(children: [
                     Turning(on: true, child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(value: .25, strokeWidth: 2, color: l.own, backgroundColor: l.track))),
                     const SizedBox(width: 10),
-                    Text('Checking ${all - c.waiting.length + 1} of $all', style: txt(14, 20, w: 500, color: l.mid)),
+                    Text(c.waiting.isEmpty ? 'Checking again' : 'Checking ${all - c.waiting.length + 1} of $all', style: txt(14, 20, w: 500, color: l.mid)),
                   ]),
                 )
               : Row(children: [

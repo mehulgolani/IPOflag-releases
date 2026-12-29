@@ -1,10 +1,13 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 
 import '../core/ipo.dart';
 import 'desk.dart';
 import 'state.dart';
 
 /// The allotment popup: asks the registrar about every saved PAN, one after the other on the same page, and sorts the people by the answer.
+/// Whoever gets no clear answer is asked about again and again, for as long as the popup is open.
 class Checker extends ChangeNotifier {
   Checker(this.app, this.desk);
   final AppState app;
@@ -19,6 +22,17 @@ class Checker extends ChangeNotifier {
   /// The registrar's list doesn't have this IPO: not yet, or not any more.
   bool missing = false;
   int _job = 0;
+
+  /// Seconds between the rounds. Longer each time, because a registrar in trouble, or one that wants fewer questions, needs a rest.
+  static const pauses = [5, 10, 20, 30, 60];
+  int _round = 0;
+  Timer? _clock;
+
+  /// Seconds until the next round begins by itself.
+  int? left;
+
+  /// Those who are asked about again, although they have an answer of a kind.
+  final _due = <String>{};
 
   /// Those without an application, by IPO. They are not asked about each time the popup opens, only on a tap, or after a new start of the app.
   final _none = <int, Set<String>>{};
@@ -62,30 +76,58 @@ class Checker extends ChangeNotifier {
 
   Future<void> _run() async {
     final job = _job, x = ipo!;
-    while (job == _job && !missing) {
-      final p = app.people.where((p) => !got.containsKey(p.pan)).firstOrNull;
+    while (true) {
+      final p = app.people.where((p) => !got.containsKey(p.pan) || _due.contains(p.pan)).firstOrNull;
       now = p?.pan;
+      if (p == null) break;
       notifyListeners();
-      if (p == null) return desk.stop(); // the page is not needed any more
       final a = await desk.ask(Uri.parse(x.facts.check!), x.name, p.pan);
       if (job != _job) return;
-      if (a.word == 'missing') {
+      _due.remove(p.pan);
+      missing = a.word == 'missing';
+      if (missing) {
         got.addAll(_known());
-        missing = true;
         now = null;
-        desk.stop();
-      } else {
-        got[p.pan] = a;
-        final none = _none[x.id] ??= {};
-        a.word == 'none' ? none.add(p.pan) : none.remove(p.pan);
-        if (a.word == 'yes' || a.word == 'no') app.keepResult(x.id, p.pan, a.shares);
+        break;
       }
+      got[p.pan] = a;
+      final none = _none[x.id] ??= {};
+      a.word == 'none' ? none.add(p.pan) : none.remove(p.pan);
+      if (a.word == 'yes' || a.word == 'no') app.keepResult(x.id, p.pan, a.shares);
     }
+    desk.stop(); // the page is not needed any more
+    _later();
     notifyListeners();
+  }
+
+  /// The next round, when somebody still has no answer.
+  void _later() {
+    if (missing ? ipo!.phase == Phase.listed : unclear.isEmpty) return;
+    left = pauses[_round < pauses.length ? _round++ : pauses.length - 1];
+    _clock = Timer.periodic(const Duration(seconds: 1), (clock) {
+      if (const {AppLifecycleState.paused, AppLifecycleState.hidden}.contains(WidgetsBinding.instance.lifecycleState)) return;
+      left = left! - 1;
+      if (left! > 0) return notifyListeners();
+      clock.cancel();
+      left = null;
+      _due.addAll([for (final p in unclear) p.pan]);
+      _run();
+    });
+  }
+
+  /// Goes on after a stop with those who have no answer yet.
+  void carryOn() {
+    if (!reads || ipo!.facts.gone) return;
+    _due.addAll([for (final p in unclear) p.pan]);
+    if (_due.isNotEmpty || waiting.isNotEmpty) _run();
   }
 
   void stop() {
     _job++;
+    _clock?.cancel();
+    left = null;
+    _round = 0;
+    _due.clear();
     if (now != null) desk.stop();
     now = null;
   }
