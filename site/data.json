@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T18:32+05:30",
+ "at": "2026-12-29T18:47+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -850,7 +850,7 @@
    "big": 6901,
    "size": 750.0,
    "gmp": null,
-   "gmpAt": "2026-12-29T17:59",
+   "gmpAt": "2026-12-29T14:53",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
