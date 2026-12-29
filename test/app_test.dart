@@ -376,7 +376,7 @@ void main() {
 
     testWidgets('one person is rechecked, the others keep their results', (t) async {
       final all = await open(t, {'ABCDE1234F': (word: 'yes', shares: 35), 'FGHIJ5678K': (word: 'busy', shares: 0), 'KLMNO9012P': (word: 'fail', shares: 0)});
-      expect(find.text('Couldn’t check  2'), findsOne);
+      expect(find.text('No answer yet  2'), findsOne);
       expect(find.text('Open page'), findsNothing);
       expect(find.text('Open the registrar’s page'), findsOne);
       all.desk.asked.clear();
@@ -384,9 +384,105 @@ void main() {
       await tap(t, find.bySemanticsLabel('Recheck ${people.last['name']}'));
       expect(all.desk.asked.single, endsWith('KLMNO9012P'));
       expect(find.text('Allotted  2'), findsOne);
-      expect(find.text('Couldn’t check  1'), findsOne);
-      await t.pump(const Duration(minutes: 5));
-      expect(all.desk.asked.length, 1); // nothing goes on by itself
+      expect(find.text('No answer yet  1'), findsOne);
+    });
+
+    /// Second by second, as the clock on the screen goes.
+    Future<void> seconds(WidgetTester t, int n) async {
+      for (var i = 0; i < n; i++) {
+        await t.pump(const Duration(seconds: 1));
+      }
+      await t.pump();
+    }
+
+    testWidgets('goes on by itself until everyone has an answer', (t) async {
+      final all = await open(t, {'ABCDE1234F': (word: 'yes', shares: 35), 'FGHIJ5678K': (word: 'busy', shares: 0), 'KLMNO9012P': (word: 'fail', shares: 0)});
+      /// Seconds until the next round.
+      Future<int> round() async {
+        all.desk.asked.clear();
+        var n = 0;
+        for (; all.desk.asked.isEmpty && n < 100; n++) {
+          expect(find.textContaining('Checks again by itself in '), findsOne);
+          await seconds(t, 1);
+        }
+        return n;
+      }
+
+      expect(await round(), lessThanOrEqualTo(5));
+      expect(all.desk.asked.length, 2); // not the one who has an answer
+      expect(await round(), 10); // with longer and longer rests
+      all.desk.answers['FGHIJ5678K'] = (word: 'no', shares: 0);
+      expect(await round(), 20);
+      expect(find.text('Not allotted  1'), findsOne);
+      expect(find.text('No answer yet  1'), findsOne);
+      expect(await round(), 30);
+      expect(await round(), 60);
+      all.desk.answers['KLMNO9012P'] = (word: 'yes', shares: 70);
+      expect(await round(), 60);
+      expect(find.text('Allotted  2'), findsOne);
+      expect(find.textContaining('Checks again'), findsNothing);
+      all.desk.asked.clear();
+      await seconds(t, 200);
+      expect(all.desk.asked, isEmpty); // done
+    });
+
+    testWidgets('rests while the app is in the background, and ends with the popup', (t) async {
+      final all = await open(t, {'ABCDE1234F': (word: 'fail', shares: 0)});
+      all.desk.asked.clear();
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        t.binding.handleAppLifecycleStateChanged(s);
+      }
+      await seconds(t, 60);
+      expect(all.desk.asked, isEmpty);
+      for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        t.binding.handleAppLifecycleStateChanged(s);
+      }
+      await seconds(t, 5);
+      expect(all.desk.asked.length, 1);
+      await tap(t, find.text('Close'));
+      await seconds(t, 100);
+      expect(all.desk.asked.length, 1);
+    });
+
+    testWidgets('waits for an IPO that is not on the page yet', (t) async {
+      final all = await open(t, {'ABCDE1234F': (word: 'missing', shares: 0)});
+      expect(find.textContaining('Checks again by itself in '), findsOne);
+      all.desk.answers['ABCDE1234F'] = (word: 'yes', shares: 35);
+      await seconds(t, 5);
+      expect(find.text('35 shares'), findsOne);
+      expect(all.desk.asked.length, 4);
+    });
+
+    /// The figures with the first announced IPO at another registrar.
+    Map<String, dynamic> at(String page) {
+      final all = figures();
+      for (final x in all['ipos'] as List) {
+        if ((x as Map)['out'] == true) x['check'] = page;
+      }
+      return all;
+    }
+
+    for (final page in ['https://www.skylinerta.com/ipo.php', 'https://maashitla.com/allotment-status/public-issues', 'https://www.purvashare.com/investor-service/ipo-query']) {
+      testWidgets('nobody has to open the page of ${Uri.parse(page).host}', (t) async {
+        final all = await start(t, saved: {'pans': people}, data: at(page));
+        all.desk.answers['ABCDE1234F'] = (word: 'yes', shares: 1600);
+        await tab(t, 'Allotment');
+        await tap(t, find.text('Check').first);
+        expect(all.desk.asked.length, 3);
+        expect(find.text('1,600 shares'), findsOne);
+        expect(find.text('No application found  2'), findsOne);
+        expect(find.textContaining('Open'), findsNothing);
+      });
+    }
+
+    testWidgets('where a small sum is asked, only that is left for the person', (t) async {
+      final all = await start(t, saved: {'pans': people}, data: at('https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1'));
+      await tab(t, 'Allotment');
+      await tap(t, find.text('Check').first);
+      expect(find.textContaining('asks each person a small sum'), findsOne);
+      expect(find.text('Open page'), findsNothing);
+      expect(find.bySemanticsLabel('Check ${people.first['name']}'), findsOne);
+      expect(all.desk.asked, isEmpty);
     });
 
     testWidgets('stops when the registrar does not show the IPO', (t) async {
@@ -646,8 +742,9 @@ void main() {
     // The same list as the one that decides which links reach the app at all, and the other servers of the same registrar.
     final spare = {for (final h in registrars) for (final u in servers(Uri.https(h)).skip(1)) u.host};
     final py = RegExp(r"REGISTRARS\s*=\s*[\{\[\(]([^\}\]\)]*)").firstMatch(File('tools/update.py').readAsStringSync())![1]!;
-    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars.difference(spare));
+    expect(RegExp(r"'([a-z.]+\.[a-z]+)'").allMatches(py).map((m) => m[1]).toSet(), registrars.difference({...spare, for (final n in [1, 2, 3]) 'ipostatus$n.cameoindia.com'})); // Cameo's own page only leads to these
     expect(spare, {'ipo1.bigshareonline.com', 'ipo2.bigshareonline.com'});
+    expect(registrars.containsAll(readable) && registrars.containsAll(asksSum), true);
     expect(File('assets/fill.js').readAsStringSync(), File('site/fill.js').readAsStringSync());
   });
 
