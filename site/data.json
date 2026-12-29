@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T18:17+05:30",
+ "at": "2026-12-29T18:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -80,7 +80,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 45.0,
-   "gmp2At": "2026-12-29T17:10",
+   "gmp2At": "2026-12-29T18:25",
    "outAt": null,
    "newAt": null
   },
@@ -315,8 +315,8 @@
    "listed": null,
    "now": null,
    "nowAt": null,
-   "gmp2": 5.0,
-   "gmp2At": "2026-12-29T17:10",
+   "gmp2": 4.0,
+   "gmp2At": "2026-12-29T18:25",
    "outAt": null,
    "newAt": null
   },
