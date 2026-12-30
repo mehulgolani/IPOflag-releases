@@ -316,7 +316,7 @@ class CompiledApp {
       OH: x0 => x0.document,
       OI: (x0,x1,x2,x3) => x0.putImageData(x1,x2,x3),
       OJ: () => new AbortController(),
-      OK: (x0,x1,x2) => x0.setItem(x1,x2),
+      OK: (x0,x1) => x0.removeItem(x1),
       P: (x0,x1) => x0.exec(x1),
       PB: (jsArray, jsArrayOffset, wasmArray, wasmArrayOffset, length) => {
         const getValue = dartInstance.exports.$wasmI32ArrayGet;
@@ -332,7 +332,7 @@ class CompiledApp {
       PH: () => Date.now(),
       PI: x0 => x0.arrayBuffer(),
       PJ: (x0,x1,x2,x3,x4,x5) => ({method: x0,headers: x1,body: x2,credentials: x3,redirect: x4,signal: x5}),
-      PK: x0 => x0.extraAssets,
+      PK: (x0,x1,x2) => x0.setItem(x1,x2),
       Q: (x0,x1) => { x0.lastIndex = x1 },
       QB: x0 => new Uint32Array(x0),
       QC: x0 => x0.length,
@@ -343,7 +343,7 @@ class CompiledApp {
       QH: () => typeof dartUseDateNowForTicks !== "undefined",
       QI: (x0,x1) => x0.transferFromImageBitmap(x1),
       QJ: (x0,x1) => globalThis.fetch(x0,x1),
-      QK: x0 => x0.fontManifest,
+      QK: x0 => x0.extraAssets,
       R: o => o,
       RB: x0 => new Float32Array(x0),
       RC: (x0,x1) => x0.querySelectorAll(x1),
@@ -354,7 +354,7 @@ class CompiledApp {
       RH: () => 1000 * performance.now(),
       RI: x0 => x0.rasterEndMilliseconds,
       RJ: (x0,x1) => x0.get(x1),
-      RK: x0 => x0.assetManifest,
+      RK: x0 => x0.fontManifest,
       S: (s, m) => {
         try {
           return new RegExp(s, m);
@@ -376,7 +376,7 @@ class CompiledApp {
       SH: x0 => new Uint8Array(x0),
       SI: x0 => x0.rasterStartMilliseconds,
       SJ: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2) { return wasmFunction(f,arguments.length,x0,x1,x2) }),
-      SK: x0 => x0.buildConfig,
+      SK: x0 => x0.assetManifest,
       T: o => o instanceof RegExp,
       TB: x0 => new Float64Array(x0),
       TC: x0 => x0.remove(),
@@ -387,7 +387,7 @@ class CompiledApp {
       TH: (x0,x1,x2) => x0.slice(x1,x2),
       TI: x0 => x0.imageBitmaps,
       TJ: (x0,x1) => x0.forEach(x1),
-      TK: x0 => x0.length,
+      TK: x0 => x0.buildConfig,
       U: (string, times) => string.repeat(times),
       UB: (jsArray, jsArrayOffset, wasmArray, wasmArrayOffset, length) => {
         const getValue = dartInstance.exports.$wasmF64ArrayGet;
@@ -403,7 +403,7 @@ class CompiledApp {
       UH: (x0,x1) => x0.decode(x1),
       UI: (x0,x1) => { x0.height = x1 },
       UJ: x0 => x0.name,
-      UK: x0 => x0.getReader(),
+      UK: x0 => x0.length,
       V: o => o,
       VB: x0 => new ArrayBuffer(x0),
       VC: (x0,x1) => x0.append(x1),
@@ -414,7 +414,7 @@ class CompiledApp {
       VH: (x0,x1) => x0.adoptText(x1),
       VI: (x0,x1) => { x0.width = x1 },
       VJ: x0 => x0.statusText,
-      VK: x0 => x0.value,
+      VK: x0 => x0.getReader(),
       W: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'boolean') return 1;
@@ -429,7 +429,7 @@ class CompiledApp {
       WH: x0 => x0.first(),
       WI: x0 => x0.convertToBlob(),
       WJ: x0 => x0.url,
-      WK: x0 => x0.done,
+      WK: x0 => x0.value,
       X: x0 => x0.dotAll,
       XB: (x0,x1,x2) => new DataView(x0,x1,x2),
       XC: x0 => x0.style,
@@ -445,7 +445,7 @@ class CompiledApp {
       XH: x0 => x0.next(),
       XI: (x0,x1,x2) => new ImageData(x0,x1,x2),
       XJ: x0 => x0.status,
-      XK: x0 => x0.read(),
+      XK: x0 => x0.done,
       Y: x0 => x0.unicode,
       YB: (o, p) => o[p],
       YC: x0 => x0.debugShowSemanticsNodes,
@@ -461,7 +461,7 @@ class CompiledApp {
       YH: x0 => x0.current(),
       YI: (x0,x1) => x0.getContext(x1),
       YJ: x0 => x0.getReader(),
-      YK: x0 => x0.body,
+      YK: x0 => x0.read(),
       Z: x0 => x0.ignoreCase,
       ZB: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
       ZC: (x0,x1) => x0.warn(x1),
@@ -472,7 +472,7 @@ class CompiledApp {
       ZH: (x0,x1) => new Intl.v8BreakIterator(x0,x1),
       ZI: (x0,x1) => new OffscreenCanvas(x0,x1),
       ZJ: x0 => x0.read(),
-      ZK: x0 => x0.assetBase,
+      ZK: x0 => x0.body,
       a: x0 => x0.multiline,
       aB: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
       aC: x0 => x0.console,
@@ -488,7 +488,7 @@ class CompiledApp {
       aH: x0 => x0.v8BreakIterator,
       aI: x0 => x0.allocationSize(),
       aJ: x0 => x0.value,
-      aK: x0 => x0.loader,
+      aK: x0 => x0.assetBase,
       b: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
@@ -505,7 +505,7 @@ class CompiledApp {
       bH: () => globalThis.Intl,
       bI: (x0,x1) => x0.copyTo(x1),
       bJ: x0 => x0.done,
-      bK: () => globalThis._flutter,
+      bK: x0 => x0.loader,
       c: (c) =>
       queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
       cB: o => o.buffer,
@@ -517,6 +517,7 @@ class CompiledApp {
       cH: (x0,x1) => x0.segment(x1),
       cI: (x0,x1) => { x0.height = x1 },
       cJ: x0 => x0.cancel(),
+      cK: () => globalThis._flutter,
       d: (x0,x1) => x0.didCreateEngineInitializer(x1),
       dB: Function.prototype.call.bind(DataView.prototype.getUint8),
       dC: (string, token) => string.split(token),
