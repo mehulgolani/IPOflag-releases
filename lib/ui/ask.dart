@@ -8,6 +8,7 @@ import '../app/state.dart';
 import '../core/ask.dart';
 import '../core/ipo.dart';
 import 'icons.dart';
+import 'lively.dart';
 import 'look.dart';
 import 'parts.dart';
 import 'scope.dart';
@@ -30,7 +31,7 @@ class AskButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = Look.of(context), color = wide ? l.ownInk : l.own;
     final words = Row(mainAxisSize: MainAxisSize.min, children: [
-      Draw(Sign.spark, size: 18, color: color),
+      Spark(size: 18, color: color),
       const SizedBox(width: 6),
       Text(name(AppScope.of(context)), style: txt(14, 20, w: 500, color: color)),
     ]);
