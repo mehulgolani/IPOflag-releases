@@ -42,7 +42,10 @@ void main() {
       final all = every.where((x) => c['kinds'][x.facts.type] == true);
       List<int> ids(Iterable<Ipo> l) => [for (final x in l) x.id];
       final order = Order.named(c['order']);
-      expect({for (final p in Phase.values) if (part(all, p, order) case final l when l.isNotEmpty) p.word: ids(l)}, c['tabs'], reason: where);
+      // Since 2.5 those that list today stand first among the closed ones. The rest keeps its order.
+      final due = {for (final x in all) if (x.listing) x.id}, tabs = {...c['tabs'] as Map};
+      if (tabs['Closed'] case final List l) tabs['Closed'] = [...l.where(due.contains), ...l.where((id) => !due.contains(id))];
+      expect({for (final p in Phase.values) if (part(all, p, order) case final l when l.isNotEmpty) p.word: ids(l)}, tabs, reason: where);
       expect(ids(lanes(all)), c['lanes'], reason: where);
       const words = {Happens.closes: 'Closes', Happens.opens: 'Opens', Happens.allotment: 'Allotment', Happens.lists: 'Lists'};
       expect(

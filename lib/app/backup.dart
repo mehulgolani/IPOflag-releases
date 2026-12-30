@@ -143,6 +143,7 @@ class Backup extends ChangeNotifier {
     final there = word == 'ok' ? Copy.read(text) : null;
     if (word != 'ok' && word != 'empty') return _set(Busy.none, word);
     app.save('cloud', {..._have, 'on': true});
+    unawaited(app.meet());
     found = there;
     _set(Busy.none);
     if (there == null) await save(force: true);
@@ -197,6 +198,7 @@ class Backup extends ChangeNotifier {
   /// Stops on this phone. The backup itself stays.
   void off() {
     app.save('cloud', <String, dynamic>{});
+    app.part();
     found = null;
     _set(Busy.none);
   }
@@ -207,6 +209,7 @@ class Backup extends ChangeNotifier {
     final (word, _) = await _ask('drop', ask: true);
     if (word == 'ok') {
       app.save('cloud', <String, dynamic>{});
+      app.part();
       found = null;
     }
     _set(Busy.none, word == 'ok' ? 'dropped' : word);
