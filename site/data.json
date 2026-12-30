@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T17:47+05:30",
+ "at": "2026-12-30T18:02+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -16,11 +16,11 @@
    "big": 4800,
    "size": 20.01,
    "gmp": null,
-   "gmpAt": "2026-12-30T17:02",
+   "gmpAt": "2026-12-30T17:37",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": {
-    "at": "2026-12-30T17:11",
+    "at": "2026-12-30T17:41",
     "rows": {
      "qib": [
       492800,
@@ -99,11 +99,11 @@
    "big": 9447,
    "size": 435.0,
    "gmp": null,
-   "gmpAt": "2026-12-30T17:02",
+   "gmpAt": "2026-12-30T17:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
-    "at": "2026-12-30T17:11",
+    "at": "2026-12-30T17:41",
     "rows": {
      "qib": [
       8207576,
@@ -162,11 +162,6 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
     },
     {
-     "name": "Capital Market",
-     "view": "Neutral",
-     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=33828"
-    },
-    {
      "name": "SBICAP Securities Ltd.",
      "view": "Neutral",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sbi-securities-ltd_ipo-note_neutral.pdf"
@@ -212,11 +207,11 @@
    "big": 3808,
    "size": 429.07,
    "gmp": null,
-   "gmpAt": "2026-12-30T17:02",
+   "gmpAt": "2026-12-30T17:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": {
-    "at": "2026-12-30T17:12",
+    "at": "2026-12-30T17:41",
     "rows": {
      "qib": [
       3238300,
@@ -280,11 +275,6 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_bp-equities-ltd_ipo-note_subscribe.pdf"
     },
     {
-     "name": "Capital Market",
-     "view": "Avoid",
-     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=34155"
-    },
-    {
      "name": "GEPL Capital Pvt. Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_gepl-capital-ltd_ipo-note_subscribe.pdf"
@@ -335,11 +325,11 @@
    "big": 17680,
    "size": 150.43,
    "gmp": null,
-   "gmpAt": "2026-12-30T17:02",
+   "gmpAt": "2026-12-30T17:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
-    "at": "2026-12-30T17:11",
+    "at": "2026-12-30T17:41",
     "rows": {
      "qib": [
       263000,
@@ -391,13 +381,7 @@
     "other": 0,
     "total": 26400000
    },
-   "reviews": [
-    {
-     "name": "Capital Market",
-     "view": "Avoid",
-     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=79736"
-    }
-   ],
+   "reviews": [],
    "logo": "logos/1893.jpg",
    "symbol": "SFIL",
    "listed": null,
@@ -489,11 +473,6 @@
      "name": "BP Equities Pvt. Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/bp-equities_supreet-chemicals-ltd_subscribe.pdf"
-    },
-    {
-     "name": "Capital Market",
-     "view": "Neutral",
-     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=95832"
     },
     {
      "name": "DRChoksey FinServ Pvt. Ltd.",
@@ -670,13 +649,7 @@
     "other": 0,
     "total": 9900000
    },
-   "reviews": [
-    {
-     "name": "Capital Market",
-     "view": "Neutral",
-     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=96387"
-    }
-   ],
+   "reviews": [],
    "logo": "logos/2091.png",
    "symbol": "KBUILD",
    "listed": 138.99,
@@ -780,11 +753,6 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sagar-defence-retail-sheet.pdf"
     },
     {
-     "name": "Capital Market",
-     "view": "May apply",
-     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=97893"
-    },
-    {
      "name": "GEPL Capital Pvt. Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/gepl-ltd_sagar_defence_engineering_ltd_subscribe.pdf"
@@ -850,7 +818,7 @@
    "big": 6901,
    "size": 750.0,
    "gmp": null,
-   "gmpAt": "2026-12-30T16:59",
+   "gmpAt": "2026-12-30T17:28",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
