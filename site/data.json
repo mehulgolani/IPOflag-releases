@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T18:17+05:30",
+ "at": "2026-12-30T18:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -162,6 +162,11 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
     },
     {
+     "name": "Capital Market",
+     "view": "Neutral",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=33828"
+    },
+    {
      "name": "SBICAP Securities Ltd.",
      "view": "Neutral",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sbi-securities-ltd_ipo-note_neutral.pdf"
@@ -275,6 +280,11 @@
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_bp-equities-ltd_ipo-note_subscribe.pdf"
     },
     {
+     "name": "Capital Market",
+     "view": "Avoid",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=34155"
+    },
+    {
      "name": "GEPL Capital Pvt. Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_gepl-capital-ltd_ipo-note_subscribe.pdf"
@@ -381,14 +391,20 @@
     "other": 0,
     "total": 26400000
    },
-   "reviews": [],
+   "reviews": [
+    {
+     "name": "Capital Market",
+     "view": "Avoid",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=79736"
+    }
+   ],
    "logo": "logos/1893.jpg",
    "symbol": "SFIL",
    "listed": null,
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-30T17:10",
+   "gmp2At": "2026-12-30T18:25",
    "outAt": null,
    "newAt": null
   },
@@ -473,6 +489,11 @@
      "name": "BP Equities Pvt. Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/bp-equities_supreet-chemicals-ltd_subscribe.pdf"
+    },
+    {
+     "name": "Capital Market",
+     "view": "Neutral",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=95832"
     },
     {
      "name": "DRChoksey FinServ Pvt. Ltd.",
@@ -649,7 +670,13 @@
     "other": 0,
     "total": 9900000
    },
-   "reviews": [],
+   "reviews": [
+    {
+     "name": "Capital Market",
+     "view": "Neutral",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=96387"
+    }
+   ],
    "logo": "logos/2091.png",
    "symbol": "KBUILD",
    "listed": 138.99,
@@ -751,6 +778,11 @@
      "name": "Canara Bank Securities Ltd.",
      "view": "Apply",
      "link": "https://www.chittorgarh.net/reports/ipo_notes/sagar-defence-retail-sheet.pdf"
+    },
+    {
+     "name": "Capital Market",
+     "view": "May apply",
+     "link": "https://www.capitalmarket.com/pub/nim/nimshow.asp?code=97893"
     },
     {
      "name": "GEPL Capital Pvt. Ltd.",
