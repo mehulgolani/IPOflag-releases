@@ -289,22 +289,47 @@ def trading(now):
     return now.weekday() < 5 and '09:00' <= now.strftime('%H:%M') < '16:30'
 
 
+def quotes():
+    """Alphave's prices of all shares, or none when it can't be reached."""
+    try:
+        return json.loads(get(PRICES, tries=2))['instruments']
+    except Exception as e:
+        print('prices:', e)
+        return {}
+
+
+def quote(every, x, others):
+    """The price of one share. Trusts (InvITs) have the kind of share behind their name there: NDRINVIT-IV."""
+    s = x['symbol'] or ''
+    p = every.get(s) or every.get(s + '-IV') or every.get(match(x, others)[2] or '') or {}
+    return (p, datetime.fromtimestamp(p['timestamp'], IST).strftime('%Y-%m-%dT%H:%M')) if num(p.get('ltp')) and p.get('timestamp') else ({}, '')
+
+
+def opened(ipos, old, others, now):
+    """The listing price of those that trade since today, when InvestorGain doesn't tell: the first price of the day."""
+    today, want = now.date().isoformat(), []
+    for x in ipos:
+        if not x['listed'] and x['list'] == today:
+            x['listed'] = old.get(x['id'], {}).get('listed')
+            if not x['listed'] and now.strftime('%H:%M') >= '10:00':
+                want.append(x)
+    every = quotes() if want else {}
+    for x in want:
+        p, at = quote(every, x, others)
+        if at[:10] == today and num(p.get('volume')) and num(p.get('open')):
+            x['listed'], x['now'], x['nowAt'] = num(p['open']), num(p['ltp']), at
+
+
 def current(ipos, others, now):
     """What the listed shares cost now. Alphave has them from the trading day after the listing. The time is that of the last trade.
     Outside trading hours nothing changes, so only prices that are all missing are a reason to ask."""
     if not ipos or not trading(now) and any(x.get('now') for x in ipos):
         return
-    try:
-        every = json.loads(get(PRICES, tries=2))['instruments']
-    except Exception as e:
-        print('prices:', e)
-        return
+    every = quotes()
     for x in ipos:
-        p = every.get(x['symbol'] or '') or every.get(match(x, others)[2] or '') or {}
-        if num(p.get('ltp')) and p.get('timestamp'):
-            at = datetime.fromtimestamp(p['timestamp'], IST).strftime('%Y-%m-%dT%H:%M')
-            if at[:10] >= x['list']:
-                x['now'], x['nowAt'] = num(p['ltp']), at
+        p, at = quote(every, x, others)
+        if at[:10] >= x['list']:
+            x['now'], x['nowAt'] = num(p['ltp']), at
 
 
 def closing(ipos, now):
@@ -537,6 +562,7 @@ def main():
     taken(past, lists)
     for x in out:
         x['now'], x['nowAt'] = (old.get(x['id'], {}).get(k) for k in ('now', 'nowAt'))
+    opened(out, old, others or [], now)
     current(past + [x for x in out if x['listed']], others or [], now)
     closing(past + [x for x in out if x['listed']], now)
     keep = {os.path.basename(x['logo']) for x in out + past if x['logo']}
