@@ -5,15 +5,15 @@ import { readFileSync } from 'node:fs';
 import worker, { MODELS, tongue, points, facts, stage, tidy } from './worker.js';
 
 const { data, about } = JSON.parse(readFileSync(new URL('../test/ask.json', import.meta.url)));
-const OSWAL = 1942, noon = Date.parse('2026-12-30T06:30:00Z');
+const KEY = 'a-made-up-code-for-tests', OSWAL = 1942, noon = Date.parse('2026-12-30T06:30:00Z');
 globalThis.fetch = async (u) => Response.json(String(u).endsWith('about.json') ? about : data);
 
 function env(reply = { choices: [{ message: { content: 'Yes.' } }] }, ok = true) {
   const sent = [];
-  return { sent, LIMIT: { limit: async () => ({ success: ok }) }, AI: { run: async (m, q) => { sent.push(q); if (reply instanceof Error) throw reply; return reply; } } };
+  return { sent, KEY, LIMIT: { limit: async () => ({ success: ok }) }, AI: { run: async (m, q) => { sent.push(q); if (reply instanceof Error) throw reply; return reply; } } };
 }
 const ask = async (body, e = env(), headers = {}) => {
-  const r = await worker.fetch(new Request('https://x.example/', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }), e);
+  const r = await worker.fetch(new Request('https://x.example/', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify({ key: KEY, ...body }) }), e);
   return { status: r.status, cors: r.headers.get('Access-Control-Allow-Origin'), ...(await r.json()) };
 };
 
@@ -83,7 +83,7 @@ test('the answer is plain text', () => {
 
 test('the second model answers when the first one is gone', async () => {
   const models = [];
-  const e = { AI: { run: async (m) => { models.push(m); if (models.length === 1) throw new Error('5028: Model has been deprecated'); return { response: 'From the second.' }; } } };
+  const e = { KEY, AI: { run: async (m) => { models.push(m); if (models.length === 1) throw new Error('5028: Model has been deprecated'); return { response: 'From the second.' }; } } };
   assert.equal((await ask({ id: OSWAL, question: 'Is it good?' }, e)).answer, 'From the second.');
   assert.deepEqual(models, MODELS);
 });
@@ -113,4 +113,18 @@ test('what is for and against an IPO is worked out, not left to the AI', () => {
 test('the language of the question', () => {
   const of = { 'Should I apply?': 'English', 'kya mujhe apply karna chahiye?': 'Hindi written in English letters', 'क्या कंपनी मुनाफे में है?': 'Hindi, in Devanagari script', 'આ કંપની શું કરે છે?': 'Gujarati, in Gujarati script', '123?': 'English' };
   for (const [q, name] of Object.entries(of)) assert.equal(tongue(q), name);
+});
+
+test('only the owner gets an answer, and nobody when no code is set', async () => {
+  const q = { id: OSWAL, question: 'Is it good?' };
+  for (const [key, set] of [[undefined, KEY], ['', KEY], ['wrong', KEY], [KEY + 'x', KEY], [7, KEY], [undefined, undefined], ['', ''], ['short', 'short']]) {
+    const e = { ...env(), KEY: set }, r = await ask({ ...q, key }, e);
+    assert.equal(r.status, 403);
+    assert.equal(r.answer, undefined);
+    assert.equal(e.sent.length, 0);
+  }
+  assert.equal((await ask(q)).answer, 'Yes.');
+  assert.equal((await ask({ open: true })).open, true);
+  assert.equal((await ask({ open: true, key: 'wrong' })).status, 403);
+  assert.equal((await ask({ open: true, key: 'wrong' }, env(undefined, false))).slow, true); // no guessing
 });

@@ -7,6 +7,7 @@ import '../app/state.dart';
 import '../app/updates.dart';
 import '../core/when.dart';
 import 'backup.dart';
+import 'code.dart';
 import 'icons.dart';
 import 'look.dart';
 import 'pans.dart';
@@ -74,17 +75,20 @@ class SettingsTab extends StatelessWidget {
                           : 'Saved ${moment(cloud.at!)}',
           onTap: () => openBackup(context),
         ),
+        if (app.code != null) Option('Ask AI', sign: Sign.spark, more: 'On, only for you', onTap: () => openCode(context)),
         Option('How it works', sign: Sign.info, more: 'Ratings, I’ve applied and the bell', onTap: () => openRules(context)),
         Option('Share IPO Flag', sign: Sign.share, onTap: () => share(context, 'IPO Flag\n$site', about: 'IPO Flag')),
       ]),
       Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
         child: Column(children: [
-          Container(
-            width: 64,
-            height: 64,
-            foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: l.line)),
-            child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset('assets/icon.png', excludeFromSemantics: true, filterQuality: FilterQuality.medium)),
+          CodeDoor(
+            child: Container(
+              width: 64,
+              height: 64,
+              foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: l.line)),
+              child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset('assets/icon.png', excludeFromSemantics: true, filterQuality: FilterQuality.medium)),
+            ),
           ),
           const SizedBox(height: 10),
           Text('IPO Flag', style: txt(16, 20, w: 500, color: l.ink)),

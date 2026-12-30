@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ipoflag/app/state.dart';
 import 'package:ipoflag/core/ask.dart';
 import 'package:ipoflag/ui/ask.dart';
+import 'package:ipoflag/ui/code.dart';
 import 'package:ipoflag/ui/details.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,10 +14,10 @@ void main() {
   const now = '2026-12-30T07:30:00Z';
   const oswal = 1942, transline = 1863, sagar = 2387, trust = 2390, shriram = 1893;
 
-  Future<Everything> open(WidgetTester t, {int id = oswal, bool server = true, Object Function(Map<String, dynamic>)? ai, Size size = const Size(390, 844), double text = 1}) async {
+  Future<Everything> open(WidgetTester t, {int id = oswal, bool server = true, String? code = 'my-own-code', Object Function(Map<String, dynamic>)? ai, Size size = const Size(390, 844), double text = 1}) async {
     final c = companies();
-    if (!server) c.data.remove('ai');
-    final all = await start(t, data: c.data, about: c.about, at: now, ai: ai, size: size, text: text);
+    if (!server) c.data.remove('own');
+    final all = await start(t, data: c.data, about: c.about, at: now, ai: ai, size: size, text: text, saved: {'code': ?code});
     openIpo(t.element(find.text('IPOs').last), id);
     await settle(t);
     await t.tap(find.byType(AskButton).last);
@@ -100,8 +102,8 @@ void main() {
     for (final q in ['One question', 'Two questions', 'Three questions', 'Four questions']) {
       await type(t, q);
     }
-    expect(got.first, {'id': oswal, 'question': 'One question', 'before': <Object>[]});
-    expect(got.last, {'id': oswal, 'question': 'Four questions', 'before': [{'q': 'Two questions', 'a': 'Answer 2'}, {'q': 'Three questions', 'a': 'Answer 3'}]});
+    expect(got.first, {'key': 'my-own-code', 'id': oswal, 'question': 'One question', 'before': <Object>[]});
+    expect(got.last, {'key': 'my-own-code', 'id': oswal, 'question': 'Four questions', 'before': [{'q': 'Two questions', 'a': 'Answer 2'}, {'q': 'Three questions', 'a': 'Answer 3'}]});
     expect(find.text('Answer 4'), findsOne);
     expect(find.textContaining('Written by AI'), findsWidgets);
     // A ready question that is typed needs no server
@@ -130,6 +132,9 @@ void main() {
     say = {'slow': true};
     await type(t, 'hello there');
     expect(find.text('That was quick. Please wait a minute before the next question.'), findsOne);
+    say = {'error': 'Private'};
+    await type(t, 'hello once more');
+    expect(find.text('Your code for Ask AI has changed. Enter the new one in Settings.'), findsOne);
     say = {'error': 'x'};
     await type(t, 'hello again');
     expect(find.text('The AI can’t be reached right now. Please try again later.'), findsOne);
@@ -143,6 +148,60 @@ void main() {
     expect(find.text('Ask about it'), findsWidgets);
     expect(find.text('Not investment advice.'), findsOne);
   });
+
+  testWidgets('without the code nobody sees anything of the AI', (t) async {
+    final all = await open(t, code: null);
+    expect(all.app.ai, null);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.textContaining('AI'), findsNothing);
+    expect(find.text('Ask about it'), findsWidgets);
+  });
+
+  for (final (size, text) in const [(Size(390, 844), 1.0), (Size(320, 568), 1.6)]) {
+    testWidgets('seven taps on the icon and the right code turn it on, ${size.width.round()} wide', (t) async {
+      final got = <Object>[], c = companies();
+      Object say = {'error': 'Private'};
+      final all = await start(t, data: c.data, about: c.about, at: now, size: size, text: text, ai: (q) {
+        got.add(q);
+        return say;
+      });
+      await t.tap(find.text('Settings').last);
+      await settle(t);
+      expect(find.text('Ask AI'), findsNothing);
+      await t.scrollUntilVisible(find.byType(CodeDoor), 300, scrollable: find.byType(Scrollable).hitTestable().first);
+      await Scrollable.ensureVisible(t.element(find.byType(CodeDoor)), alignment: .5);
+      await t.pump();
+      for (var i = 0; i < 6; i++) {
+        await t.tap(find.byType(CodeDoor));
+      }
+      await settle(t);
+      expect(find.byType(CodePage), findsNothing);
+      await t.tap(find.byType(CodeDoor));
+      await settle(t);
+      await picture(t, 'code-${size.width.round()}');
+      await t.tap(find.text('Turn on'));
+      await settle(t);
+      expect(find.text('Enter your code.'), findsOne);
+      expect(got, isEmpty);
+      await t.enterText(find.byType(TextField), 'wrong');
+      await t.tap(find.text('Turn on'));
+      await settle(t);
+      expect(find.text('That code is not right.'), findsOne);
+      expect((all.app.code, all.app.ai), (null, null));
+      say = {'open': true};
+      await t.enterText(find.byType(TextField), ' my-own-code ');
+      await t.tap(find.text('Turn on'));
+      await settle(t);
+      expect(got.last, {'key': 'my-own-code', 'open': true});
+      expect(find.text('Ask AI is on'), findsOne);
+      expect(all.app.ai, Uri.parse('https://ask.example/'));
+      await picture(t, 'code-on-${size.width.round()}');
+      expect(AppState.kept, isNot(contains('code'))); // not in the backup
+      await t.tap(find.text('Turn off on this phone'));
+      await settle(t);
+      expect((all.app.code, all.app.ai), (null, null));
+    });
+  }
 
   testWidgets('without facts there is no button', (t) async {
     final c = companies(), all = await start(t, data: c.data, at: now);

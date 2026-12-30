@@ -17,8 +17,9 @@ const site = String.fromEnvironment('IPOFLAG_SITE', defaultValue: 'https://mehul
 
 typedef Person = ({String name, String pan});
 
-/// How the server took a question: it answered, today's free answers are used up, this person asks too fast, or it can't be reached.
-enum Said { ok, full, slow, failed }
+/// How the server took a question: it answered, today's free answers are used up, this person asks too fast, the code is not
+/// the owner's, or it can't be reached.
+enum Said { ok, full, slow, locked, failed }
 
 /// One question of a chat: a ready one, or a typed one with the answer of the server.
 class Turn {
@@ -347,27 +348,54 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The server that answers typed questions. The figures name it, so it can be turned on and off without a new app.
-  Uri? get ai => switch (_latest) {
-        {'ai': final String a} when a.startsWith('https://') => Uri.tryParse(a),
+  Uri? get _server => switch (_latest) {
+        {'own': {'ai': final String a}} when a.startsWith('https://') => Uri.tryParse(a),
         _ => null,
       };
+
+  /// It answers only the owner, who typed the code for it once. Everyone else has no AI, and nothing in the app speaks of one.
+  /// The code stays on this phone and is not in the backup.
+  Uri? get ai => code == null ? null : _server;
+  String? get code => saved.getString('code');
+
+  /// Keeps the code if the server takes it.
+  Future<Said> unlock(String typed) async {
+    final (said, _) = await _post({'key': typed, 'open': true});
+    if (said == Said.ok) {
+      await saved.setString('code', typed);
+      notifyListeners();
+    }
+    return said;
+  }
+
+  Future<void> forget() async {
+    await saved.remove('code');
+    talks.clear();
+    notifyListeners();
+  }
 
   /// What was asked about each IPO since the app started.
   final talks = <int, List<Turn>>{};
 
-  /// Asks the server. It gets the question, the last two before it, and which IPO is meant, and nothing about the person.
-  Future<(Said, String)> askAi(int id, String question, List<Turn> before) async {
+  /// Asks the server. It gets the owner's code, the question, the last two before it, and which IPO is meant.
+  Future<(Said, String)> askAi(int id, String question, List<Turn> before) => _post({
+        'key': code,
+        'id': id,
+        'question': question,
+        'before': [for (final b in before.where((b) => b.said == Said.ok).toList().reversed.take(2).toList().reversed) {'q': b.question, 'a': b.text}],
+      });
+
+  Future<(Said, String)> _post(Map<String, Object?> what) async {
     try {
-      final r = await web
-          .post(ai!, headers: const {'Content-Type': 'text/plain'}, body: jsonEncode({
-            'id': id,
-            'question': question,
-            'before': [for (final b in before.where((b) => b.said == Said.ok).toList().reversed.take(2).toList().reversed) {'q': b.question, 'a': b.text}],
-          }))
-          .timeout(const Duration(seconds: 45));
-      final j = jsonDecode(utf8.decode(r.bodyBytes));
-      if (j case {'answer': final String a} when a.trim().isNotEmpty) return (Said.ok, a.trim());
-      return (j is Map && j['full'] == true ? Said.full : j is Map && j['slow'] == true ? Said.slow : Said.failed, '');
+      final r = await web.post(_server!, headers: const {'Content-Type': 'text/plain'}, body: jsonEncode(what)).timeout(const Duration(seconds: 45));
+      return switch (jsonDecode(utf8.decode(r.bodyBytes))) {
+        {'answer': final String a} when a.trim().isNotEmpty => (Said.ok, a.trim()),
+        {'open': true} => (Said.ok, ''),
+        {'full': true} => (Said.full, ''),
+        {'slow': true} => (Said.slow, ''),
+        {'error': 'Private'} => (Said.locked, ''),
+        _ => (Said.failed, ''),
+      };
     } catch (_) {
       return (Said.failed, '');
     }

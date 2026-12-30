@@ -289,6 +289,7 @@ class _Answer extends StatelessWidget {
     final sorry = switch (t.said) {
       Said.full => 'Today’s free AI answers are used up. Typed questions work again from 5:30 am.',
       Said.slow => 'That was quick. Please wait a minute before the next question.',
+      Said.locked => 'Your code for Ask AI has changed. Enter the new one in Settings.',
       Said.failed => 'The AI can’t be reached right now. Please try again later.',
       _ => null,
     };

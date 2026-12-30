@@ -1,5 +1,6 @@
 // Answers typed questions about one IPO, on Cloudflare's free plan. When the free amount of a day is used up it says so: nothing is ever billed.
-// The app sends {id, question, before: [{q, a}]}. The facts come from our own website, never from the app.
+// It is private: only who sends the owner's code gets an answer. The code is the secret KEY in Cloudflare, never in this file. Without a KEY nobody gets one.
+// The app sends {key, id, question, before: [{q, a}]}, or {key, open: true} to see whether the code is right. The facts come from our own website, never from the app.
 // The first one answers. The second one is for when Cloudflare takes the first away or it fails.
 export const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-120b'];
 const SITE = 'https://mehulgolani.github.io';
@@ -134,6 +135,13 @@ const USED_UP = /daily free allocation|\b(3036|4006)\b/i;
 
 const text = (v, most) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '');
 
+/** Whether [key] is the owner's code. Both are hashed first, so the time it takes tells nothing about the code. */
+async function owner(key, right) {
+  if (typeof key !== 'string' || typeof right !== 'string' || right.length < 12) return false;
+  const [a, b] = await Promise.all([key, right].map(async (k) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))));
+  return a.reduce((n, v, i) => n | (v ^ b[i]), 0) === 0;
+}
+
 async function read(name) {
   const r = await fetch(DATA + name, { cf: { cacheTtl: 300, cacheEverything: true } });
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
@@ -146,21 +154,26 @@ export default {
     if (request.method !== 'POST') return say({ error: 'Only questions from the app' }, 405);
     const origin = request.headers.get('Origin');
     if (origin && origin !== SITE) return say({ error: 'Not from here' }, 403);
-    let id, question, before;
+    let key, open, id, question, before;
     try {
       const body = await request.text();
       if (body.length > 8000) return say({ error: 'Too long' }, 413);
       const j = JSON.parse(body);
+      key = j.key;
+      open = j.open === true;
       id = Number.isInteger(j.id) ? j.id : null;
       question = text(j.question, 200);
       before = (Array.isArray(j.before) ? j.before : []).slice(-2).map((b) => ({ q: text(b?.q, 200), a: text(b?.a, 600) })).filter((b) => b.q && b.a);
     } catch {
       return say({ error: 'Not a question' }, 400);
     }
+    // The limit comes first, so that nobody can try many codes
+    if (env.LIMIT && !(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'none' })).success) return say({ slow: true });
+    if (!(await owner(key, env.KEY))) return say({ error: 'Private' }, 403);
+    if (open) return say({ open: true });
     if (id === null || question.length < 2) return say({ error: 'Not a question' }, 400);
     if ([question, ...before.flatMap((b) => [b.q, b.a])].some((t) => PAN.test(t))) return say({ error: 'No PAN here' }, 400);
     try {
-      if (env.LIMIT && !(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'none' })).success) return say({ slow: true });
       const [data, about] = await Promise.all([read('data.json'), read('about.json').catch(() => ({}))]);
       const x = data.ipos.find((i) => i.id === id);
       if (!x) return say({ error: 'No such IPO' }, 404);

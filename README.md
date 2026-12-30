@@ -6,7 +6,7 @@ Shows which Indian IPOs to apply for, by grey market premium (GMP), and which cl
 - `lib/` and `android/` are the Android app.
 - `tools/update.py` collects the figures into `site/data.json`. It needs only Python 3.
 - `tools/about.py` is part of it: what each company says about itself, and the risks from its official offer document, into `site/about.json`.
-- `server/` answers typed questions about an IPO with a free AI (Cloudflare Workers AI). It is not online yet. Once it is, its address goes into `AI` in `tools/update.py`, and the app shows the typing box. What speaks for and against an IPO is worked out in `points`, never by the AI. `node --test server/worker.test.mjs` checks it.
+- `server/` answers typed questions about an IPO with a free AI (Cloudflare Workers AI). It is for the owner only: it answers nobody who doesn't send the owner's code, the secret `KEY` of the worker `ipo-flag-ask`. Seven taps on the icon at the end of Settings open the page where the code is typed; without it the app shows only the ready questions. Its address is `AI` in `tools/update.py` and, for the website, in the `Content-Security-Policy` of `web/index.html`. When uploading it again, keep the secret (`keep_bindings: ["secret_text"]`). What speaks for and against an IPO is worked out in `points`, never by the AI. `node --test server/worker.test.mjs` checks it.
 - `.github/workflows/update.yml` runs that and puts the site online with GitHub Pages.
 - `.github/workflows/clock.yml` with `tools/clock.py` starts it every 15 minutes, day and night, weekends included.
 
