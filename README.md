@@ -6,7 +6,7 @@ Shows which Indian IPOs to apply for, by grey market premium (GMP), and which cl
 - `lib/` and `android/` are the Android app.
 - `tools/update.py` collects the figures into `site/data.json`. It needs only Python 3.
 - `tools/about.py` is part of it: what each company says about itself, and the risks from its official offer document, into `site/about.json`.
-- `server/` answers typed questions about an IPO with a free AI (Cloudflare Workers AI). It is not online yet. Once it is, its address goes into `AI` in `tools/update.py`, and the app shows the typing box. `node --test server/worker.test.mjs` checks it.
+- `server/` answers typed questions about an IPO with a free AI (Cloudflare Workers AI). It is not online yet. Once it is, its address goes into `AI` in `tools/update.py`, and the app shows the typing box. What speaks for and against an IPO is worked out in `points`, never by the AI. `node --test server/worker.test.mjs` checks it.
 - `.github/workflows/update.yml` runs that and puts the site online with GitHub Pages.
 - `.github/workflows/clock.yml` with `tools/clock.py` starts it every 15 minutes, day and night, weekends included.
 

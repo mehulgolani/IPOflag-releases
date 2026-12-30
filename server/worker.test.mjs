@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import worker, { facts, stage, tidy } from './worker.js';
+import worker, { MODELS, tongue, points, facts, stage, tidy } from './worker.js';
 
 const { data, about } = JSON.parse(readFileSync(new URL('../test/ask.json', import.meta.url)));
 const OSWAL = 1942, noon = Date.parse('2026-12-30T06:30:00Z');
@@ -23,7 +23,7 @@ test('an answer comes from the facts of that IPO', async () => {
   assert.equal(r.cors, 'https://mehulgolani.github.io');
   const m = e.sent[0].messages;
   assert.deepEqual(m.map((x) => x.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user']);
-  assert.equal(m.at(-1).content, 'Is it growing?');
+  assert.equal(m.at(-1).content, 'Is it growing?\n(Write the whole answer in English.)');
   assert.equal(m[1].content, 'a2');
   assert.match(m[0].content, /Oswal Cables/);
   assert.doesNotMatch(m[0].content, /Conceptia/);
@@ -79,4 +79,38 @@ test('a PAN, other sites and nonsense never reach the AI', async () => {
 
 test('the answer is plain text', () => {
   assert.equal(tidy('<think>hm</think>## Yes\n\n\n\n**Bold** and `x`\n- one\n* two'), 'Yes\n\nBold and x\n• one\n• two');
+});
+
+test('the second model answers when the first one is gone', async () => {
+  const models = [];
+  const e = { AI: { run: async (m) => { models.push(m); if (models.length === 1) throw new Error('5028: Model has been deprecated'); return { response: 'From the second.' }; } } };
+  assert.equal((await ask({ id: OSWAL, question: 'Is it good?' }, e)).answer, 'From the second.');
+  assert.deepEqual(models, MODELS);
+});
+
+test('a loss, and who gets the money, are said in words', () => {
+  const of = (name) => { const x = data.ipos.find((i) => i.name.startsWith(name)); return facts(x, about[x.id], noon); };
+  assert.match(of('Sagar'), /Year to March 2024: .*profit after tax a LOSS of ₹6.26 crore/);
+  assert.match(of('Transline'), /sold by present owners, so they get all the money and the company gets none: ₹429.07 crore/);
+  assert.match(of('Oswal'), /New shares, money for the company: ₹300 crore. Shares sold by present owners, money for them: ₹135 crore/);
+  assert.match(facts({ ...data.ipos[1], listed: 100, now: 111.3, out: true }, undefined, noon), /at ₹100, 5.7% below the IPO price. Last price known: ₹111.3, 5.0% above[\s\S]*/);
+  assert.match(of('Shriram'), /Risks: not read/);
+});
+
+test('what is for and against an IPO is worked out, not left to the AI', () => {
+  const of = (name) => { const x = data.ipos.find((i) => i.name.startsWith(name)); return points(x, about[x.id]); };
+  const [good, bad] = of('Oswal');
+  assert.deepEqual(good, ['it is subscribed 6.09 times', 'the company says this is a strength: Comprehensive Product Portfolio']);
+  assert.deepEqual(bad.slice(0, 2), ['profit fell 3% to ₹28.93 crore in the year to March 2026', 'the GMP is only 0.7% of the price']);
+  assert.match(bad[2], /over 57% of our operating revenue/);
+  assert.match(of('Conceptia')[0][0], /profit rose 237% to ₹6.03 crore/);
+  assert.match(of('Conceptia')[0][1], /GMP is 56% of the price/);
+  assert.ok(of('Transline')[1].includes('all the money goes to owners who sell, none to the company'));
+  assert.deepEqual(points({ price: 100 }, undefined), [[], []]);
+  assert.match(points({ price: 100, gmp: -3, sub: { rows: { total: [1, 1, 0.4] } } }, { years: [[2026, 5, -2]] })[1].join(), /loss of ₹2 crore.*no GMP.*only 0.4 times/);
+});
+
+test('the language of the question', () => {
+  const of = { 'Should I apply?': 'English', 'kya mujhe apply karna chahiye?': 'Hindi written in English letters', 'क्या कंपनी मुनाफे में है?': 'Hindi, in Devanagari script', 'આ કંપની શું કરે છે?': 'Gujarati, in Gujarati script', '123?': 'English' };
+  for (const [q, name] of Object.entries(of)) assert.equal(tongue(q), name);
 });
