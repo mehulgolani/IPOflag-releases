@@ -178,6 +178,9 @@ class Ipo {
   /// Bidding is over, whether it is listed or not.
   bool get over => phase == Phase.closed || phase == Phase.listed;
 
+  /// It lists today, and has no listing price yet.
+  bool get listing => phase == Phase.closed && facts.list == today();
+
   /// It was listed today.
   bool get debut => phase == Phase.listed && facts.list == today();
 
@@ -209,7 +212,7 @@ class Ipo {
       Phase.upcoming => 'Opens ${near(f.open)}',
       Phase.open => last ? 'Closing today' : 'Closes ${near(f.close)}',
       Phase.listed => f.list == t ? 'Listed today' : 'Listed ${day(f.list)}',
-      Phase.closed when f.list == t => 'Listing today',
+      Phase.closed when listing => 'Listing today',
       Phase.closed when f.close == t => 'Closed today',
       Phase.closed when f.out && f.allot.compareTo(t) <= 0 => 'Allotment out',
       Phase.closed when f.allot.compareTo(t) >= 0 => 'Allotment ${near(f.allot)}',

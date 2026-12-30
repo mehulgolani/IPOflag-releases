@@ -112,6 +112,20 @@ void main() {
       expect(Ipo(Facts.of({'id': 1, 'name': 'A', 'type': 'SME', 'price': 120, 'qty': 2400, 'gmp': 0, 'listed': 114, 'open': '2026-12-17', 'close': '2026-12-21', 'allot': '2026-12-22', 'list': '2026-12-24'})).off, -5);
     });
 
+    test('one that lists today has its own heading until there is a price, in every order', () {
+      clock = () => DateTime.parse('2026-12-30T04:00:00Z');
+      Ipo one(int id, String list, [Map<String, Object> more = const {}]) =>
+          Ipo(Facts.of({'id': id, 'name': 'A$id', 'type': 'Mainboard', 'price': 100, 'qty': 10, 'gmp': id * 9, 'open': '2026-12-18', 'close': '2026-12-22', 'allot': '2026-12-28', 'list': list, ...more}));
+      final all = [one(3, '2027-01-04'), one(1, '2026-12-30'), one(4, '2026-12-30', {'listed': 120}), one(2, '2026-12-30'), one(5, '2026-12-29', {'listed': 90})];
+      for (final order in Order.values) {
+        final closed = part(all, Phase.closed, order), names = headings(closed, order);
+        expect(closed, hasLength(all.length));
+        expect(names.values.take(3), ['Listed today', 'Listing today', 'Waiting to list'], reason: '$order');
+        expect(names, hasLength(4));
+        expect(closed.where((x) => x.listing).map((x) => x.id).toSet(), {1, 2});
+      }
+    });
+
     testWidgets('can be reached by scrolling, down to the oldest', (t) async {
       final all = await begin(t), last = part(all.app.ipos, Phase.closed, Order.rating).last;
       await t.tap(find.text('Closed').first);

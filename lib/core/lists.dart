@@ -43,11 +43,12 @@ int _late(Ipo a, Ipo b) => _first(b.facts.list, a.facts.list);
 /// What a listed IPO makes of the smallest bid now, or made on its first day.
 int _made(Ipo x) => x.made(x.facts.now ?? x.facts.listed!);
 
-/// One tab of the list: open, upcoming or closed. The closed ones begin with those listed today, then come those that wait for
+/// One tab of the list: open, upcoming or closed. The closed ones begin with those listed today and those about to be, then come those that wait for
 /// their allotment or listing, and then the ones listed in the last six months.
 List<Ipo> part(Iterable<Ipo> all, Phase phase, Order order) => [
       if (phase == Phase.closed) ..._part(all.where((x) => x.debut), Phase.listed, order),
-      ..._part(all.where((x) => x.phase == phase), phase, order),
+      if (phase == Phase.closed) ..._part(all.where((x) => x.listing), phase, order),
+      ..._part(all.where((x) => x.phase == phase && !x.listing), phase, order),
       if (phase == Phase.closed) ..._part(all.where((x) => x.phase == Phase.listed && !x.debut), Phase.listed, order),
     ];
 
@@ -72,7 +73,9 @@ Map<int, String> headings(List<Ipo> closed, Order order) {
   final names = <int, String>{}, dated = order == Order.rating || order == Order.closing;
   var last = '';
   for (final x in closed) {
-    final name = x.phase == Phase.closed
+    final name = x.listing
+        ? 'Listing today'
+        : x.phase == Phase.closed
         ? 'Waiting to list'
         : x.debut
             ? 'Listed today'
