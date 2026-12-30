@@ -313,6 +313,40 @@ void main() {
     expect(all.phone.passes, 0);
   });
 
+  for (final (size, text) in const [(Size(390, 844), 1.0), (Size(320, 568), 1.6), (Size(320, 568), 1.0), (Size(412, 915), 1.3)]) {
+    testWidgets('the field keeps the keyboard while it opens and closes, ${size.width.round()} wide, text $text', (t) async {
+      final c = companies(), got = <Map<String, dynamic>>[];
+      await start(t, data: c.data, about: c.about, at: now, size: size, text: text, saved: {'code': 'a-code-of-the-tests'}, ai: (q) {
+        got.add(q);
+        return {'answer': 'Yes.'};
+      });
+      openAsk(t.element(find.text('IPOs').last), oswal);
+      await settle(t);
+      await t.tap(find.byType(TextField));
+      await t.pump();
+      final field = t.state(find.byType(EditableText)), ratio = t.view.devicePixelRatio;
+      // As Android does it: the keyboard slides up in small steps
+      for (final up in [0.0, 4.0, 60.0, 150.0, 240.0, 300.0]) {
+        t.view.viewInsets = FakeViewPadding(bottom: up * ratio);
+        await t.pump(const Duration(milliseconds: 16));
+        expect(t.state(find.byType(EditableText)), same(field), reason: 'at $up');
+        expect(t.testTextInput.isVisible, true, reason: 'at $up');
+      }
+      await settle(t);
+      expect(t.getBottomLeft(find.byType(TextField)).dy, lessThan(size.height - 300));
+      await picture(t, 'keyboard-${size.width.round()}');
+      t.testTextInput.enterText('Is it good?');
+      await t.pump();
+      for (final up in [200.0, 20.0, 0.0]) {
+        t.view.viewInsets = FakeViewPadding(bottom: up * ratio);
+        await t.pump(const Duration(milliseconds: 16));
+        expect(t.state(find.byType(EditableText)), same(field), reason: 'down to $up');
+      }
+      expect(find.text('Is it good?'), findsOne);
+      t.view.resetViewInsets();
+    });
+  }
+
   testWidgets('without facts there is no button', (t) async {
     final c = companies(), all = await start(t, data: c.data, at: now);
     expect(all.app.about(oswal), null);
