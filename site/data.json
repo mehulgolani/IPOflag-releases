@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T07:17+05:30",
+ "at": "2026-12-30T07:32+05:30",
  "ipos": [
   {
    "id": 2488,
@@ -406,6 +406,63 @@
    "gmp2": 0.0,
    "gmp2At": "2026-12-29T18:00",
    "outAt": null,
+   "newAt": null
+  },
+  {
+   "id": 2390,
+   "name": "NDR InvIT Trust InvIT",
+   "type": "Mainboard",
+   "open": "2026-12-18",
+   "close": "2026-12-22",
+   "allot": "2026-12-28",
+   "list": "2026-12-31",
+   "low": 144.0,
+   "price": 145.0,
+   "qty": 103,
+   "hni": 1442,
+   "big": 6901,
+   "size": 750.0,
+   "gmp": null,
+   "gmpAt": "2026-12-30T06:59",
+   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
+   "out": true,
+   "sub": {
+    "at": "2026-12-22T17:02",
+    "rows": {
+     "qib": [
+      15624997,
+      26419191,
+      1.69
+     ],
+     "hni": [
+      13020848,
+      10516712,
+      0.81
+     ]
+    }
+   },
+   "share": {
+    "anchor": 23275734,
+    "qib": 15624997,
+    "hni": 13020848,
+    "big": 0,
+    "small": 0,
+    "retail": 0,
+    "staff": 0,
+    "holders": 0,
+    "maker": 0,
+    "other": 0,
+    "total": 51921579
+   },
+   "reviews": [],
+   "logo": "logos/2390.png",
+   "symbol": "NDRINVIT",
+   "listed": null,
+   "now": null,
+   "nowAt": null,
+   "gmp2": null,
+   "gmp2At": null,
+   "outAt": "2026-12-28T12:32+05:30",
    "newAt": null
   },
   {
@@ -833,63 +890,6 @@
    "gmp2": 0.5,
    "gmp2At": "2026-12-29T21:20",
    "outAt": "2026-12-28T22:32+05:30",
-   "newAt": null
-  },
-  {
-   "id": 2390,
-   "name": "NDR InvIT Trust InvIT",
-   "type": "Mainboard",
-   "open": "2026-12-18",
-   "close": "2026-12-22",
-   "allot": "2026-12-28",
-   "list": "2026-12-31",
-   "low": 144.0,
-   "price": 145.0,
-   "qty": 103,
-   "hni": 1442,
-   "big": 6901,
-   "size": 750.0,
-   "gmp": null,
-   "gmpAt": "2026-12-30T06:59",
-   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": true,
-   "sub": {
-    "at": "2026-12-22T17:02",
-    "rows": {
-     "qib": [
-      15624997,
-      26419191,
-      1.69
-     ],
-     "hni": [
-      13020848,
-      10516712,
-      0.81
-     ]
-    }
-   },
-   "share": {
-    "anchor": 23275734,
-    "qib": 15624997,
-    "hni": 13020848,
-    "big": 0,
-    "small": 0,
-    "retail": 0,
-    "staff": 0,
-    "holders": 0,
-    "maker": 0,
-    "other": 0,
-    "total": 51921579
-   },
-   "reviews": [],
-   "logo": "logos/2390.png",
-   "symbol": "NDRINVIT",
-   "listed": null,
-   "now": null,
-   "nowAt": null,
-   "gmp2": null,
-   "gmp2At": null,
-   "outAt": "2026-12-28T12:32+05:30",
    "newAt": null
   }
  ],
