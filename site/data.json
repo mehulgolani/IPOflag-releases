@@ -1,6 +1,10 @@
 {
- "at": "2026-12-31T00:47+05:30",
+ "at": "2026-12-31T01:01+05:30",
  "about": "c6618174",
+ "own": {
+  "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
+  "who": "967e13a13ba1570a609b06fb65d1d354a036f09bb6c5f68f3e2d92695887950a"
+ },
  "ipos": [
   {
    "id": 2488,
