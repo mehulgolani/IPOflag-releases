@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/ask.dart';
 import '../core/ipo.dart';
 import '../core/lists.dart';
 import '../core/notes.dart' as told;
@@ -15,6 +16,23 @@ import 'phone.dart';
 const site = String.fromEnvironment('IPOFLAG_SITE', defaultValue: 'https://mehulgolani.github.io/IPOflag-releases/');
 
 typedef Person = ({String name, String pan});
+
+/// How the server took a question: it answered, today's free answers are used up, this person asks too fast, or it can't be reached.
+enum Said { ok, full, slow, failed }
+
+/// One question of a chat: a ready one, or a typed one with the answer of the server.
+class Turn {
+  Turn(this.question, {this.ask, this.typed = false});
+  final String question;
+
+  /// The ready question it is, or the one closest to it when the server had no answer.
+  Ask? ask;
+  final bool typed;
+
+  /// Null while the answer is on its way.
+  Said? said;
+  String text = '';
+}
 
 /// The figures, and everything the person has saved on this phone.
 enum Head {
@@ -37,6 +55,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (saved.getString('past') case final p?) {
         final j = jsonDecode(p) as Map<String, dynamic>;
         _past = (v: j['v'] as String, all: j['all'] as List);
+      }
+      if (saved.getString('about') case final a?) {
+        final j = jsonDecode(a) as Map<String, dynamic>;
+        _about = (v: j['v'] as String, all: j['all'] as Map<String, dynamic>);
       }
     } catch (_) {/* it will be fetched again */}
     try {
@@ -238,7 +260,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       _latest = j;
       failed = r.headers['x-saved'] == '1'; // without internet, the website's sw.js hands out the last ones
       saved.setString('figures', text);
-      await _older(Figures.version(j));
+      await Future.wait([_older(Figures.version(j)), _companies(j is Map ? j['about'] as String? : null)]);
       onFresh?.call();
     } catch (_) {
       failed = true;
@@ -297,6 +319,58 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       _past = (v: v, all: all);
       saved.setString('past', jsonEncode({'v': v, 'all': all}));
     } catch (_) {/* the next time */}
+  }
+
+  // --- Questions about an IPO ---
+
+  /// about.json as it came: what the companies say about themselves, by the number of the IPO.
+  ({String v, Map<String, dynamic> all}) _about = (v: '', all: const {});
+
+  About? about(int id) {
+    try {
+      return switch (_about.all['$id']) { final Map<String, dynamic> j => About.of(j), _ => null };
+    } catch (_) {
+      return null; // a new kind of record
+    }
+  }
+
+  /// Fetched only when a company is new or says something else.
+  Future<void> _companies(String? v) async {
+    if (v == null || v == _about.v) return;
+    try {
+      final r = await web.get(Uri.parse('${site}about.json?v=$v')).timeout(const Duration(seconds: 30));
+      if (r.statusCode != 200) return;
+      final all = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      _about = (v: v, all: all);
+      saved.setString('about', jsonEncode({'v': v, 'all': all}));
+    } catch (_) {/* the next time */}
+  }
+
+  /// The server that answers typed questions. The figures name it, so it can be turned on and off without a new app.
+  Uri? get ai => switch (_latest) {
+        {'ai': final String a} when a.startsWith('https://') => Uri.tryParse(a),
+        _ => null,
+      };
+
+  /// What was asked about each IPO since the app started.
+  final talks = <int, List<Turn>>{};
+
+  /// Asks the server. It gets the question, the last two before it, and which IPO is meant, and nothing about the person.
+  Future<(Said, String)> askAi(int id, String question, List<Turn> before) async {
+    try {
+      final r = await web
+          .post(ai!, headers: const {'Content-Type': 'text/plain'}, body: jsonEncode({
+            'id': id,
+            'question': question,
+            'before': [for (final b in before.where((b) => b.said == Said.ok).toList().reversed.take(2).toList().reversed) {'q': b.question, 'a': b.text}],
+          }))
+          .timeout(const Duration(seconds: 45));
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (j case {'answer': final String a} when a.trim().isNotEmpty) return (Said.ok, a.trim());
+      return (j is Map && j['full'] == true ? Said.full : j is Map && j['slow'] == true ? Said.slow : Said.failed, '');
+    } catch (_) {
+      return (Said.failed, '');
+    }
   }
 
   /// A clock on the screen has run out, so every status is looked at again.

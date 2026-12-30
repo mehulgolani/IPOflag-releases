@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/ipo.dart';
 import '../core/when.dart';
+import 'ask.dart';
 import 'details.dart';
 import 'icons.dart';
 import 'look.dart';
@@ -334,6 +335,20 @@ class _More extends StatelessWidget {
         ],
         if (x.phase == Phase.open && total != null && total.times < .9) const Small('Under 90% subscribed so far. If it closes below 90%, the IPO is usually cancelled and refunded.', top: 10),
         const SizedBox(height: 8),
+        if (AskButton.has(AppScope.of(context), x.id))
+          // Side by side, and below each other where the letters are large
+          Wrap(alignment: WrapAlignment.spaceBetween, children: [
+            Tap(
+              radius: 10,
+              onTap: () => openIpo(context, x.id),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [Text('Full details', style: txt(14, 20, w: 500, color: l.own)), const SizedBox(width: 4), Draw(Sign.next, color: l.own)]),
+              ),
+            ),
+            AskButton(x.id),
+          ])
+        else
         Tap(
           radius: 10,
           onTap: () => openIpo(context, x.id),
