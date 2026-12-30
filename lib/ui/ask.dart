@@ -142,9 +142,9 @@ class _AskSheetState extends State<AskSheet> {
           child: SafeArea(
             top: false,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // While typing, the room is for the chat
-              if (keys == 0)
-                ConstrainedBox(
+              // While typing, the room is for the chat. They make way as the keyboard slides up
+              if (keys < 120)
+                ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: 1 - keys / 120, child: ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: wide.height * .42 / math.max(1, MediaQuery.textScalerOf(context).scale(1))), // large text needs the height elsewhere
                   child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(side, 14, side, 0),
@@ -153,8 +153,9 @@ class _AskSheetState extends State<AskSheet> {
                       if (!all && ready.length > chips.length) _Chip('${ready.length - chips.length} more', () => setState(() => _all = true), quiet: true),
                     ]),
                   ),
-                ),
-              if (app.ai != null) Padding(padding: EdgeInsets.fromLTRB(side, 14, side, 0), child: _field(app, l)),
+                ))),
+              // With its key it stays the same field when what is above it goes. A new one would lose the keyboard at once
+              if (app.ai != null) Padding(key: const ValueKey('field'), padding: EdgeInsets.fromLTRB(side, 14, side, 0), child: _field(app, l)),
               if (keys > 0) const SizedBox(height: 10) else Padding(
                 padding: EdgeInsets.fromLTRB(side, 10, side, 12),
                 child: Small(app.ai == null ? 'Not investment advice.' : 'AI can make mistakes. Not investment advice.', align: TextAlign.center),
