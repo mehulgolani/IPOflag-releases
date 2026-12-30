@@ -29,15 +29,15 @@ class AskButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), color = wide ? l.ownInk : l.own;
+    final l = Look.of(context);
     final words = Row(mainAxisSize: MainAxisSize.min, children: [
-      Spark(size: 18, color: color),
+      Spark(size: 18, color: l.ai),
       const SizedBox(width: 6),
-      Text(name(AppScope.of(context)), style: txt(14, 20, w: 500, color: color)),
+      Text(name(AppScope.of(context)), style: txt(14, 20, w: 500, color: l.ai)),
     ]);
     return wide
         ? Material(
-            color: l.ownSoft,
+            color: l.aiSoft,
             borderRadius: BorderRadius.circular(23),
             clipBehavior: Clip.antiAlias,
             child: Semantics(
