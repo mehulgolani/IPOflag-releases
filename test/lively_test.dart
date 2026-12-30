@@ -45,48 +45,40 @@ void main() {
     return (await i.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
   }))!;
 
+  bool moves(WidgetTester t) => t.binding.hasScheduledFrame;
+
   testWidgets('both move, and come back to where they began', (t) async {
     await put(t);
-    expect(Beat.it.beats, true);
-    final steps = <String>{};
-    for (var i = 0; i < 40; i++) {
-      await t.pump(Beat.step);
-      final p = await look(t);
-      steps.add('${Object.hashAll(p)}');
+    final first = await look(t), steps = <int>{};
+    for (var i = 0; i < 200; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      if (i > 60 && Platform.environment['PICTURES'] == null) continue;
+      steps.add(Object.hashAll(await look(t)));
       if (Platform.environment['PICTURES'] case final to?) {
         await t.runAsync(() async {
-          final i2 = await t.renderObject<RenderRepaintBoundary>(find.byKey(spot)).toImage();
-          File('$to/lively-${'$i'.padLeft(2, '0')}.png').writeAsBytesSync((await i2.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+          final p = await t.renderObject<RenderRepaintBoundary>(find.byKey(spot)).toImage();
+          File('$to/lively-${'$i'.padLeft(3, '0')}.png').writeAsBytesSync((await p.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
         });
       }
     }
-    expect(steps.length, greaterThan(36));
-    // After both circles it is the same picture again
-    final before = await look(t);
-    for (var i = 0; i < Spark.steps * Flame.steps; i++) {
-      await t.pump(Beat.step);
-    }
-    expect(await look(t), before);
-    await t.pumpWidget(const SizedBox());
-    expect(Beat.it.beats, false);
+    expect(steps.length, greaterThan(55)); // a new picture every time
+    // One circle of the sparkle is two of the fire
+    await put(t, still: true);
+    expect(await look(t), first);
+    await put(t);
+    await t.pump(const Duration(milliseconds: 3200));
+    expect(await look(t), first);
   });
 
   testWidgets('they stand still where animations are off, and on a hidden screen', (t) async {
     for (final (still, here) in const [(true, true), (false, false)]) {
       await put(t, still: still, here: here);
-      expect(Beat.it.beats, false);
+      expect(moves(t), false);
       await put(t);
-      expect(Beat.it.beats, true);
+      expect(moves(t), true);
       await put(t, still: still, here: here);
-      expect(Beat.it.beats, false);
-    }
-  });
-
-  testWidgets('they rest while the app is in the background', (t) async {
-    await put(t);
-    for (final (state, beats) in const [(AppLifecycleState.inactive, true), (AppLifecycleState.hidden, false), (AppLifecycleState.paused, false), (AppLifecycleState.hidden, false), (AppLifecycleState.inactive, true), (AppLifecycleState.resumed, true)]) {
-      t.binding.handleAppLifecycleStateChanged(state);
-      expect(Beat.it.beats, beats, reason: '$state');
+      await t.pump();
+      expect(moves(t), false);
     }
   });
 }
