@@ -317,7 +317,7 @@ def opened(ipos, old, others, now):
     for x in want:
         p, at = quote(every, x, others)
         if at[:10] == today and num(p.get('volume')) and num(p.get('open')):
-            x['listed'] = num(p['open'])
+            x['listed'], x['now'], x['nowAt'] = num(p['open']), num(p['ltp']), at
 
 
 def current(ipos, others, now):
