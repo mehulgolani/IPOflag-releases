@@ -120,7 +120,7 @@ class _AskSheetState extends State<AskSheet> {
         // On the smallest phones there is no room for the heading above a keyboard
         if (keys > 0 && wide.height * .92 - keys < 330) const SizedBox(height: 12) else Padding(
           padding: EdgeInsets.fromLTRB(side + 4, 16, side + 4, 0),
-          child: SheetHead(AskButton.name(app), under: 'About ${x.name}', lead: LogoBox(x.facts, size: 38), close: 'Close'),
+          child: SheetHead(AskButton.name(app), under: app.ai == null ? x.name : 'About ${x.name}', lead: LogoBox(x.facts, size: 38), close: 'Close'),
         ),
         Expanded(
           child: SingleChildScrollView(
