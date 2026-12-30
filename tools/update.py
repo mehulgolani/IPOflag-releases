@@ -265,6 +265,15 @@ def settle(x, lists, before, now):
         x['allot'] = min(x['allot'], x['outAt'][:10])  # the day stays, also tomorrow
 
 
+def grey(row, g, price):
+    """InvestorGain's GMP in rupees. Since 28 December 2026 its pages leave it out, but its list still has it in percent of the
+    price, from which the rupees follow to the nearest 5 paise."""
+    if g and num(g.get('gmp')) is not None:
+        return num(g['gmp'])
+    p = num(row.get('~gmp_percent_calc'))
+    return None if p is None or not price else round(round(p * price / 100 / .05) * .05, 2)
+
+
 def first(row):
     """The listing price, which the IPO list shows behind the name: L@509.00 (19.76%)"""
     m = re.search(r'L@\s*₹?\s*([\d,]+(?:\.\d+)?)', plain(row.get('Name')))
@@ -381,7 +390,7 @@ def one(row, seen):
         'allot': day('~Srt_BoA_Dt', 'timetable_boa_dt'), 'list': row['~Str_Listing'],
         'low': num(d.get('issue_price_lower')) or price, 'price': price, 'qty': qty,
         'hni': hni, 'big': big, 'size': round((num(d.get('issue_size_in_amt')) or 0) / 1e7, 2) or num(plain(row['IPO Size'])),
-        'gmp': num(g['gmp']) if g and g.get('gmp') not in (None, '') else None,
+        'gmp': grey(row, g, price),
         'gmpAt': iso(g.get('last_updated')) if g else None,
         'check': desk(d, text), 'out': str(d.get('boa_finalized')) == '1' or bool(d.get('ipo_allotment_url')),
         'sub': sub, 'share': share, 'reviews': seen.get(str(d.get('cor_id')), []),
