@@ -2,6 +2,7 @@
 """Collects live IPO figures. Standard library only.
 
 site/data.json has the IPOs that are open, coming, closed or listed today, and the current price of older ones.
+site/about.json has what the companies say about themselves, see about.py.
 site/listed.json has the older ones, listed in the last six months. It changes only when one is added or leaves, so phones
 fetch it about once a day. "past" in data.json names its version.
 
@@ -11,11 +12,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
+import about
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
 IG = 'https://www.investorgain.com'
 CG = 'https://www.chittorgarh.com'
 AL = 'https://www.alphave.in/ipo'
 PRICES = 'https://www.alphave.in/backend/api/snapshot'
+AI = ''  # the server that answers typed questions. Without one, the app has only its ready questions
 KEPT = 183  # days that an IPO stays after its listing
 UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -395,7 +399,7 @@ def one(row, seen):
         'check': desk(d, text), 'out': str(d.get('boa_finalized')) == '1' or bool(d.get('ipo_allotment_url')),
         'sub': sub, 'share': share, 'reviews': seen.get(str(d.get('cor_id')), []),
         'logo': logo(int(row['~id']), d.get('logo_url')),
-        'symbol': plain(d.get('nse_script_symbol') or d.get('nse_symbol')) or None, 'listed': first(row), 'now': None, 'nowAt': None,
+        'cor': d.get('cor_id'), 'symbol': plain(d.get('nse_script_symbol') or d.get('nse_symbol')) or None, 'listed': first(row), 'now': None, 'nowAt': None,
     }
     if x['close'] < datetime.now(IST).date().isoformat():
         parts(x, d.get('cor_id'))
@@ -417,13 +421,34 @@ def files():
     return {x['id']: x for x in data['ipos']}, {x['id']: x for x in past}
 
 
-def save(out, past, now):
+def told(ipos, now):
+    """What the companies say about themselves goes into a file of its own, which phones fetch only when it has changed."""
+    path = os.path.join(ROOT, 'about.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = {}
+    try:
+        new = about.collect(ipos, old, get, payload, UA, now)
+    except Exception as e:
+        print('about:', e)
+        new = old
+    text = '{' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) for k, v in sorted(new.items())) + '}\n'
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+    print(len(new), 'companies,', sum(bool(a.get('risks')) for a in new.values()), 'with risks')
+    # The day of reading and the tries are no news for a phone
+    return hashlib.sha256(json.dumps({k: {n: w for n, w in v.items() if n not in ('at', 'tried')} for k, v in new.items()}, sort_keys=True).encode()).hexdigest()[:8]
+
+
+def save(out, past, now, version):
     gone = [x['id'] for x in past if x.pop('gone', False)]
     prices = {str(x['id']): [x.pop('now'), x.pop('nowAt')] for x in past}
     text = '[' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in past) + ']\n'
     with open(os.path.join(ROOT, 'listed.json'), 'w', encoding='utf-8') as f:
         f.write(text)
-    text = json.dumps({'at': now.isoformat(timespec='minutes'), 'ipos': out}, ensure_ascii=False, indent=1)
+    text = json.dumps({'at': now.isoformat(timespec='minutes'), 'about': version, **({'ai': AI} if AI else {}), 'ipos': out}, ensure_ascii=False, indent=1)
     part = {'v': hashlib.sha256(json.dumps(past).encode()).hexdigest()[:8], 'now': {k: v for k, v in prices.items() if v[0]}, 'gone': gone}
     with open(os.path.join(ROOT, 'data.json'), 'w', encoding='utf-8') as f:
         f.write(text[:-2] + ',\n "past": ' + json.dumps(part, separators=(',', ':')) + '\n}')
@@ -520,7 +545,10 @@ def main():
             os.remove(os.path.join(ROOT, 'logos', f))
     print(len(out), 'IPOs,', failed, 'failed,', sum(x.get('gmp2') is not None for x in out), 'with a second GMP,',
           len(past), 'listed,', sum(x['now'] is not None for x in past), 'with a price')
-    save(out, past, now)
+    version = told(out, now)
+    for x in out + past:
+        x.pop('cor', None)
+    save(out, past, now, version)
 
 
 if __name__ == '__main__':

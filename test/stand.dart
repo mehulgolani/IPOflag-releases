@@ -139,6 +139,12 @@ Map<String, dynamic> figures() {
   return (data: (data == null ? j['data'] : jsonDecode(File(data).readAsStringSync())) as Map<String, dynamic>, listed: (listed == null ? j['listed'] : jsonDecode(File(listed).readAsStringSync())) as List<Object?>);
 }
 
+/// Real figures of 30 December 2026 with what the companies say about themselves.
+({Map<String, dynamic> data, Map<String, dynamic> about}) companies() {
+  final j = jsonDecode(File('test/ask.json').readAsStringSync()) as Map<String, dynamic>;
+  return (data: j['data'] as Map<String, dynamic>, about: j['about'] as Map<String, dynamic>);
+}
+
 const people = [
   {'name': 'Asha', 'pan': 'ABCDE1234F'},
   {'name': 'Ravi Kumar', 'pan': 'FGHIJ5678K'},
@@ -164,6 +170,8 @@ Future<Everything> start(
   http.Client? web,
   Map<String, dynamic>? data,
   List<Object?>? listed,
+  Map<String, dynamic>? about,
+  Object Function(Map<String, dynamic> question)? ai,
 }) async {
   clock = () => DateTime.parse(at);
   t.view.devicePixelRatio = pixels;
@@ -181,6 +189,10 @@ Future<Everything> start(
       ? http.Response.bytes(utf8.encode(jsonEncode(all)), 200)
       : r.url.path.endsWith('listed.json') && listed != null
           ? http.Response.bytes(utf8.encode(jsonEncode(listed)), 200)
+      : r.url.path.endsWith('about.json') && about != null
+          ? http.Response.bytes(utf8.encode(jsonEncode(about)), 200)
+      : r.method == 'POST' && ai != null
+          ? http.Response.bytes(utf8.encode(jsonEncode(ai(jsonDecode(r.body) as Map<String, dynamic>))), 200)
       : r.url.path.contains('logos/')
           ? http.Response.bytes(File('site/${r.url.path.split('IPOflag-releases/').last}').readAsBytesSync(), 200)
           : http.Response('', 404));

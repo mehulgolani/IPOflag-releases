@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/state.dart';
 import '../core/ipo.dart';
 import '../core/when.dart';
+import 'ask.dart';
 import 'card.dart';
 import 'check.dart';
 import 'icons.dart';
@@ -152,6 +153,7 @@ class _DetailsPageState extends State<DetailsPage> {
           x.phase == Phase.listed ? Kv('Type', f.type) : Kv('May list near', x.nearly),
         ]),
         if (x.phase != Phase.listed && Differ.needed(x)) Padding(padding: const EdgeInsets.only(top: 14), child: Differ(x)),
+        if (AskButton.has(AppScope.of(context), x.id)) Padding(padding: const EdgeInsets.only(top: 18), child: AskButton(x.id, wide: true)),
       ])),
     );
   }
