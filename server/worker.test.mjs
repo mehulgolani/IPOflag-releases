@@ -2,15 +2,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import worker, { MODELS, tongue, points, facts, stage, tidy } from './worker.js';
+import worker, { Codes, MODELS, tongue, points, facts, stage, tidy } from './worker.js';
 
 const { data, about } = JSON.parse(readFileSync(new URL('../test/ask.json', import.meta.url)));
 const KEY = 'a-made-up-code-for-tests', OSWAL = 1942, noon = Date.parse('2026-12-30T06:30:00Z');
 globalThis.fetch = async (u) => Response.json(String(u).endsWith('about.json') ? about : data);
 
+/** Stands in for Cloudflare's place to keep things. */
+function codes() {
+  const kept = new Map(), one = new Codes({ storage: { get: async (k) => structuredClone(kept.get(k)), put: async (k, v) => void kept.set(k, structuredClone(v)) } });
+  return { kept, idFromName: (n) => n, get: () => ({ fetch: (u, o) => one.fetch(new Request(u, o)) }) };
+}
+const free = { limit: async () => ({ success: true }) };
 function env(reply = { choices: [{ message: { content: 'Yes.' } }] }, ok = true) {
   const sent = [];
-  return { sent, KEY, LIMIT: { limit: async () => ({ success: ok }) }, AI: { run: async (m, q) => { sent.push(q); if (reply instanceof Error) throw reply; return reply; } } };
+  return { sent, KEY, CODES: codes(), MANY: free, LIMIT: { limit: async () => ({ success: ok }) }, AI: { run: async (m, q) => { sent.push(q); if (reply instanceof Error) throw reply; return reply; } } };
 }
 const ask = async (body, e = env(), headers = {}) => {
   const r = await worker.fetch(new Request('https://x.example/', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify({ key: KEY, ...body }) }), e);
@@ -83,7 +89,7 @@ test('the answer is plain text', () => {
 
 test('the second model answers when the first one is gone', async () => {
   const models = [];
-  const e = { KEY, AI: { run: async (m) => { models.push(m); if (models.length === 1) throw new Error('5028: Model has been deprecated'); return { response: 'From the second.' }; } } };
+  const e = { KEY, CODES: codes(), MANY: free, LIMIT: free, AI: { run: async (m) => { models.push(m); if (models.length === 1) throw new Error('5028: Model has been deprecated'); return { response: 'From the second.' }; } } };
   assert.equal((await ask({ id: OSWAL, question: 'Is it good?' }, e)).answer, 'From the second.');
   assert.deepEqual(models, MODELS);
 });
@@ -124,7 +130,67 @@ test('only the owner gets an answer, and nobody when no code is set', async () =
     assert.equal(e.sent.length, 0);
   }
   assert.equal((await ask(q)).answer, 'Yes.');
-  assert.equal((await ask({ open: true })).open, true);
+  const { open, owner } = await ask({ open: true });
+  assert.deepEqual([open, owner], [true, true]);
   assert.equal((await ask({ open: true, key: 'wrong' })).status, 403);
   assert.equal((await ask({ open: true, key: 'wrong' }, env(undefined, false))).slow, true); // no guessing
+});
+
+test('the owner makes codes for others, and switches them off again', async () => {
+  const e = env(), q = { id: OSWAL, question: 'Is it good?' }, one = await ask({ admin: 'add', name: '  Asha   Mehta ' }, e);
+  assert.match(one.code, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+  assert.equal(one.codes[0].name, 'Asha Mehta');
+  assert.doesNotMatch(JSON.stringify([...e.CODES.kept]), new RegExp(one.code + '|' + one.code.replaceAll('-', ''))); // only its print is kept
+  assert.equal(JSON.stringify(one.codes).includes('print'), false);
+  // It works, however it is typed, but only for questions
+  const typed = one.code.toUpperCase().replaceAll('-', ' ');
+  assert.deepEqual([(await ask({ key: typed, open: true }, e)).open, (await ask({ key: typed, open: true }, e)).owner], [true, false]);
+  assert.equal((await ask({ ...q, key: typed }, e)).answer, 'Yes.');
+  assert.equal((await ask({ ...q, key: one.code }, e)).answer, 'Yes.');
+  for (const a of ['list', 'add', 'switch', 'drop', 'x']) assert.equal((await ask({ key: one.code, admin: a, name: 'x', id: one.codes[0].id }, e)).status, 403, a);
+  const two = await ask({ admin: 'add', name: 'Ravi' }, e), [asha, ravi] = two.codes;
+  assert.deepEqual([asha.today, asha.total, ravi.today, ravi.total, ravi.last], [2, 2, 0, 0, null]);
+  assert.match(asha.last, /^\d{4}-\d\d-\d\d$/);
+  assert.notEqual(two.code, one.code);
+  assert.equal((await ask({ admin: 'switch', id: asha.id, on: false }, e)).codes[0].on, false);
+  assert.equal((await ask({ ...q, key: one.code }, e)).status, 403);
+  assert.equal((await ask({ ...q, key: two.code }, e)).answer, 'Yes.');
+  await ask({ admin: 'switch', id: asha.id, on: true }, e);
+  assert.equal((await ask({ ...q, key: one.code }, e)).answer, 'Yes.');
+  assert.deepEqual((await ask({ admin: 'drop', id: asha.id }, e)).codes.map((c) => c.name), ['Ravi']);
+  assert.equal((await ask({ ...q, key: one.code }, e)).status, 403);
+  assert.equal((await ask({ admin: 'add', name: ' ' }, e)).error, 'No name');
+  assert.equal((await ask({ admin: 'list' }, { ...e, KEY: undefined })).status, 403);
+  assert.equal((await ask({ ...q, key: two.code }, { ...e, KEY: undefined })).answer, 'Yes.'); // codes need no KEY
+});
+
+test('the owner comes in with Google, from our app only', async () => {
+  const OWNER = 'b52f556884281f7f1400e3c1c68a247150c6b6563258910a8497dc38a2114bd7', // of owner@example.com
+     e = { ...env(), KEY: undefined, OWNER }, was = globalThis.fetch, q = { key: undefined, id: OSWAL, question: 'Is it good?' };
+  const good = { email: 'Owner@example.com', email_verified: 'true', expires_in: '3000', aud: '1234-app.apps.googleusercontent.com' };
+  let asked = 0;
+  const passes = { mine: good, other: { ...good, email: 'other@example.com' }, unsure: { ...good, email_verified: 'false' }, old: { ...good, expires_in: '0' }, elsewhere: { ...good, aud: '999-x.apps.googleusercontent.com' }, second: { ...good, aud: '1234-web.apps.googleusercontent.com' } };
+  globalThis.fetch = async (u, o) => {
+    if (!String(u).includes('tokeninfo')) return was(u, o);
+    asked++;
+    const p = passes[o.body.get('access_token').replaceAll('.', '')];
+    return p ? Response.json(p) : Response.json({ error: 'invalid_token' }, { status: 400 });
+  };
+  const pass = (n) => n + '.'.repeat(30);
+  try {
+    for (const n of ['other', 'unsure', 'old', 'nonsense']) assert.equal((await ask({ ...q, pass: pass(n) }, e)).status, 403, n);
+    assert.equal((await ask({ ...q, pass: 'short' }, e)).status, 403);
+    assert.equal((await ask({ ...q, pass: pass('mine') }, e)).answer, 'Yes.');
+    assert.deepEqual((await ask({ key: undefined, pass: pass('mine'), open: true }, e)).owner, true);
+    const before = asked, made = await ask({ key: undefined, pass: pass('mine'), admin: 'add', name: 'Asha' }, e);
+    assert.equal(asked, before); // Google is not asked again each time
+    assert.equal((await ask({ ...q, key: made.code }, e)).answer, 'Yes.');
+    assert.equal((await ask({ key: undefined, pass: pass('elsewhere'), admin: 'list' }, e)).status, 403);
+    assert.equal((await ask({ key: undefined, pass: pass('second'), admin: 'list' }, e)).codes.length, 1);
+    assert.equal((await ask({ key: undefined, pass: pass('mine'), admin: 'list' }, { ...e, OWNER: undefined })).status, 403);
+    assert.equal((await ask({ key: undefined, pass: pass('mine'), admin: 'list' }, { ...e, OWNER: 'owner@example.com' })).status, 403);
+    assert.equal((await ask({ key: undefined, pass: pass('mine'), admin: 'list' }, { ...e, MANY: { limit: async () => ({ success: false }) } })).slow, true);
+  } finally {
+    globalThis.fetch = was;
+  }
 });

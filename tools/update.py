@@ -19,7 +19,8 @@ IG = 'https://www.investorgain.com'
 CG = 'https://www.chittorgarh.com'
 AL = 'https://www.alphave.in/ipo'
 PRICES = 'https://www.alphave.in/backend/api/snapshot'
-AI = 'https://ipo-flag-ask.ipoflag.workers.dev'  # the server that answers the owner's typed questions. Without one, nobody has them
+AI = 'https://ipo-flag-ask.ipoflag.workers.dev'  # the server that answers typed questions, for the owner and those with a code. Without one, nobody has them
+OWNER = '967e13a13ba1570a609b06fb65d1d354a036f09bb6c5f68f3e2d92695887950a'  # the print of the owner's Google address, see Cloud.java
 KEPT = 183  # days that an IPO stays after its listing
 UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -473,7 +474,7 @@ def save(out, past, now, version):
     text = '[' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in past) + ']\n'
     with open(os.path.join(ROOT, 'listed.json'), 'w', encoding='utf-8') as f:
         f.write(text)
-    text = json.dumps({'at': now.isoformat(timespec='minutes'), 'about': version, **({'own': {'ai': AI}} if AI else {}), 'ipos': out}, ensure_ascii=False, indent=1)
+    text = json.dumps({'at': now.isoformat(timespec='minutes'), 'about': version, **({'own': {'ai': AI, 'who': OWNER}} if AI else {}), 'ipos': out}, ensure_ascii=False, indent=1)
     part = {'v': hashlib.sha256(json.dumps(past).encode()).hexdigest()[:8], 'now': {k: v for k, v in prices.items() if v[0]}, 'gone': gone}
     with open(os.path.join(ROOT, 'data.json'), 'w', encoding='utf-8') as f:
         f.write(text[:-2] + ',\n "past": ' + json.dumps(part, separators=(',', ':')) + '\n}')

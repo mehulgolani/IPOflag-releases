@@ -6,6 +6,7 @@ import '../app/backup.dart';
 import '../app/state.dart';
 import '../app/updates.dart';
 import '../core/when.dart';
+import 'admin.dart';
 import 'backup.dart';
 import 'code.dart';
 import 'icons.dart';
@@ -75,7 +76,8 @@ class SettingsTab extends StatelessWidget {
                           : 'Saved ${moment(cloud.at!)}',
           onTap: () => openBackup(context),
         ),
-        if (app.code != null) Option('Ask AI', sign: Sign.spark, more: 'On, only for you', onTap: () => openCode(context)),
+        if (app.owner) Option('Admin panel', sign: Sign.spark, more: 'Codes for Ask AI', onTap: () => openAdmin(context)),
+        if (!app.owner && app.code != null) Option('Ask AI', sign: Sign.spark, more: 'On, with your code', onTap: () => openCode(context)),
         Option('How it works', sign: Sign.info, more: 'Ratings, I’ve applied and the bell', onTap: () => openRules(context)),
         Option('Share IPO Flag', sign: Sign.share, onTap: () => share(context, 'IPO Flag\n$site', about: 'IPO Flag')),
       ]),

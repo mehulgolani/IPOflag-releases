@@ -1,6 +1,9 @@
 // Answers typed questions about one IPO, on Cloudflare's free plan. When the free amount of a day is used up it says so: nothing is ever billed.
-// It is private: only who sends the owner's code gets an answer. The code is the secret KEY in Cloudflare, never in this file. Without a KEY nobody gets one.
-// The app sends {key, id, question, before: [{q, a}]}, or {key, open: true} to see whether the code is right. The facts come from our own website, never from the app.
+// It is private. The owner comes in with Google: the app sends a pass that can only tell the e-mail address of an account, and
+// Google says whose it is. OWNER is only the print of the owner's address, see Cloud.java. Others need a code that the owner
+// made, see Codes. A secret KEY of 12 signs or more would open everything too, for when Google can't be used; normally there is none.
+// The app sends {pass or key, id, question, before: [{q, a}]}, {.., open: true} to see whether that is right, or {.., admin: ...}.
+// The facts come from our own website, never from the app.
 // The first one answers. The second one is for when Cloudflare takes the first away or it fails.
 export const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-120b'];
 const SITE = 'https://mehulgolani.github.io';
@@ -135,11 +138,110 @@ const USED_UP = /daily free allocation|\b(3036|4006)\b/i;
 
 const text = (v, most) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '');
 
-/** Whether [key] is the owner's code. Both are hashed first, so the time it takes tells nothing about the code. */
-async function owner(key, right) {
-  if (typeof key !== 'string' || typeof right !== 'string' || right.length < 12) return false;
-  const [a, b] = await Promise.all([key, right].map(async (k) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))));
-  return a.reduce((n, v, i) => n | (v ^ b[i]), 0) === 0;
+/** A code as it is compared: capitals, spaces and dashes make no difference. */
+const bare = (code) => (typeof code === 'string' ? code.toLowerCase().replace(/[\s-]/g, '') : '');
+const SHORTEST = 12;
+async function hash(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((n) => n.toString(16).padStart(2, '0')).join('');
+}
+const print = (code) => hash('ipoflag ' + bare(code));
+
+/** A new code like k7mf-2xqt-9hpw, without letters that look alike. */
+function fresh() {
+  const signs = 'abcdefghjkmnpqrstuvwxyz23456789', out = [];
+  while (out.length < 12) for (const n of crypto.getRandomValues(new Uint8Array(24))) if (n < 248 && out.length < 12) out.push(signs[n % 31]);
+  return [0, 4, 8].map((i) => out.slice(i, i + 4).join('')).join('-');
+}
+
+/**
+ * Keeps the codes, in one place for the whole world, so that a code that is switched off stops at once. It has only their
+ * prints, so nobody can read a code here: a new one is shown once.
+ */
+export class Codes {
+  constructor(state) {
+    this.store = state.storage;
+  }
+
+  /** what: {do, owner: true or print, ...}. Answers {who: null} when neither is right. */
+  async fetch(request) {
+    const w = await request.json(), all = (await this.store.get('codes')) ?? [];
+    const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    if (w.do === 'app') { // The first app that the owner came in with stays the only one, so no other one's Google pass opens this
+      const known = await this.store.get(w.owner);
+      if (!known) await this.store.put(w.owner, w.app);
+      return Response.json({ same: !known || known === w.app });
+    }
+    const owns = w.owner === true, mine = owns ? null : all.find((c) => c.print === w.print && c.on);
+    const list = (more) => Response.json({ who: 'owner', codes: all.map((c) => ({ id: c.id, name: c.name, on: c.on, made: c.made, today: c.day === day ? c.count : 0, last: c.day ?? null, total: c.total ?? 0 })), ...more });
+    if (!owns && !mine) return Response.json({ who: null });
+    if (w.do === 'ask') {
+      if (mine) {
+        mine.count = mine.day === day ? mine.count + 1 : 1;
+        mine.day = day;
+        mine.total = (mine.total ?? 0) + 1;
+        await this.store.put('codes', all);
+      }
+      return Response.json({ who: owns ? 'owner' : 'guest' });
+    }
+    if (w.do === 'open') return Response.json({ who: owns ? 'owner' : 'guest' });
+    if (!owns) return Response.json({ who: null });
+    const one = all.findIndex((c) => c.id === w.id);
+    switch (w.do) {
+      case 'list':
+        return list();
+      case 'add':
+        if (all.length >= 50) return list({ no: 'many' });
+        all.push({ id: crypto.randomUUID(), name: w.name, print: w.next, on: true, made: day });
+        break;
+      case 'switch':
+        if (one < 0) return list();
+        all[one].on = w.on === true;
+        break;
+      case 'drop':
+        if (one < 0) return list();
+        all.splice(one, 1);
+        break;
+      default:
+        return list();
+    }
+    await this.store.put('codes', all);
+    return list();
+  }
+}
+
+const kept = async (env, what) => (await env.CODES.get(env.CODES.idFromName('all')).fetch('https://codes/', { method: 'POST', body: JSON.stringify(what) })).json();
+
+/** Whether this is the owner. Google is asked whose pass it is, and which app got it. */
+const seen = new Map(); // passes that were right, for a few minutes
+async function owner(env, { pass, key }) {
+  if (typeof key === 'string' && bare(env.KEY).length >= SHORTEST && (await print(key)) === (await print(env.KEY))) return true;
+  if (typeof pass !== 'string' || pass.length < 20 || pass.length > 4000 || !/^[0-9a-f]{64}$/.test(env.OWNER ?? '')) return false;
+  const p = await hash(pass + env.OWNER), at = Date.now();
+  if (seen.get(p) > at) return true;
+  const r = await fetch('https://oauth2.googleapis.com/tokeninfo', { method: 'POST', body: new URLSearchParams({ access_token: pass }) });
+  if (r.status >= 500) throw new Error('Google: ' + r.status);
+  if (!r.ok) return false;
+  const g = await r.json(), app = String(g.aud ?? '').split('-')[0];
+  if ((await hash('ipoflag owner ' + String(g.email).trim().toLowerCase())) !== env.OWNER || String(g.email_verified) !== 'true' || !(+g.expires_in > 0) || !/^\d+$/.test(app)) return false;
+  if (!(await kept(env, { do: 'app', owner: 'app ' + env.OWNER, app })).same) return false;
+  if (seen.size > 50) seen.clear();
+  seen.set(p, at + Math.min(300, +g.expires_in) * 1000);
+  return true;
+}
+
+/** Asks Codes, for the owner or somebody with a code. */
+async function ask(env, j, what) {
+  if (await owner(env, j)) return kept(env, { ...what, owner: true });
+  return bare(j.key) ? kept(env, { ...what, owner: false, print: await print(j.key) }) : { who: null };
+}
+
+/** What the owner does with the codes. */
+async function admin(env, j) {
+  const code = fresh(), name = text(j.name, 30), what = ['add', 'switch', 'drop'].includes(j.admin) ? j.admin : 'list';
+  if (what === 'add' && !name) return { error: 'No name' };
+  const { who, codes, no } = await ask(env, j, { do: what, id: j.id, on: j.on, name, next: await print(code) });
+  return who === 'owner' && codes ? { codes, ...(no && { no }), ...(what === 'add' && !no && { code }) } : null;
 }
 
 async function read(name) {
@@ -154,29 +256,39 @@ export default {
     if (request.method !== 'POST') return say({ error: 'Only questions from the app' }, 405);
     const origin = request.headers.get('Origin');
     if (origin && origin !== SITE) return say({ error: 'Not from here' }, 403);
-    let key, open, id, question, before;
+    let j, id, question, before;
     try {
       const body = await request.text();
       if (body.length > 8000) return say({ error: 'Too long' }, 413);
-      const j = JSON.parse(body);
-      key = j.key;
-      open = j.open === true;
+      j = JSON.parse(body) ?? {};
       id = Number.isInteger(j.id) ? j.id : null;
       question = text(j.question, 200);
       before = (Array.isArray(j.before) ? j.before : []).slice(-2).map((b) => ({ q: text(b?.q, 200), a: text(b?.a, 600) })).filter((b) => b.q && b.a);
     } catch {
       return say({ error: 'Not a question' }, 400);
     }
-    // The limit comes first, so that nobody can try many codes
-    if (env.LIMIT && !(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'none' })).success) return say({ slow: true });
-    if (!(await owner(key, env.KEY))) return say({ error: 'Private' }, 403);
-    if (open) return say({ open: true });
+    // The limits come first, so that nobody can try many codes
+    const from = { key: request.headers.get('CF-Connecting-IP') ?? 'none' }, manage = typeof j.admin === 'string';
+    if (!(await (manage ? env.MANY : env.LIMIT).limit(from)).success) return say({ slow: true });
+    try {
+      if (manage) {
+        const done = await admin(env, j);
+        return done ? say(done) : say({ error: 'Private' }, 403);
+      }
+      const { who } = await ask(env, j, { do: 'open' });
+      if (!who) return say({ error: 'Private' }, 403);
+      if (j.open === true) return say({ open: true, owner: who === 'owner' });
+    } catch (e) {
+      console.log(String(e?.message ?? e).slice(0, 200));
+      return say({ error: 'Not now' }, 502);
+    }
     if (id === null || question.length < 2) return say({ error: 'Not a question' }, 400);
     if ([question, ...before.flatMap((b) => [b.q, b.a])].some((t) => PAN.test(t))) return say({ error: 'No PAN here' }, 400);
     try {
       const [data, about] = await Promise.all([read('data.json'), read('about.json').catch(() => ({}))]);
       const x = data.ipos.find((i) => i.id === id);
       if (!x) return say({ error: 'No such IPO' }, 404);
+      await ask(env, j, { do: 'ask' }); // counts it
       const q = {
         messages: [
           { role: 'system', content: `${RULES}\n\nFACTS\n${facts(x, about[id], Date.now())}` },

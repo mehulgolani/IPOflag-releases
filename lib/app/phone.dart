@@ -40,6 +40,7 @@ class Phone {
 
   /// The backup in the person's own Google Drive: load, save or drop. Only with [ask] may Google show its sign-in screen.
   /// Answers ok, empty, login, cancel, setup, offline or fail, and the text of the backup.
+  /// With who it answers with the print of the account's address, and with pass with what shows the address to our server, only for the owner.
   Future<(String, String)> cloud(String act, {String text = '', bool ask = false}) async {
     final a = await _line.invokeListMethod<String>('cloud', {'act': act, 'text': text, 'ask': ask});
     return (a![0], a[1]);

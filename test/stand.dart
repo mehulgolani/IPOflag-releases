@@ -38,6 +38,10 @@ class FakePhone implements Phone {
   String? drive;
   String word = 'ok';
 
+  /// The print of the Google account, and what Google answers when a pass is asked for.
+  String who = 'print-of-somebody', pass = 'ok';
+  int passes = 0;
+
   @override
   void Function(String place)? onGo;
   @override
@@ -64,6 +68,8 @@ class FakePhone implements Phone {
   Future<void> copy(String pan) async => asked.add('copy $pan');
   @override
   Future<(String, String)> cloud(String act, {String text = '', bool ask = false}) async {
+    if (act == 'who') return ('ok', who);
+    if (act == 'pass') return pass == 'ok' ? ('ok', 'pass-${++passes}') : (pass, '');
     asked.add('cloud $act${ask ? ' ask' : ''}');
     if (word != 'ok') return (word, '');
     switch (act) {

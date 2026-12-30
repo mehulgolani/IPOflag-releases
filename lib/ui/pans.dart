@@ -14,7 +14,7 @@ String hidden(String pan) => '••••••${pan.substring(pan.length - 4)}
 
 /// A field with its name above it.
 class Field extends StatelessWidget {
-  const Field(this.name, this.text, {super.key, this.hint, this.secret = false, this.pan = false, this.next = false, this.max = 40, this.node, this.onDone});
+  const Field(this.name, this.text, {super.key, this.hint, this.secret = false, this.pan = false, this.code = false, this.next = false, this.max = 40, this.node, this.onDone});
   final String name;
   final TextEditingController text;
   final String? hint;
@@ -22,6 +22,9 @@ class Field extends StatelessWidget {
   /// A password, shown as dots.
   final bool secret;
   final bool pan;
+
+  /// A code, without capitals.
+  final bool code;
 
   /// Another field follows.
   final bool next;
@@ -48,7 +51,7 @@ class Field extends StatelessWidget {
             enableSuggestions: false,
             enableIMEPersonalizedLearning: false,
             autofillHints: null,
-            textCapitalization: pan ? TextCapitalization.characters : secret ? TextCapitalization.none : TextCapitalization.words,
+            textCapitalization: pan ? TextCapitalization.characters : secret || code ? TextCapitalization.none : TextCapitalization.words,
             inputFormatters: [
               if (pan) TextInputFormatter.withFunction((_, now) => now.copyWith(text: now.text.toUpperCase())),
               if (pan) FilteringTextInputFormatter.allow(RegExp('[A-Z0-9]')),

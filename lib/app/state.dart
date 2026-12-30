@@ -18,8 +18,11 @@ const site = String.fromEnvironment('IPOFLAG_SITE', defaultValue: 'https://mehul
 typedef Person = ({String name, String pan});
 
 /// How the server took a question: it answered, today's free answers are used up, this person asks too fast, the code is not
-/// the owner's, or it can't be reached.
-enum Said { ok, full, slow, locked, failed }
+/// right, Google's sign-in is missing, or it can't be reached.
+enum Said { ok, full, slow, locked, login, failed }
+
+/// Somebody the owner gave a code to: how many questions they asked today and in all, and the last day they did.
+typedef Guest = ({String id, String name, bool on, String made, int today, int total, String? last});
 
 /// One question of a chat: a ready one, or a typed one with the answer of the server.
 class Turn {
@@ -353,14 +356,41 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         _ => null,
       };
 
-  /// It answers only the owner, who typed the code for it once. Everyone else has no AI, and nothing in the app speaks of one.
-  /// The code stays on this phone and is not in the backup.
-  Uri? get ai => code == null ? null : _server;
+  /// It answers only the owner and those who have a code. Everyone else has no AI, and nothing in the app speaks of one.
+  Uri? get ai => owner || code != null ? _server : null;
+
+  /// The owner is signed in with Google on this phone. The figures have the print of the owner's address to compare with.
+  bool get owner => switch (_latest) { {'own': {'who': final String w}} => w == saved.getString('who') && _server != null, _ => false };
+
+  /// The pass that shows our server who the owner is. It is not kept.
+  String? _pass;
+
+  /// What Google answered when there was no pass.
+  String trouble = '';
+
+  /// Sees whose Google account the backup is in. The address stays in the phone's part of the app.
+  Future<void> meet() async {
+    if (phone.browser || load('cloud')['on'] != true) return;
+    try {
+      final (word, print) = await phone.cloud('who');
+      if (word != 'ok' || print == saved.getString('who')) return;
+      await saved.setString('who', print);
+      notifyListeners();
+    } catch (_) {/* the next time */}
+  }
+
+  Future<void> part() async {
+    _pass = null;
+    await saved.remove('who');
+    notifyListeners();
+  }
+
+  /// A code that the owner gave to this person. It stays on this phone and is not in the backup.
   String? get code => saved.getString('code');
 
   /// Keeps the code if the server takes it.
   Future<Said> unlock(String typed) async {
-    final (said, _) = await _post({'key': typed, 'open': true});
+    final (said, _) = await _send({'key': typed, 'open': true});
     if (said == Said.ok) {
       await saved.setString('code', typed);
       notifyListeners();
@@ -374,30 +404,66 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// The owner's work with the codes: list, add (name), switch (id, on) or drop (id). A new code comes only once.
+  Future<({Said said, List<Guest> all, String? code, bool many})> manage(String what, [Map<String, Object?> more = const {}]) async {
+    final (said, j) = await _post({'admin': what, ...more});
+    return (
+      said: said,
+      all: [
+        if (j['codes'] case final List<Object?> all)
+          for (final c in all)
+            if (c case {'id': final String id, 'name': final String name, 'on': final bool on, 'made': final String made, 'today': final int today, 'total': final int total, 'last': final String? last})
+              (id: id, name: name, on: on, made: made, today: today, total: total, last: last),
+      ],
+      code: j['code'] as String?,
+      many: j['no'] == 'many',
+    );
+  }
+
   /// What was asked about each IPO since the app started.
   final talks = <int, List<Turn>>{};
 
-  /// Asks the server. It gets the owner's code, the question, the last two before it, and which IPO is meant.
-  Future<(Said, String)> askAi(int id, String question, List<Turn> before) => _post({
-        'key': code,
-        'id': id,
-        'question': question,
-        'before': [for (final b in before.where((b) => b.said == Said.ok).toList().reversed.take(2).toList().reversed) {'q': b.question, 'a': b.text}],
-      });
+  /// Asks the server. It gets the code or the owner's pass, the question, the last two before it, and which IPO is meant.
+  Future<(Said, String)> askAi(int id, String question, List<Turn> before) async {
+    final (said, j) = await _post({
+      'id': id,
+      'question': question,
+      'before': [for (final b in before.where((b) => b.said == Said.ok).toList().reversed.take(2).toList().reversed) {'q': b.question, 'a': b.text}],
+    });
+    final text = '${j['answer'] ?? ''}'.trim();
+    return said == Said.ok && text.isEmpty ? (Said.failed, '') : (said, text);
+  }
 
-  Future<(Said, String)> _post(Map<String, Object?> what) async {
+  /// Sends it as the owner, or with the code. A pass of Google is good for an hour, so an old one is changed for a new one.
+  Future<(Said, Map<String, dynamic>)> _post(Map<String, Object?> what) async {
+    if (!owner) return _send({'key': code, ...what});
+    for (var old = ''; ; old = _pass!) {
+      if (old.isNotEmpty) _pass = null;
+      if (_pass == null) {
+        try {
+          final (word, pass) = await phone.cloud('pass', text: old, ask: true);
+          trouble = word == 'ok' ? '' : word;
+          if (word == 'ok') _pass = pass;
+        } catch (_) {
+          trouble = 'fail';
+        }
+      }
+      if (_pass == null) return (trouble == 'offline' ? Said.failed : Said.login, const <String, dynamic>{});
+      final a = await _send({'pass': _pass, ...what});
+      if (a.$1 != Said.locked || old.isNotEmpty) return a;
+    }
+  }
+
+  Future<(Said, Map<String, dynamic>)> _send(Map<String, Object?> what) async {
     try {
       final r = await web.post(_server!, headers: const {'Content-Type': 'text/plain'}, body: jsonEncode(what)).timeout(const Duration(seconds: 45));
-      return switch (jsonDecode(utf8.decode(r.bodyBytes))) {
-        {'answer': final String a} when a.trim().isNotEmpty => (Said.ok, a.trim()),
-        {'open': true} => (Said.ok, ''),
-        {'full': true} => (Said.full, ''),
-        {'slow': true} => (Said.slow, ''),
-        {'error': 'Private'} => (Said.locked, ''),
-        _ => (Said.failed, ''),
-      };
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      return (
+        switch (j) { {'full': true} => Said.full, {'slow': true} => Said.slow, {'error': 'Private'} => Said.locked, {'error': _} => Said.failed, _ => Said.ok },
+        j,
+      );
     } catch (_) {
-      return (Said.failed, '');
+      return (Said.failed, const <String, dynamic>{});
     }
   }
 
@@ -413,6 +479,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _tell();
     phone.look(dark: dark);
     didChangeAppLifecycleState(AppLifecycleState.resumed);
+    meet();
   }
 
   @override

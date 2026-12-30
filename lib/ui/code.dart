@@ -8,7 +8,7 @@ import 'scope.dart';
 
 void openCode(BuildContext context) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CodePage()));
 
-/// The app's icon in the settings. Seven quick taps on it lead to the owner's page; nothing shows that to others.
+/// The app's icon in the settings. Seven quick taps on it lead to the page for a code; nothing shows that to others.
 class CodeDoor extends StatefulWidget {
   const CodeDoor({super.key, required this.child});
   final Widget child;
@@ -33,7 +33,7 @@ class _CodeDoorState extends State<CodeDoor> {
   Widget build(BuildContext context) => GestureDetector(behavior: HitTestBehavior.opaque, excludeFromSemantics: true, onTap: _tap, child: widget.child);
 }
 
-/// Where the owner types the code that turns on Ask AI on this phone.
+/// Where somebody types the code from the owner, which turns on Ask AI on this phone.
 class CodePage extends StatefulWidget {
   const CodePage({super.key});
   @override
@@ -54,7 +54,7 @@ class _CodePageState extends State<CodePage> {
   Future<void> _open(AppState app) async {
     final typed = _code.text.trim();
     if (_busy) return;
-    if (typed.isEmpty) return setState(() => _wrong = 'Enter your code.');
+    if (typed.isEmpty) return setState(() => _wrong = 'Enter the code.');
     setState(() {
       _busy = true;
       _wrong = '';
@@ -80,10 +80,10 @@ class _CodePageState extends State<CodePage> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context), on = app.code != null;
     return CardPage(top: const TopBar('Ask AI'), children: [
-      Panel(title: on ? 'Ask AI is on' : 'Only for the owner', children: [
-        Small(on ? 'Open an IPO and tap Ask AI to type your own questions. Only phones with your code can do this.' : 'Enter your private code to type your own questions about an IPO.', top: 10),
+      Panel(title: on ? 'Ask AI is on' : 'Do you have a code?', children: [
+        Small(on ? 'Open an IPO and tap Ask AI to type your own questions.' : 'With a code you can type your own questions about an IPO, and AI answers them.', top: 10),
         if (!on) ...[
-          Field('Code', _code, secret: true, max: 100, onDone: () => _open(app)),
+          Field('Code', _code, max: 100, code: true, hint: 'xxxx-xxxx-xxxx', onDone: () => _open(app)),
           Wrong(_wrong),
           Pill(_busy ? 'Checking…' : 'Turn on', good: true, onTap: () => _open(app)),
         ] else ...[
