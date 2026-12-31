@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T22:17+05:30",
+ "at": "2026-12-31T22:32+05:30",
  "about": "c6618174",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -224,7 +224,7 @@
    "gmp": 2.5,
    "gmpAt": "2026-12-31T21:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-30T17:56",
     "rows": {
@@ -312,7 +312,7 @@
    "nowAt": null,
    "gmp2": 2.0,
    "gmp2At": "2026-12-31T21:20",
-   "outAt": null,
+   "outAt": "2026-12-31T22:32+05:30",
    "newAt": null
   },
   {
