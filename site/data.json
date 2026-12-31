@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T04:32+05:30",
+ "at": "2027-01-01T04:47+05:30",
  "about": "0f654767",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -23,7 +23,7 @@
    "gmp": 52.0,
    "gmpAt": "2026-12-31T23:37",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
-   "out": false,
+   "out": true,
    "sub": {
     "at": "2026-12-30T17:57",
     "rows": {
@@ -86,7 +86,7 @@
    "nowAt": null,
    "gmp2": 51.0,
    "gmp2At": "2026-12-31T21:20",
-   "outAt": null,
+   "outAt": "2027-01-01T04:47+05:30",
    "newAt": null
   },
   {
