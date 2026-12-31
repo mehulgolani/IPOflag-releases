@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T18:17+05:30",
+ "at": "2026-12-31T18:32+05:30",
  "about": "c6618174",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -84,8 +84,8 @@
    "listed": null,
    "now": null,
    "nowAt": null,
-   "gmp2": 50.0,
-   "gmp2At": "2026-12-31T17:10",
+   "gmp2": 51.0,
+   "gmp2At": "2026-12-31T18:25",
    "outAt": null,
    "newAt": null
   },
@@ -203,7 +203,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 1.75,
-   "gmp2At": "2026-12-31T17:10",
+   "gmp2At": "2026-12-31T18:25",
    "outAt": null,
    "newAt": null
   },
