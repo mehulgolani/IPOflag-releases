@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T16:47+05:30",
+ "at": "2026-12-31T17:02+05:30",
  "about": "c6618174",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -21,7 +21,7 @@
    "big": 4800,
    "size": 20.01,
    "gmp": 52.0,
-   "gmpAt": "2026-12-31T16:02",
+   "gmpAt": "2026-12-31T16:37",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": {
@@ -104,7 +104,7 @@
    "big": 3808,
    "size": 429.07,
    "gmp": 1.75,
-   "gmpAt": "2026-12-31T16:02",
+   "gmpAt": "2026-12-31T16:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": {
@@ -221,8 +221,8 @@
    "hni": 1974,
    "big": 9447,
    "size": 435.0,
-   "gmp": 1.0,
-   "gmpAt": "2026-12-31T16:02",
+   "gmp": 2.5,
+   "gmpAt": "2026-12-31T16:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -310,8 +310,8 @@
    "listed": null,
    "now": null,
    "nowAt": null,
-   "gmp2": 1.0,
-   "gmp2At": "2026-12-31T15:55",
+   "gmp2": 2.0,
+   "gmp2At": "2026-12-31T16:45",
    "outAt": null,
    "newAt": null
   },
@@ -330,7 +330,7 @@
    "big": 17680,
    "size": 150.43,
    "gmp": 0.0,
-   "gmpAt": "2026-12-31T16:02",
+   "gmpAt": "2026-12-31T16:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
@@ -393,7 +393,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2026-12-31T15:30",
+   "gmp2At": "2026-12-31T16:45",
    "outAt": null,
    "newAt": null
   }
