@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T08:47+05:30",
+ "at": "2026-12-31T08:57+05:30",
  "about": "c6618174",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -21,7 +21,7 @@
    "big": 4800,
    "size": 20.01,
    "gmp": 52.0,
-   "gmpAt": "2026-12-31T08:02",
+   "gmpAt": "2026-12-31T08:37",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": false,
    "sub": {
@@ -90,114 +90,6 @@
    "newAt": null
   },
   {
-   "id": 1942,
-   "name": "Oswal Cables",
-   "type": "Mainboard",
-   "open": "2026-12-28",
-   "close": "2026-12-30",
-   "allot": "2026-12-31",
-   "list": "2027-01-04",
-   "low": 100.0,
-   "price": 106.0,
-   "qty": 141,
-   "hni": 1974,
-   "big": 9447,
-   "size": 435.0,
-   "gmp": 1.0,
-   "gmpAt": "2026-12-31T08:02",
-   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
-   "out": false,
-   "sub": {
-    "at": "2026-12-30T17:56",
-    "rows": {
-     "qib": [
-      8207576,
-      11942982,
-      1.46
-     ],
-     "hni": [
-      6155682,
-      89821794,
-      14.59
-     ],
-     "big": [
-      4103788,
-      61114899,
-      14.89
-     ],
-     "small": [
-      2051894,
-      28706895,
-      13.99
-     ],
-     "retail": [
-      14363260,
-      73124292,
-      5.09
-     ],
-     "total": [
-      28726518,
-      174889068,
-      6.09
-     ]
-    }
-   },
-   "share": {
-    "anchor": 12311365,
-    "qib": 8207576,
-    "hni": 6155682,
-    "big": 4103788,
-    "small": 2051894,
-    "retail": 14363260,
-    "staff": 0,
-    "holders": 0,
-    "maker": 0,
-    "other": 0,
-    "total": 41037883
-   },
-   "reviews": [
-    {
-     "name": "Anand Rathi Share & Stock Brokers Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
-    },
-    {
-     "name": "SBICAP Securities Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sbi-securities-ltd_ipo-note_neutral.pdf"
-    },
-    {
-     "name": "Sushil Financial Services Pvt. Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sushil-finance-ltd_ipo-note_non-rated.pdf"
-    },
-    {
-     "name": "Swastika Investmart Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswalcableslimitediponote.pdf"
-    },
-    {
-     "name": "Ventura Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_ventura-services-ltd_ipo-note_subscribe.pdf"
-    }
-   ],
-   "logo": "logos/1942.jpg",
-   "symbol": "OSWALCABLE",
-   "listed": null,
-   "now": null,
-   "nowAt": null,
-   "gmp2": 1.5,
-   "gmp2At": "2026-12-31T08:00",
-   "outAt": null,
-   "newAt": null
-  },
-  {
    "id": 1863,
    "name": "Transline Technologies",
    "type": "Mainboard",
@@ -212,7 +104,7 @@
    "big": 3808,
    "size": 429.07,
    "gmp": 1.75,
-   "gmpAt": "2026-12-31T08:02",
+   "gmpAt": "2026-12-31T08:37",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": false,
    "sub": {
@@ -316,6 +208,114 @@
    "newAt": null
   },
   {
+   "id": 1942,
+   "name": "Oswal Cables",
+   "type": "Mainboard",
+   "open": "2026-12-28",
+   "close": "2026-12-30",
+   "allot": "2026-12-31",
+   "list": "2027-01-04",
+   "low": 100.0,
+   "price": 106.0,
+   "qty": 141,
+   "hni": 1974,
+   "big": 9447,
+   "size": 435.0,
+   "gmp": 1.0,
+   "gmpAt": "2026-12-31T08:37",
+   "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
+   "out": false,
+   "sub": {
+    "at": "2026-12-30T17:56",
+    "rows": {
+     "qib": [
+      8207576,
+      11942982,
+      1.46
+     ],
+     "hni": [
+      6155682,
+      89821794,
+      14.59
+     ],
+     "big": [
+      4103788,
+      61114899,
+      14.89
+     ],
+     "small": [
+      2051894,
+      28706895,
+      13.99
+     ],
+     "retail": [
+      14363260,
+      73124292,
+      5.09
+     ],
+     "total": [
+      28726518,
+      174889068,
+      6.09
+     ]
+    }
+   },
+   "share": {
+    "anchor": 12311365,
+    "qib": 8207576,
+    "hni": 6155682,
+    "big": 4103788,
+    "small": 2051894,
+    "retail": 14363260,
+    "staff": 0,
+    "holders": 0,
+    "maker": 0,
+    "other": 0,
+    "total": 41037883
+   },
+   "reviews": [
+    {
+     "name": "Anand Rathi Share & Stock Brokers Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
+    },
+    {
+     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
+    },
+    {
+     "name": "SBICAP Securities Ltd.",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sbi-securities-ltd_ipo-note_neutral.pdf"
+    },
+    {
+     "name": "Sushil Financial Services Pvt. Ltd.",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sushil-finance-ltd_ipo-note_non-rated.pdf"
+    },
+    {
+     "name": "Swastika Investmart Ltd.",
+     "view": "Neutral",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswalcableslimitediponote.pdf"
+    },
+    {
+     "name": "Ventura Securities Ltd.",
+     "view": "Apply",
+     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_ventura-services-ltd_ipo-note_subscribe.pdf"
+    }
+   ],
+   "logo": "logos/1942.jpg",
+   "symbol": "OSWALCABLE",
+   "listed": null,
+   "now": null,
+   "nowAt": null,
+   "gmp2": 1.5,
+   "gmp2At": "2026-12-31T08:00",
+   "outAt": null,
+   "newAt": null
+  },
+  {
    "id": 1893,
    "name": "Shriram Food Industry",
    "type": "Mainboard",
@@ -330,7 +330,7 @@
    "big": 17680,
    "size": 150.43,
    "gmp": 0.0,
-   "gmpAt": "2026-12-31T08:02",
+   "gmpAt": "2026-12-31T08:37",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": false,
    "sub": {
