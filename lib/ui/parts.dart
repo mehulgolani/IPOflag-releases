@@ -9,6 +9,7 @@ import '../app/logos.dart';
 import '../core/ipo.dart';
 import '../core/when.dart';
 import 'icons.dart';
+import 'lively.dart';
 import 'look.dart';
 import 'scope.dart';
 
@@ -319,7 +320,7 @@ class Fire extends StatelessWidget {
           height: size,
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(color: Look.of(context).soft, borderRadius: const BorderRadius.only(topRight: Radius.circular(20), bottomLeft: Radius.circular(12))),
-          child: Image.asset('assets/fire.png', excludeFromSemantics: true, filterQuality: FilterQuality.medium),
+          child: const Flame(size: size - 14),
         ),
       );
 }

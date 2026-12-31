@@ -54,6 +54,10 @@ class Look {
   /// The green of the app: buttons and links, what stands on them, and the soft one with its text.
   final Color own, onOwn, ownSoft, ownInk;
 
+  /// The purple of Ask AI, and the soft one below it on a wide button. Nothing else has this colour.
+  Color get ai => Color(dark ? 0xFFBFA6FF : 0xFF6B38D9);
+  Color get aiSoft => Color(dark ? 0xFF30264D : 0xFFEFE8FD);
+
   /// The header: strong and quiet text on it, and the line under the chosen section.
   final Color top, onTop, onTopDim, under;
 

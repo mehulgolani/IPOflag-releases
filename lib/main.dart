@@ -24,14 +24,14 @@ import 'ui/scope.dart';
 import 'ui/shell.dart';
 
 /// The version of this app, the same as in pubspec.yaml.
-const version = '2.5.1';
+const version = '2.5.2';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const ['Schibsted Grotesk'], await rootBundle.loadString('assets/fonts/SchibstedGrotesk-OFL.txt'));
     yield LicenseEntryWithLineBreaks(const ['Inter'], await rootBundle.loadString('assets/fonts/Inter-OFL.txt'));
-    yield LicenseEntryWithLineBreaks(const ['Noto Color Emoji'], await rootBundle.loadString('assets/fonts/NotoEmoji-OFL.txt'));
+    yield const LicenseEntryWithLineBreaks(['Noto Animated Emoji'], 'The burning fire is from Noto Animated Emoji by Google, licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/\n\nIts steps were made smaller and put side by side.');
   });
   final saved = await SharedPreferences.getInstance(), cache = kIsWeb ? null : await getApplicationCacheDirectory();
   final web = http.Client(), phone = kIsWeb ? Browser() : Phone(), app = AppState(saved, phone, web: web);

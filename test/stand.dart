@@ -17,6 +17,7 @@ import 'package:ipoflag/app/updates.dart';
 import 'package:ipoflag/core/when.dart';
 import 'package:ipoflag/main.dart';
 import 'package:ipoflag/ui/card.dart';
+import 'package:ipoflag/ui/lively.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -238,6 +239,9 @@ Future<void> picture(WidgetTester t, String name) async {
   final to = Platform.environment['PICTURES'];
   if (to == null) return;
   await t.runAsync(() async {
+    for (final e in find.byType(Flame).evaluate()) {
+      await precacheImage(Flame.strip, e);
+    }
     for (final e in find.byType(Image).evaluate()) {
       await precacheImage((e.widget as Image).image, e);
     }
