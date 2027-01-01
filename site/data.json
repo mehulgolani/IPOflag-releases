@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T21:17+05:30",
+ "at": "2027-01-01T21:32+05:30",
  "about": "0f654767",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -79,7 +79,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 51.0,
-   "gmp2At": "2027-01-01T20:05",
+   "gmp2At": "2027-01-01T21:20",
    "outAt": "2027-01-01T04:47+05:30",
    "newAt": null
   },
@@ -156,7 +156,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 1.5,
-   "gmp2At": "2027-01-01T20:05",
+   "gmp2At": "2027-01-01T21:20",
    "outAt": "2026-12-31T22:47+05:30",
    "newAt": null
   },
@@ -233,7 +233,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 2.0,
-   "gmp2At": "2027-01-01T20:05",
+   "gmp2At": "2027-01-01T21:20",
    "outAt": "2026-12-31T22:32+05:30",
    "newAt": null
   },
@@ -315,7 +315,7 @@
    "now": null,
    "nowAt": null,
    "gmp2": 0.0,
-   "gmp2At": "2027-01-01T20:05",
+   "gmp2At": "2027-01-01T21:20",
    "outAt": "2026-12-31T20:17+05:30",
    "newAt": null
   }
