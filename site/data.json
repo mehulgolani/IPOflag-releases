@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T07:32+05:30",
+ "at": "2027-01-01T07:47+05:30",
  "about": "0f654767",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -72,13 +72,7 @@
     "other": 0,
     "total": 2470400
    },
-   "reviews": [
-    {
-     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/conceptia-technologies-ipo-report-beaconcaps.pdf"
-    }
-   ],
+   "reviews": [],
    "logo": "logos/2488.png",
    "symbol": "CONCEPTIA",
    "listed": null,
@@ -155,48 +149,7 @@
     "other": 0,
     "total": 16191500
    },
-   "reviews": [
-    {
-     "name": "Anand Rathi Share & Stock Brokers Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ipo-report-beaconcaps.pdf"
-    },
-    {
-     "name": "BP Equities Pvt. Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_bp-equities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "GEPL Capital Pvt. Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_gepl-capital-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "SBICAP Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_sbi-securities-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Sushil Financial Services Pvt. Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_sushil-finance-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Swastika Investmart Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/translinetechnologieslimitediponote.pdf"
-    },
-    {
-     "name": "Ventura Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/transline-technologies-ltd_ventura-services-ltd_ipo-note_subscribe.pdf"
-    }
-   ],
+   "reviews": [],
    "logo": "logos/1863.png",
    "symbol": "TRANSLINE",
    "listed": null,
@@ -273,38 +226,7 @@
     "other": 0,
     "total": 41037883
    },
-   "reviews": [
-    {
-     "name": "Anand Rathi Share & Stock Brokers Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_anand-rathi-financial-services-ltd_ipo-note_subscribe.pdf"
-    },
-    {
-     "name": "Beacon Capital Advisors Pvt. Ltd. (Equivision)",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-cables_ipo-report.pdf"
-    },
-    {
-     "name": "SBICAP Securities Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sbi-securities-ltd_ipo-note_neutral.pdf"
-    },
-    {
-     "name": "Sushil Financial Services Pvt. Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_sushil-finance-ltd_ipo-note_non-rated.pdf"
-    },
-    {
-     "name": "Swastika Investmart Ltd.",
-     "view": "Neutral",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswalcableslimitediponote.pdf"
-    },
-    {
-     "name": "Ventura Securities Ltd.",
-     "view": "Apply",
-     "link": "https://www.chittorgarh.net/reports/ipo_notes/oswal-calbel-ltd_ventura-services-ltd_ipo-note_subscribe.pdf"
-    }
-   ],
+   "reviews": [],
    "logo": "logos/1942.jpg",
    "symbol": "OSWALCABLE",
    "listed": null,
