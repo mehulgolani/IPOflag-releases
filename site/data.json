@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02T09:02+05:30",
+ "at": "2027-01-02T09:17+05:30",
  "about": "0de386f5",
  "own": {
   "ai": "https://ipo-flag-ask.ipoflag.workers.dev",
@@ -21,7 +21,7 @@
    "big": 4800,
    "size": 20.01,
    "gmp": 52.0,
-   "gmpAt": "2027-01-02T08:37",
+   "gmpAt": "2027-01-02T09:02",
    "check": "https://www.integratedregistry.in/RegistrarsToSTA.aspx?OD=1",
    "out": true,
    "sub": {
@@ -98,7 +98,7 @@
    "big": 3808,
    "size": 429.07,
    "gmp": 0.0,
-   "gmpAt": "2027-01-02T08:37",
+   "gmpAt": "2027-01-02T09:02",
    "check": "https://ipo.bigshareonline.com/IPO_Status.html",
    "out": true,
    "sub": {
@@ -175,7 +175,7 @@
    "big": 9447,
    "size": 435.0,
    "gmp": 2.5,
-   "gmpAt": "2027-01-02T08:37",
+   "gmpAt": "2027-01-02T09:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
@@ -252,7 +252,7 @@
    "big": 17680,
    "size": 150.43,
    "gmp": 0.0,
-   "gmpAt": "2027-01-02T08:37",
+   "gmpAt": "2027-01-02T09:02",
    "check": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
    "out": true,
    "sub": {
